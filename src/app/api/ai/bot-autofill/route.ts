@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { askAIOnce, parseJsonLoose } from '@/lib/ai-client';
+import { normalizeTradingSymbol } from '@/lib/binance-spot-sync';
 
 function cleanNum(val: unknown, fallback: number, min?: number, max?: number, decimals: number = 1): number {
   let n = fallback;
@@ -37,11 +38,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    symbol = (body.symbol || 'BTCUSDT').toUpperCase().trim();
-    if (!symbol.endsWith('USDT') && !symbol.includes('/')) {
-      symbol = `${symbol}USDT`;
-    }
-    symbol = symbol.replace('/', '');
+    symbol = normalizeTradingSymbol(body.symbol || 'BTCUSDT') || 'BTCUSDT';
     currentConfig = body.currentConfig || {};
 
     // 1. Coleta dados reais do mercado com timeout agressivo de 2.5s

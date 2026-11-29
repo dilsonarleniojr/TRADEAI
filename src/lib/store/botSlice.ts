@@ -2,6 +2,7 @@ import type { StateCreator } from "zustand";
 import type { BotInstance, BotPosition, BotStrategy, TickerData, TradeData, BotExecutionReport } from "./types";
 import { riskManager, type ProtectionSettings, DEFAULT_PROTECTION_SETTINGS } from "../bot/risk-manager";
 import { resetBotConsecutiveLosses, resetGlobalCircuitBreaker, calculateBotProfitabilityScore } from "../bot/multi-bot-engine";
+import { normalizeTradingSymbol } from "../binance-spot-sync";
 
 export interface BotSlice {
   // Fleet of simultaneous bots
@@ -1092,7 +1093,7 @@ export const createBotSlice: StateCreator<
       const updatedBots = state.bots.map((b) => {
         if (!b.position || b.position.quantity <= 0) return b;
         const targetSymbol = b.position.symbol || (b.overrideSymbol && b.overrideSymbol !== "AUTO" ? b.overrideSymbol : b.symbol);
-        const cleanSymbol = targetSymbol ? (targetSymbol.endsWith("USDT") ? targetSymbol : `${targetSymbol}USDT`) : "";
+        const cleanSymbol = targetSymbol ? normalizeTradingSymbol(targetSymbol) : "";
         const ticker = tickers[targetSymbol] || (cleanSymbol ? tickers[cleanSymbol] : undefined);
         if (!ticker || !ticker.price) return b;
 

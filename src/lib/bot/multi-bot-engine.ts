@@ -15,6 +15,7 @@ import { playOrderExecutedSound, playTakeProfitHitSound, playStopLossOrKillSwitc
 import { tradeJournalEngine, type ExecutionTriggerType } from "@/lib/journal/trade-journal-engine";
 import { telegramNotificationService } from "@/lib/telegram/telegram-service";
 import { orderFlowAnomalyScanner } from "@/lib/order-flow/anomaly-scanner";
+import { normalizeTradingSymbol } from "@/lib/binance-spot-sync";
 
 // Registro dos Comandos Remotos do Telegram (/status, /pause, /resume, /kill)
 telegramNotificationService.registerCommandHandlers({
@@ -114,10 +115,8 @@ export async function ensureFreshAiSignalForSymbol(
   force = false
 ): Promise<AISignalData | null> {
   if (typeof window === "undefined" || typeof fetch !== "function") return null;
-  const cleanSymbol = symbol.trim().toUpperCase().endsWith("USDT")
-    ? symbol.trim().toUpperCase()
-    : `${symbol.trim().toUpperCase()}USDT`;
-  if (!cleanSymbol || cleanSymbol === "AUTOUSDT") return null;
+  const cleanSymbol = normalizeTradingSymbol(symbol);
+  if (!cleanSymbol || cleanSymbol === "AUTO" || cleanSymbol === "AUTOUSDT") return null;
 
   const store = useCryptoStore.getState();
   const existing = store.aiSignals.find((s) => s.symbol === cleanSymbol);

@@ -7,6 +7,7 @@ import { createBotSlice, type BotSlice } from "./botSlice";
 import { createTelemetrySlice, type TelemetrySlice } from "./telemetrySlice";
 import { createUISlice, type UISlice } from "./uiSlice";
 import type { TickerData } from "./types";
+import { normalizeTradingSymbol } from "../binance-spot-sync";
 
 // Re-export all types for backward compatibility
 export type {
@@ -128,7 +129,7 @@ export const useCryptoStore = create<CryptoStore>()((...a) => ({
         if (!b.position || b.position.quantity <= 0) return b;
         const targetSymbol =
           b.position.symbol || (b.overrideSymbol && b.overrideSymbol !== "AUTO" ? b.overrideSymbol : b.symbol);
-        const cleanSymbol = targetSymbol ? (targetSymbol.endsWith("USDT") ? targetSymbol : `${targetSymbol}USDT`) : "";
+        const cleanSymbol = targetSymbol ? normalizeTradingSymbol(targetSymbol) : "";
         const ticker = nextTickers[targetSymbol] || (cleanSymbol ? nextTickers[cleanSymbol] : undefined);
         if (!ticker || !ticker.price) return b;
 

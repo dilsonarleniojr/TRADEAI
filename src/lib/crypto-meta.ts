@@ -174,6 +174,8 @@ export function getAssetCategory(baseOrSymbol: string): CryptoCategory {
   return CRYPTO_CATEGORIES[sym] || "Inovação";
 }
 
+const ALL_SYMBOLS_SET = new Set<string>();
+
 // Dynamically register new symbols fetched from Binance / OKX (all active Spot pairs)
 export function registerDynamicSymbols(
   symbols: Array<{
@@ -187,11 +189,13 @@ export function registerDynamicSymbols(
     exchanges?: ("binance" | "okx")[];
   }>
 ) {
+  if (ALL_SYMBOLS_SET.size === 0 && ALL_SYMBOLS.length > 0) {
+    for (const s of ALL_SYMBOLS) ALL_SYMBOLS_SET.add(s);
+  }
+
   for (const item of symbols) {
     const sym = String(item?.symbol || "").toUpperCase();
     if (!sym || sym.length < 4) continue;
-    const { base, quote } = splitSymbolPair(sym, item.quoteAsset);
-    if (!base || !quote) continue;
 
     const itemExchanges: ("binance" | "okx")[] = item.exchanges
       ? item.exchanges
@@ -199,44 +203,54 @@ export function registerDynamicSymbols(
         ? [item.exchange]
         : ["binance"];
 
+    const existing = CRYPTO_BY_SYMBOL[sym];
+    if (existing) {
+      if (itemExchanges.length > 0) {
+        const prev = existing.exchanges || ["binance"];
+        const hasAll = itemExchanges.every((ex) => prev.includes(ex));
+        if (!hasAll) {
+          existing.exchanges = Array.from(new Set([...prev, ...itemExchanges]));
+        }
+      }
+      if (!existing.quoteAsset && item.quoteAsset) {
+        existing.quoteAsset = item.quoteAsset;
+      }
+      continue;
+    }
+
+    const { base, quote } = splitSymbolPair(sym, item.quoteAsset);
+    if (!base || !quote) continue;
+
     // Para Binance, aplica validação estrita de elegibilidade Spot (TRD_GRP_261 / delisted).
     // Para OKX, os pares já chegam validados via getVerifiedOkxSpotRegistry(state === "live").
     if (!itemExchanges.includes("okx") && !isTradableBinanceSpotSymbol(sym, null, null, quote)) continue;
 
-    if (!CRYPTO_BY_SYMBOL[sym]) {
-      const short = item.short || item.baseAsset || base;
-      const name = item.name && item.name !== sym ? item.name : short;
-      const category = (item.category as CryptoCategory) || "Inovação";
-      const color = generateColorForSymbol(sym);
+    const short = item.short || item.baseAsset || base;
+    const name = item.name && item.name !== sym ? item.name : short;
+    const category = (item.category as CryptoCategory) || "Inovação";
+    const color = generateColorForSymbol(sym);
 
-      const meta: CryptoMeta = {
-        symbol: sym,
-        name,
-        short,
-        quoteAsset: quote,
-        color,
-        category,
-        description: `Par ${short}/${quote} negociado na ${itemExchanges.includes("okx") ? "OKX" : "Binance"}`,
-        rank: 999,
-        exchanges: [...itemExchanges],
-      };
+    const meta: CryptoMeta = {
+      symbol: sym,
+      name,
+      short,
+      quoteAsset: quote,
+      color,
+      category,
+      description: `Par ${short}/${quote} negociado na ${itemExchanges.includes("okx") ? "OKX" : "Binance"}`,
+      rank: 999,
+      exchanges: [...itemExchanges],
+    };
 
-      CRYPTO_LIST.push(meta);
-      CRYPTO_BY_SYMBOL[sym] = meta;
-      CRYPTO_COLORS[sym] = color;
-      CRYPTO_NAMES[sym] = name;
-      CRYPTO_CATEGORIES[sym] = category;
-      CRYPTO_SHORTS[sym] = short;
-      if (!ALL_SYMBOLS.includes(sym)) {
-        ALL_SYMBOLS.push(sym);
-      }
-    } else {
-      const existing = CRYPTO_BY_SYMBOL[sym];
-      if (!existing.quoteAsset) existing.quoteAsset = quote;
-      if (itemExchanges.length > 0) {
-        const merged = Array.from(new Set([...(existing.exchanges || ["binance"]), ...itemExchanges]));
-        existing.exchanges = merged;
-      }
+    CRYPTO_LIST.push(meta);
+    CRYPTO_BY_SYMBOL[sym] = meta;
+    CRYPTO_COLORS[sym] = color;
+    CRYPTO_NAMES[sym] = name;
+    CRYPTO_CATEGORIES[sym] = category;
+    CRYPTO_SHORTS[sym] = short;
+    if (!ALL_SYMBOLS_SET.has(sym)) {
+      ALL_SYMBOLS_SET.add(sym);
+      ALL_SYMBOLS.push(sym);
     }
   }
 }

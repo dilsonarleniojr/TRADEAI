@@ -323,6 +323,22 @@ export function splitSymbolPair(
   return { base: upper, quote: "USDT" };
 }
 
+/**
+ * Normaliza um símbolo/par informado pelo usuário ou componente (ex: "BTC", "BTC/BRL", "USDTBRL", "ETH-BTC").
+ * Preserva qualquer cotação conhecida em KNOWN_QUOTE_ASSETS sem acrescentar "USDT" indevidamente.
+ */
+export function normalizeTradingSymbol(symbol: string): string {
+  const clean = String(symbol || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!clean) return "";
+  if (clean === "AUTO" || clean === "AUTOUSDT") return clean;
+  for (const quote of KNOWN_QUOTE_ASSETS) {
+    if (clean.endsWith(quote) && clean.length > quote.length) {
+      return clean;
+    }
+  }
+  return `${clean}USDT`;
+}
+
 export function isTradableBinanceSpotSymbol(
   symbol: string,
   ticker?: TickerLike | null,

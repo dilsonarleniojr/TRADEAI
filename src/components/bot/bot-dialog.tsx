@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { type BotInstance, type BotStrategy, useCryptoStore } from "@/lib/store";
-import { CRYPTO_LIST } from "@/lib/crypto-meta";
+import { CRYPTO_LIST, formatSymbolPair } from "@/lib/crypto-meta";
+import { splitSymbolPair } from "@/lib/binance-spot-sync";
 import {
   Dialog,
   DialogContent,
@@ -127,27 +128,28 @@ export function BotDialog({ open, onOpenChange, botToEdit }: BotDialogProps) {
         symbol: c.symbol,
         name: c.name,
         short: c.short,
+        quote: c.quoteAsset || splitSymbolPair(c.symbol).quote,
         price: 0,
         change24h: 0,
         volume: 0,
       }));
     }
 
-    return tickerList
-      .filter((t) => t.symbol.endsWith("USDT"))
-      .map((t) => {
-        const meta = cryptoMetaMap.get(t.symbol);
-        const short = meta?.short || t.symbol.replace("USDT", "");
-        const name = meta?.name || short;
-        return {
-          symbol: t.symbol,
-          name,
-          short,
-          price: t.price,
-          change24h: t.priceChangePercent,
-          volume: t.quoteVolume,
-        };
-      });
+    return tickerList.map((t) => {
+      const meta = cryptoMetaMap.get(t.symbol);
+      const { base, quote } = splitSymbolPair(t.symbol, meta?.quoteAsset);
+      const short = meta?.short || base;
+      const name = meta?.name || short;
+      return {
+        symbol: t.symbol,
+        name,
+        short,
+        quote,
+        price: t.price,
+        change24h: t.priceChangePercent,
+        volume: t.quoteVolume,
+      };
+    });
   }, [tickers, cryptoMetaMap]);
 
   const filteredCryptoList = useMemo(() => {
@@ -159,7 +161,9 @@ export function BotDialog({ open, onOpenChange, botToEdit }: BotDialogProps) {
         (c) =>
           c.symbol.toLowerCase().includes(q) ||
           c.name.toLowerCase().includes(q) ||
-          c.short.toLowerCase().includes(q)
+          c.short.toLowerCase().includes(q) ||
+          c.quote.toLowerCase().includes(q) ||
+          `${c.short}/${c.quote}`.toLowerCase().includes(q)
       );
     }
 
@@ -697,7 +701,7 @@ export function BotDialog({ open, onOpenChange, botToEdit }: BotDialogProps) {
                         : "bg-secondary/30"
                     }`}
                   >
-                    <span>{symbol === "AUTO" ? "🔥 AUTO (Screener de Altas)" : symbol.replace("USDT", "/USDT")}</span>
+                    <span>{symbol === "AUTO" ? "🔥 AUTO (Screener de Altas)" : formatSymbolPair(symbol)}</span>
                     <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0 ml-1" />
                   </Button>
                 </PopoverTrigger>
@@ -776,7 +780,7 @@ export function BotDialog({ open, onOpenChange, botToEdit }: BotDialogProps) {
                           }`}
                         >
                           <div className="flex items-center gap-1.5 truncate">
-                            <span className="font-bold">{c.short}</span>
+                            <span className="font-bold">{c.short}/{c.quote}</span>
                             <span className="text-muted-foreground text-[10px] truncate">
                               {c.name !== c.short ? `(${c.name})` : ""}
                             </span>

@@ -122,7 +122,7 @@ function getNeededSymbols(): string[] {
   set.add("SOLUSDT");
   set.add("BNBUSDT");
   set.add("XRPUSDT");
-  return Array.from(set).filter((s) => s && s !== "AUTO" && s.endsWith("USDT"));
+  return Array.from(set).filter((s) => s && s !== "AUTO");
 }
 
 function syncSocketSubscriptions(socket: Socket) {

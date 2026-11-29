@@ -20,7 +20,7 @@ import type { TickerData } from "@/lib/store";
 import { getOrFetch, CACHE_TTL } from "@/lib/cache";
 import { getPersistedTradingMode, getPersistedExchange } from "@/lib/store/accountSlice";
 
-import { registerDynamicSymbols } from "@/lib/crypto-meta";
+import { ALL_SYMBOLS, registerDynamicSymbols } from "@/lib/crypto-meta";
 import { splitSymbolPair } from "@/lib/binance-spot-sync";
 
 interface DataProviderState {
@@ -181,7 +181,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (Object.keys(merged).length > 0) {
           useCryptoStore.getState().setTickers(merged);
         }
-        await fetchSymbolsMetadata("all", false);
+        if (ALL_SYMBOLS.length < 1500) {
+          void fetchSymbolsMetadata("all", false);
+        }
         return { success: true, count: syncData.symbolsCount || Object.keys(merged).length };
       }
     } catch (err: any) {

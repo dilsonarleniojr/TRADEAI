@@ -7,6 +7,7 @@ import { guardApiRequest } from '@/lib/auth/request-guard';
 import crypto from 'crypto';
 import { memoryCache } from '@/lib/cache/memory-cache';
 import { formatStepExact, formatTickExact } from '@/lib/format-step';
+import { KNOWN_QUOTE_ASSETS, splitSymbolPair } from '@/lib/binance-spot-sync';
 
 // Limites de segurança para ordens em dinheiro real (em USDT). Configuráveis por variável de ambiente.
 const MAX_ORDER_USD = Number(process.env.MAX_LIVE_ORDER_USD) || 500;
@@ -170,8 +171,8 @@ async function executeBinanceOrder(
     const timestamp = await getSynchronizedTimestamp(baseUrl, isRetry);
 
     if (side === "BUY") {
-      // 1. Verificar saldo Spot livre da moeda de cotação (ex: USDT) na Binance
-      const quoteAsset = symbol.endsWith("USDT") ? "USDT" : symbol.endsWith("USDC") ? "USDC" : "USDT";
+      // 1. Verificar saldo Spot livre da moeda de cotação (ex: USDT, BRL, USDC, BTC) na Binance
+      const { quote: quoteAsset } = splitSymbolPair(symbol);
       let freeQuote = -1;
       let lockedQuote = 0;
       try {
@@ -545,7 +546,10 @@ export async function POST(request: NextRequest) {
     const sideClean = normalizedSide;
     const symbolClean = symbol.replace(/[^A-Z0-9]/gi, "").toUpperCase();
 
-    if (!symbolClean || symbolClean.length < 5 || (!symbolClean.endsWith("USDT") && !symbolClean.endsWith("FDUSD") && !symbolClean.endsWith("BTC") && !symbolClean.endsWith("BRL"))) {
+    const hasKnownQuote = KNOWN_QUOTE_ASSETS.some(
+      (q) => symbolClean.endsWith(q) && symbolClean.length > q.length
+    );
+    if (!symbolClean || symbolClean.length < 4 || !hasKnownQuote) {
       return NextResponse.json(
         {
           success: false,
