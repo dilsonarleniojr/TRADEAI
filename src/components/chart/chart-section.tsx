@@ -102,7 +102,9 @@ function SymbolDropdownList({
   onSelect: (sym: string) => void;
   symbolSearch: string;
 }) {
+  const tickerCount = useCryptoStore((s) => Object.keys(s.tickers).length);
   const filteredSymbols = useMemo(() => {
+    void tickerCount;
     const query = symbolSearch.toLowerCase().trim();
     if (!query) {
       const snapshotTickers = useCryptoStore.getState().tickers;
@@ -111,7 +113,7 @@ function SymbolDropdownList({
         .slice(0, 50);
     }
     return ALL_SYMBOLS.filter((s) => s.toLowerCase().includes(query)).slice(0, 60);
-  }, [symbolSearch]);
+  }, [symbolSearch, tickerCount]);
 
   return (
     <div className="max-h-[220px] overflow-y-auto cyan-scrollbar p-1">

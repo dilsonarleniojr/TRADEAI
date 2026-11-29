@@ -26,12 +26,11 @@ import { useToast } from "@/hooks/use-toast";
 import { useShallow } from "zustand/react/shallow";
 
 export function CryptoSelector() {
-  const { selectedSymbol, setSelectedSymbol, tickers, selectedExchange } = useCryptoStore(
+  const { selectedSymbol, setSelectedSymbol, tickers } = useCryptoStore(
   useShallow((s) => ({
     selectedSymbol: s.selectedSymbol,
     setSelectedSymbol: s.setSelectedSymbol,
     tickers: s.tickers,
-    selectedExchange: s.selectedExchange,
   }))
 );
   const { syncBinanceCoins } = useDataProvider();
@@ -78,7 +77,7 @@ export function CryptoSelector() {
   const handleSync = async () => {
     if (isSyncing) return;
     setIsSyncing(true);
-    const exchLabel = selectedExchange === "okx" ? "OKX" : "Binance";
+    const exchLabel = "Binance + OKX";
     toast({
       title: `🔄 Sincronizando com a ${exchLabel}...`,
       description: "Buscando todas as moedas e pares Spot USDT ativos em tempo real.",

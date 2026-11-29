@@ -93,12 +93,14 @@ export async function POST(request: Request) {
   let binanceCount = 0;
   let okxCount = 0;
   let okxTickers: Record<string, any> = {};
+  const mergedSymbols = new Set<string>();
   const errors: string[] = [];
 
   if (exchange === 'binance' || exchange === 'all') {
     try {
       const bnReg = await getVerifiedBinanceSpotRegistry();
       binanceCount = bnReg.size;
+      for (const sym of bnReg.keys()) mergedSymbols.add(sym);
     } catch (err: any) {
       errors.push(`Binance: ${err?.message || 'falha'}`);
     }
@@ -112,12 +114,13 @@ export async function POST(request: Request) {
       ]);
       okxCount = okxReg.size;
       okxTickers = tickers;
+      for (const sym of okxReg.keys()) mergedSymbols.add(sym);
     } catch (err: any) {
       errors.push(`OKX: ${err?.message || 'falha'}`);
     }
   }
 
-  const symbolsCount = exchange === 'okx' ? okxCount : exchange === 'binance' ? binanceCount : Math.max(okxCount, binanceCount);
+  const symbolsCount = exchange === 'okx' ? okxCount : exchange === 'binance' ? binanceCount : mergedSymbols.size;
   const success = exchange === 'okx' ? okxCount > 0 : exchange === 'binance' ? binanceCount > 0 : okxCount > 0 || binanceCount > 0;
 
   return NextResponse.json(

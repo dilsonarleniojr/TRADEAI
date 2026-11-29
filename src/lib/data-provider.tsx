@@ -82,6 +82,25 @@ async function fetchInitialTickers(): Promise<Record<string, TickerData>> {
   return tickersMap;
 }
 
+async function fetchOkxInitialTickers(): Promise<Record<string, TickerData>> {
+  const res = await fetch("/api/market/sync?exchange=okx", { method: "POST" });
+  if (!res.ok) return {};
+  const data = await res.json();
+  const okxTickers = data?.okxTickers;
+  if (!okxTickers || typeof okxTickers !== "object") return {};
+
+  const syms = Object.keys(okxTickers);
+  if (syms.length > 0) {
+    registerDynamicSymbols(
+      syms.map((symbol) => ({
+        symbol,
+        short: symbol.replace(/USDT$/, ""),
+      }))
+    );
+  }
+  return okxTickers as Record<string, TickerData>;
+}
+
 async function fetchSymbolsMetadata(exchange: "binance" | "okx" | "all" = "all", refresh = false) {
   try {
     const res = await fetch(`/api/market/symbols?exchange=${exchange}${refresh ? "&refresh=1" : ""}`);
@@ -136,20 +155,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const syncBinanceCoins = async (): Promise<{ success: boolean; count: number }> => {
-    const activeExch = useCryptoStore.getState().selectedExchange;
-    if (activeExch === "okx") {
-      return syncOkxCoins();
-    }
     try {
-      const syncRes = await fetch("/api/market/sync?exchange=all", { method: "POST" });
+      const [syncRes, updatedTickers] = await Promise.all([
+        fetch("/api/market/sync?exchange=all", { method: "POST" }),
+        fetchInitialTickers().catch(() => ({} as Record<string, TickerData>)),
+      ]);
       if (syncRes.ok) {
         const syncData = await syncRes.json();
-        const updatedTickers = await fetchInitialTickers();
-        const merged = syncData?.okxTickers
-          ? { ...syncData.okxTickers, ...updatedTickers }
-          : updatedTickers;
-        useCryptoStore.getState().setTickers(merged);
-        await fetchSymbolsMetadata("all", true);
+        const okxTickers = syncData?.okxTickers && typeof syncData.okxTickers === "object"
+          ? (syncData.okxTickers as Record<string, TickerData>)
+          : {};
+        const merged = { ...okxTickers, ...updatedTickers };
+        if (Object.keys(merged).length > 0) {
+          useCryptoStore.getState().setTickers(merged);
+        }
+        await fetchSymbolsMetadata("all", false);
         return { success: true, count: syncData.symbolsCount || Object.keys(merged).length };
       }
     } catch (err: any) {
@@ -200,12 +220,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const loadData = async () => {
       // Market data (highest priority)
       try {
-        const tickers = await getOrFetch("initial-tickers", fetchInitialTickers, CACHE_TTL.TICKER_FULL);
+        const [bnResult, okxResult] = await Promise.allSettled([
+          getOrFetch("initial-tickers", fetchInitialTickers, CACHE_TTL.TICKER_FULL),
+          getOrFetch("initial-okx-tickers", fetchOkxInitialTickers, CACHE_TTL.TICKER_FULL),
+        ]);
+        const bnTickers = bnResult.status === "fulfilled" ? bnResult.value : {};
+        const okxTickers = okxResult.status === "fulfilled" ? okxResult.value : {};
+        const mergedTickers = { ...okxTickers, ...bnTickers };
+        if (Object.keys(mergedTickers).length === 0) {
+          throw new Error("Nenhuma cotação inicial recebida de Binance ou OKX");
+        }
         if (mounted) {
-          useCryptoStore.getState().setTickers(tickers);
+          useCryptoStore.getState().setTickers(mergedTickers);
           setState((s) => ({ ...s, marketsLoaded: true }));
-          console.log("[DataProvider] Markets loaded:", Object.keys(tickers).length, "symbols");
-          fetchSymbolsMetadata().catch(() => { });
+          console.log("[DataProvider] Markets loaded (Binance + OKX):", Object.keys(mergedTickers).length, "symbols");
+          fetchSymbolsMetadata("all", false).catch(() => { });
         }
       } catch (err) {
         console.error("[DataProvider] Market data failed:", err);

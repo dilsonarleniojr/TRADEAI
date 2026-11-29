@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useCryptoStore } from "@/lib/store";
+import { useAuthStore } from "@/lib/auth/auth-store";
 import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
@@ -206,6 +207,9 @@ export function ApiSettingsDialog({
         setApiSecret("");
         setOpen(false);
       } else {
+        if (res.status === 401) {
+          useAuthStore.getState().openAuthModal();
+        }
         toast({
           title: "Falha na Autenticação Binance",
           description: data.error || "Chave ou Segredo inválidos. Verifique as permissões na Binance.",
@@ -289,6 +293,9 @@ export function ApiSettingsDialog({
         setOkxPassphrase("");
         setOpen(false);
       } else {
+        if (res.status === 401) {
+          useAuthStore.getState().openAuthModal();
+        }
         toast({
           title: "Falha na Autenticação OKX",
           description: data.error || "API Key, Secret Key ou Passphrase inválidas na OKX.",

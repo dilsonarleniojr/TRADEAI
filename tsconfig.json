@@ -42,6 +42,7 @@
     "examples",
     "mini-services",
     ".next/dev/types",
-    "tests"
+    "tests",
+    "scratch"
   ]
 }

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCryptoStore } from "@/lib/store";
+import { useAuthStore } from "@/lib/auth/auth-store";
 import { useTheme } from "next-themes";
 import {
   Activity,
@@ -15,12 +16,15 @@ import {
   Sliders,
   AlertTriangle,
   Smartphone,
+  LogIn,
+  LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SystemStatusPopover } from "@/components/header/system-status-popover";
 import { GlobalCommandSearch } from "@/components/header/global-command-search";
 import { ApiSettingsDialog } from "@/components/header/api-settings-dialog";
 import { AiSettingsDialog } from "@/components/header/ai-settings-dialog";
+import { AuthModal } from "@/components/auth/auth-modal";
 import { DirectAiTradeModal } from "@/components/bot/direct-ai-trade-modal";
 import {
   DropdownMenu,
@@ -46,6 +50,12 @@ export type V2NavigationArea = "inicio" | "mercado" | "robos" | "cockpit" | "car
 
 export function TopNav() {
   const router = useRouter();
+  const { user, isAuthenticated, openAuthModal, logout, checkSession } = useAuthStore();
+
+  useEffect(() => {
+    void checkSession();
+  }, [checkSession]);
+
   const {
     activeSection,
     setActiveSection,
@@ -323,6 +333,29 @@ export function TopNav() {
               <Smartphone className="w-4 h-4" />
             </button>
 
+            {/* Autenticação TradeAI */}
+            {isAuthenticated && user ? (
+              <button
+                type="button"
+                onClick={() => void logout()}
+                title={`Logado como ${user.email} — clique para sair`}
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border border-[#E7EBF0] dark:border-white/10 text-xs font-medium text-[#4A586A] dark:text-[#94a3b8] hover:text-[#0E1B2C] dark:hover:text-white hover:bg-[#EEF1F5]/60 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              >
+                <span className="max-w-[90px] truncate">{user.name || user.email.split("@")[0]}</span>
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={openAuthModal}
+                title="Entrar na conta TradeAI"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#E7EBF0] dark:border-white/10 text-xs font-semibold text-[#0E1B2C] dark:text-white hover:bg-[#EEF1F5]/60 dark:hover:bg-white/5 transition-colors cursor-pointer"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Entrar</span>
+              </button>
+            )}
+
             {/* Botão Primário: Nova Ordem */}
             <button
               onClick={() => {
@@ -374,6 +407,7 @@ export function TopNav() {
         open={directTradeModalOpen}
         onOpenChange={setDirectTradeModalOpen}
       />
+      <AuthModal />
     </>
   );
 }
