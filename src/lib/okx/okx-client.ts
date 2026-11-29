@@ -29,14 +29,15 @@ const INSTRUMENT_CACHE_TTL_MS = 10 * 60 * 1000;
 export function toOkxInstrument(symbol: string): string {
   const clean = symbol.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
   if (clean.includes("-")) return clean;
-  if (clean.endsWith("USDT")) {
-    return `${clean.slice(0, -4)}-USDT`;
-  }
-  if (clean.endsWith("USDC")) {
-    return `${clean.slice(0, -4)}-USDC`;
-  }
-  if (clean.endsWith("BTC") && clean.length > 3) {
-    return `${clean.slice(0, -3)}-BTC`;
+  const quotes = [
+    "FDUSD", "USDT", "USDC", "TUSD", "USDP", "BUSD", "AEUR", "EURI",
+    "BRL", "EUR", "TRY", "GBP", "AUD", "JPY", "ARS", "MXN",
+    "BTC", "ETH", "BNB", "SOL", "OKB", "DAI", "USD",
+  ];
+  for (const quote of quotes) {
+    if (clean.endsWith(quote) && clean.length > quote.length) {
+      return `${clean.slice(0, -quote.length)}-${quote}`;
+    }
   }
   return `${clean}-USDT`;
 }

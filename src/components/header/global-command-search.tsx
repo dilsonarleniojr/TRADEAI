@@ -44,6 +44,8 @@ import {
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
+import { ALL_SYMBOLS, formatSymbolPair } from "@/lib/crypto-meta";
+import { splitSymbolPair } from "@/lib/binance-spot-sync";
 
 interface GlobalCommandSearchProps {
   onOpenApiDialog?: () => void;
@@ -147,9 +149,10 @@ export function GlobalCommandSearch({
       setSelectedSymbol(symbol);
       setActiveSection("chart");
       setIsCommandSearchOpen(false);
+      const { base } = splitSymbolPair(symbol);
       toast({
-        title: `Par ${symbol.replace("USDT", "/USDT")} Selecionado`,
-        description: `Gráfico de trading carregado para ${symbol.replace("USDT", "")}.`,
+        title: `Par ${formatSymbolPair(symbol)} Selecionado`,
+        description: `Gráfico de trading carregado para ${base}.`,
       });
     },
     [setSelectedSymbol, setActiveSection, setIsCommandSearchOpen, toast]
@@ -209,7 +212,7 @@ export function GlobalCommandSearch({
     }
   }, [setIsCommandSearchOpen, toast, tradingMode, selectedExchange, setAccount, setTrades]);
 
-  // Lista dos pares mais relevantes do sistema com cotações
+  // Lista dos pares do sistema com suporte a todas as cotações (USDT, BRL, USDC, BTC, etc.)
   const marketPairs = useMemo(() => {
     const symbols = Object.keys(tickers);
     const defaults = [
@@ -217,8 +220,9 @@ export function GlobalCommandSearch({
       "ETHUSDT",
       "SOLUSDT",
       "BNBUSDT",
-      "BATUSDT",
-      "AMPUSDT",
+      "USDTBRL",
+      "BTCBRL",
+      "SOLBRL",
       "NEARUSDT",
       "RENDERUSDT",
       "PEPEUSDT",
@@ -229,21 +233,39 @@ export function GlobalCommandSearch({
       "ADAUSDT",
       "XRPUSDT",
     ];
-    const uniqueSymbols = Array.from(new Set([...defaults, ...symbols])).slice(0, 30);
+    const pool = Array.from(new Set([...defaults, ...symbols, ...ALL_SYMBOLS]));
+    const q = searchQuery.trim().toUpperCase();
+    const matched = q
+      ? pool
+          .filter((sym) => {
+            const { base, quote } = splitSymbolPair(sym);
+            return (
+              sym.includes(q) ||
+              base.includes(q) ||
+              quote.includes(q) ||
+              `${base}/${quote}`.includes(q)
+            );
+          })
+          .sort((a, b) => (tickers[b]?.quoteVolume || 0) - (tickers[a]?.quoteVolume || 0))
+          .slice(0, 60)
+      : Array.from(new Set([...defaults, ...symbols])).slice(0, 30);
 
-    return uniqueSymbols.map((sym) => {
+    return matched.map((sym) => {
       const t = tickers[sym];
       const pos = portfolio.positions?.find((p) => p.symbol === sym);
+      const { base, quote } = splitSymbolPair(sym);
       return {
         symbol: sym,
-        clean: sym.replace("USDT", ""),
+        base,
+        quote,
+        clean: base,
         price: t?.price || pos?.marketPrice || 0,
         change: t?.priceChangePercent || 0,
         hasPosition: Boolean(pos && pos.quantity > 0),
         qty: pos?.quantity || 0,
       };
     });
-  }, [tickers, portfolio.positions]);
+  }, [tickers, portfolio.positions, searchQuery]);
 
   return (
     <>
@@ -678,6 +700,7 @@ export function GlobalCommandSearch({
               return (
                 <CommandItem
                   key={c.symbol}
+                  value={`${c.symbol} ${c.base}/${c.quote}`}
                   onSelect={() => handleSelectCrypto(c.symbol)}
                   className="flex items-center justify-between py-2 px-3 rounded-lg cursor-pointer hover:bg-white/[0.06]"
                 >
@@ -687,7 +710,7 @@ export function GlobalCommandSearch({
                     </div>
                     <div>
                       <div className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                        {c.clean}/USDT
+                        {c.base}/{c.quote}
                         {c.hasPosition && (
                           <Badge variant="outline" className="text-[9px] px-1 py-0 border-amber-500/40 text-amber-300 bg-amber-500/10">
                             Em Carteira ({c.qty.toFixed(2)})

@@ -10,6 +10,8 @@ type SymbolItem = {
   name: string;
   icon: string;
   category: string;
+  baseAsset?: string;
+  quoteAsset?: string;
   exchanges?: ('binance' | 'okx')[];
 };
 
@@ -42,12 +44,14 @@ async function loadBinanceSymbols(forceRefresh: boolean): Promise<SymbolItem[]> 
   }
 
   const usdtSymbols: SymbolItem[] = Array.from(spotRegistry.values())
-    .filter((s) => isTradableBinanceSpotSymbol(s.symbol, null, spotRegistry))
+    .filter((s) => isTradableBinanceSpotSymbol(s.symbol, null, spotRegistry, s.quoteAsset))
     .map((s) => ({
       symbol: s.symbol,
       name: getCryptoName(s.baseAsset),
       icon: getCryptoIcon(s.baseAsset),
       category: getAssetCategory(s.baseAsset),
+      baseAsset: s.baseAsset,
+      quoteAsset: s.quoteAsset,
       exchanges: ['binance'],
     }));
 
@@ -72,6 +76,8 @@ async function loadOkxSymbols(forceRefresh: boolean): Promise<SymbolItem[]> {
     name: getCryptoName(s.baseAsset),
     icon: getCryptoIcon(s.baseAsset),
     category: getAssetCategory(s.baseAsset),
+    baseAsset: s.baseAsset,
+    quoteAsset: s.quoteAsset,
     exchanges: ['okx'],
   }));
 

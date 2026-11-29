@@ -261,25 +261,88 @@ export function isTokenizedStockSymbol(symbol: string): boolean {
  * Verifica síncrona e deterministicamente se um símbolo (e opcionalmente seu ticker 24h)
  * é um par cripto válido e operável na Binance Spot para investimento.
  */
+export const KNOWN_QUOTE_ASSETS = [
+  "FDUSD",
+  "USDT",
+  "USDC",
+  "TUSD",
+  "USDP",
+  "BUSD",
+  "AEUR",
+  "EURI",
+  "USD1",
+  "BIDR",
+  "IDRT",
+  "BVND",
+  "BRL",
+  "EUR",
+  "TRY",
+  "GBP",
+  "AUD",
+  "JPY",
+  "ARS",
+  "MXN",
+  "PLN",
+  "RON",
+  "UAH",
+  "ZAR",
+  "NGN",
+  "IDR",
+  "RUB",
+  "BTC",
+  "ETH",
+  "BNB",
+  "SOL",
+  "XRP",
+  "DOGE",
+  "DAI",
+  "PAX",
+  "VAI",
+  "OKB",
+  "USD",
+] as const;
+
+export function splitSymbolPair(
+  symbol: string,
+  explicitQuote?: string
+): { base: string; quote: string } {
+  const upper = String(symbol || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!upper) return { base: "", quote: "" };
+
+  const eq = explicitQuote ? explicitQuote.trim().toUpperCase() : "";
+  if (eq && upper.endsWith(eq) && upper.length > eq.length) {
+    return { base: upper.slice(0, -eq.length), quote: eq };
+  }
+
+  for (const quote of KNOWN_QUOTE_ASSETS) {
+    if (upper.endsWith(quote) && upper.length > quote.length) {
+      return { base: upper.slice(0, -quote.length), quote };
+    }
+  }
+
+  return { base: upper, quote: "USDT" };
+}
+
 export function isTradableBinanceSpotSymbol(
   symbol: string,
   ticker?: TickerLike | null,
-  registryMap?: Map<string, VerifiedSpotSymbolMeta> | null
+  registryMap?: Map<string, VerifiedSpotSymbolMeta> | null,
+  explicitQuote?: string
 ): boolean {
   if (!symbol || typeof symbol !== "string") return false;
   const upper = symbol.trim().toUpperCase();
 
-  // 1. Apenas caracteres ASCII alfanuméricos terminados em USDT (bloqueia 币安人生USDT, 牛来USDT, etc.)
-  if (!/^[A-Z0-9]{2,15}USDT$/.test(upper)) return false;
+  // 1. Apenas caracteres ASCII alfanuméricos (bloqueia 币安人生USDT, 牛来USDT, etc.)
+  if (!/^[A-Z0-9]{4,20}$/.test(upper)) return false;
 
   // 2. Bloqueia ações/ETFs tokenizados (*BUSDT exceto criptos legítimos como BNBUSDT, ARBUSDT, SHIBUSDT)
   if (isTokenizedStockSymbol(upper)) return false;
 
-  const base = upper.slice(0, -4);
-  if (!base || base.length < 1) return false;
+  const { base, quote } = splitSymbolPair(upper, explicitQuote);
+  if (!base || base.length < 1 || !quote) return false;
 
-  // 3. Bloqueia stablecoins, moedas fiat, ouro/commodities e wrapped tokens 1:1
-  if (STABLE_PEGGED_AND_WRAPPED_BASES.has(base)) return false;
+  // 3. Bloqueia stablecoins/fiat como base apenas em pares cotados em USDT (permite USDTBRL, USDCBRL, etc.)
+  if (quote === "USDT" && STABLE_PEGGED_AND_WRAPPED_BASES.has(base)) return false;
 
   // 4. Bloqueia pares deslistados, em BREAK ou exclusivos de futuros conhecidos
   if (KNOWN_DELISTED_OR_HALTED_BASES.has(base)) return false;
@@ -304,23 +367,25 @@ export function isTradableBinanceSpotSymbol(
     if (meta.status !== "TRADING" || !meta.isSpotTradingAllowed) return false;
   }
 
-  // 7. Se dados de cotação 24h foram fornecidos, valida liquidez, livro ativo e trava anti-stablecoin por preço
+  // 7. Se dados de cotação 24h foram fornecidos, valida liquidez, livro ativo e trava anti-stablecoin por preço (apenas USDT)
   if (ticker) {
     const rawPrice = ticker.lastPrice ?? ticker.price;
     if (rawPrice !== undefined && rawPrice !== null) {
       const price = Number(rawPrice);
       if (!Number.isFinite(price) || price <= 0) return false;
 
-      const rawHigh = ticker.highPrice ?? ticker.high;
-      const rawLow = ticker.lowPrice ?? ticker.low;
-      if (rawHigh !== undefined && rawLow !== undefined) {
-        const high = Number(rawHigh);
-        const low = Number(rawLow);
-        if (Number.isFinite(high) && Number.isFinite(low) && high > 0 && low > 0) {
-          const rangePct = (high - low) / price;
-          // Trava dinâmica anti-stablecoin: preço travado perto de $1.00 com amplitude 24h < 0.8%
-          if (price >= 0.98 && price <= 1.02 && rangePct < 0.008) {
-            return false;
+      if (quote === "USDT") {
+        const rawHigh = ticker.highPrice ?? ticker.high;
+        const rawLow = ticker.lowPrice ?? ticker.low;
+        if (rawHigh !== undefined && rawLow !== undefined) {
+          const high = Number(rawHigh);
+          const low = Number(rawLow);
+          if (Number.isFinite(high) && Number.isFinite(low) && high > 0 && low > 0) {
+            const rangePct = (high - low) / price;
+            // Trava dinâmica anti-stablecoin em USDT: preço travado perto de $1.00 com amplitude 24h < 0.8%
+            if (price >= 0.98 && price <= 1.02 && rangePct < 0.008) {
+              return false;
+            }
           }
         }
       }
@@ -395,12 +460,14 @@ export async function getVerifiedBinanceSpotRegistry(
           const nextMap = new Map<string, VerifiedSpotSymbolMeta>();
 
           for (const s of data.symbols) {
-            if (!s || s.quoteAsset !== "USDT") continue;
+            if (!s) continue;
             if (s.status !== "TRADING") continue;
             if (s.isSpotTradingAllowed === false) continue;
 
             const symbol = String(s.symbol || "").toUpperCase();
-            const baseAsset = String(s.baseAsset || symbol.slice(0, -4)).toUpperCase();
+            const quoteAsset = String(s.quoteAsset || "").toUpperCase();
+            const baseAsset = String(s.baseAsset || "").toUpperCase();
+            if (!symbol || !quoteAsset || !baseAsset) continue;
 
             // Verifica permissionSets para barrar pares restritos a TRD_GRP_261 (Tokenized Stocks)
             const flatPerms: string[] = Array.isArray(s.permissionSets)
@@ -418,7 +485,7 @@ export async function getVerifiedBinanceSpotRegistry(
             }
 
             // Aplica validação estrita de nome, stablecoin e alavancados (sem passar registryMap para evitar recursão)
-            if (!isTradableBinanceSpotSymbol(symbol, null, new Map())) {
+            if (!isTradableBinanceSpotSymbol(symbol, null, new Map(), quoteAsset)) {
               continue;
             }
 
@@ -441,7 +508,7 @@ export async function getVerifiedBinanceSpotRegistry(
             nextMap.set(symbol, {
               symbol,
               baseAsset,
-              quoteAsset: "USDT",
+              quoteAsset,
               status: s.status,
               isSpotTradingAllowed: Boolean(s.isSpotTradingAllowed ?? true),
               quoteOrderQtyMarketAllowed: Boolean(s.quoteOrderQtyMarketAllowed ?? true),

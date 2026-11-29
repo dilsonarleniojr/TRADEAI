@@ -1,5 +1,5 @@
 // Centralized crypto metadata for 50+ symbols
-import { isTradableBinanceSpotSymbol } from "@/lib/binance-spot-sync";
+import { isTradableBinanceSpotSymbol, splitSymbolPair } from "@/lib/binance-spot-sync";
 
 export type CryptoCategory =
   | "Layer 1"
@@ -15,9 +15,10 @@ export type CryptoCategory =
   | "Outros";
 
 export interface CryptoMeta {
-  symbol: string;       // e.g., "BTCUSDT"
+  symbol: string;       // e.g., "BTCUSDT" or "USDTBRL"
   name: string;         // e.g., "Bitcoin"
   short: string;        // e.g., "BTC"
+  quoteAsset?: string;  // e.g., "USDT", "BRL", "USDC", "BTC"
   color: string;        // Brand color hex
   category: CryptoCategory;
   description?: string; // Brief description
@@ -157,9 +158,14 @@ export function getCryptoName(baseOrSymbol: string): string {
   return CRYPTO_NAMES[sym] || clean.replace(/USDT$/, "");
 }
 
+export function formatSymbolPair(symbol: string, explicitQuote?: string): string {
+  const { base, quote } = splitSymbolPair(symbol, explicitQuote || CRYPTO_BY_SYMBOL[symbol]?.quoteAsset);
+  return base && quote ? `${base}/${quote}` : symbol;
+}
+
 export function getCryptoIcon(baseOrSymbol: string): string {
-  const clean = String(baseOrSymbol || "").toUpperCase().replace(/USDT$/, "");
-  return clean.slice(0, 4);
+  const { base } = splitSymbolPair(baseOrSymbol);
+  return base.slice(0, 4);
 }
 
 export function getAssetCategory(baseOrSymbol: string): CryptoCategory {
@@ -168,13 +174,25 @@ export function getAssetCategory(baseOrSymbol: string): CryptoCategory {
   return CRYPTO_CATEGORIES[sym] || "Inovação";
 }
 
-// Dynamically register new symbols fetched from Binance / OKX (only valid Spot crypto pairs)
+// Dynamically register new symbols fetched from Binance / OKX (all active Spot pairs)
 export function registerDynamicSymbols(
-  symbols: Array<{ symbol: string; name?: string; short?: string; category?: string; exchange?: "binance" | "okx"; exchanges?: ("binance" | "okx")[] }>
+  symbols: Array<{
+    symbol: string;
+    name?: string;
+    short?: string;
+    baseAsset?: string;
+    quoteAsset?: string;
+    category?: string;
+    exchange?: "binance" | "okx";
+    exchanges?: ("binance" | "okx")[];
+  }>
 ) {
   for (const item of symbols) {
     const sym = String(item?.symbol || "").toUpperCase();
-    if (!sym.endsWith("USDT")) continue;
+    if (!sym || sym.length < 4) continue;
+    const { base, quote } = splitSymbolPair(sym, item.quoteAsset);
+    if (!base || !quote) continue;
+
     const itemExchanges: ("binance" | "okx")[] = item.exchanges
       ? item.exchanges
       : item.exchange
@@ -183,10 +201,10 @@ export function registerDynamicSymbols(
 
     // Para Binance, aplica validação estrita de elegibilidade Spot (TRD_GRP_261 / delisted).
     // Para OKX, os pares já chegam validados via getVerifiedOkxSpotRegistry(state === "live").
-    if (!itemExchanges.includes("okx") && !isTradableBinanceSpotSymbol(sym)) continue;
+    if (!itemExchanges.includes("okx") && !isTradableBinanceSpotSymbol(sym, null, null, quote)) continue;
 
     if (!CRYPTO_BY_SYMBOL[sym]) {
-      const short = item.short || sym.replace(/USDT$/, "");
+      const short = item.short || item.baseAsset || base;
       const name = item.name && item.name !== sym ? item.name : short;
       const category = (item.category as CryptoCategory) || "Inovação";
       const color = generateColorForSymbol(sym);
@@ -195,9 +213,10 @@ export function registerDynamicSymbols(
         symbol: sym,
         name,
         short,
+        quoteAsset: quote,
         color,
         category,
-        description: `Par ${short}/USDT negociado na ${itemExchanges.includes("okx") ? "OKX" : "Binance"}`,
+        description: `Par ${short}/${quote} negociado na ${itemExchanges.includes("okx") ? "OKX" : "Binance"}`,
         rank: 999,
         exchanges: [...itemExchanges],
       };
@@ -211,10 +230,13 @@ export function registerDynamicSymbols(
       if (!ALL_SYMBOLS.includes(sym)) {
         ALL_SYMBOLS.push(sym);
       }
-    } else if (itemExchanges.length > 0) {
+    } else {
       const existing = CRYPTO_BY_SYMBOL[sym];
-      const merged = Array.from(new Set([...(existing.exchanges || ["binance"]), ...itemExchanges]));
-      existing.exchanges = merged;
+      if (!existing.quoteAsset) existing.quoteAsset = quote;
+      if (itemExchanges.length > 0) {
+        const merged = Array.from(new Set([...(existing.exchanges || ["binance"]), ...itemExchanges]));
+        existing.exchanges = merged;
+      }
     }
   }
 }
@@ -222,18 +244,19 @@ export function registerDynamicSymbols(
 // Get or create metadata for any symbol on the fly
 export function getCryptoMeta(symbol: string): CryptoMeta {
   if (CRYPTO_BY_SYMBOL[symbol]) return CRYPTO_BY_SYMBOL[symbol];
-  const short = symbol.replace(/USDT$/, "");
+  const { base: short, quote } = splitSymbolPair(symbol);
   const color = generateColorForSymbol(symbol);
   const meta: CryptoMeta = {
     symbol,
     name: short,
     short,
+    quoteAsset: quote,
     color,
     category: "Inovação",
     rank: 999,
-    description: `Par ${short}/USDT negociado na Binance`,
+    description: `Par ${short}/${quote} negociado na Binance`,
   };
-  if (isTradableBinanceSpotSymbol(symbol)) {
+  if (isTradableBinanceSpotSymbol(symbol, null, null, quote)) {
     CRYPTO_LIST.push(meta);
     CRYPTO_BY_SYMBOL[symbol] = meta;
     CRYPTO_COLORS[symbol] = color;

@@ -59,11 +59,11 @@ export async function getVerifiedOkxSpotRegistry(
     const quoteAsset = String(item?.quoteCcy || "").toUpperCase();
     const state = String(item?.state || "").toLowerCase();
 
-    if (quoteAsset !== "USDT" || state !== "live" || !baseAsset) continue;
-    if (STABLE_PEGGED_AND_WRAPPED_BASES.has(baseAsset)) continue;
+    if (state !== "live" || !baseAsset || !quoteAsset) continue;
+    if (quoteAsset === "USDT" && STABLE_PEGGED_AND_WRAPPED_BASES.has(baseAsset)) continue;
 
     const canonical = fromOkxInstrument(instId);
-    if (!canonical.endsWith("USDT")) continue;
+    if (!canonical) continue;
 
     nextMap.set(canonical, {
       symbol: canonical,
@@ -107,10 +107,11 @@ export async function fetchOkxSpotTickers(): Promise<Record<string, TickerData>>
   const out: Record<string, TickerData> = {};
   for (const item of json.data) {
     const instId = String(item?.instId || "").toUpperCase();
-    if (!instId.endsWith("-USDT")) continue;
+    const parts = instId.split("-");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) continue;
 
-    const base = instId.slice(0, -5);
-    if (!base || STABLE_PEGGED_AND_WRAPPED_BASES.has(base)) continue;
+    const [base, quote] = parts;
+    if (quote === "USDT" && STABLE_PEGGED_AND_WRAPPED_BASES.has(base)) continue;
 
     const symbol = fromOkxInstrument(instId);
     const last = parseFloat(item?.last || "0") || 0;

@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown, Search, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice, formatPercent } from "@/lib/format";
+import { splitSymbolPair } from "@/lib/binance-spot-sync";
 import { useDataProvider } from "@/lib/data-provider";
 import { useToast } from "@/hooks/use-toast";
 import { useShallow } from "zustand/react/shallow";
@@ -67,7 +68,7 @@ export function CryptoSelector() {
   const selectedTicker = tickers[selectedSymbol];
   const selectedColor = CRYPTO_COLORS[selectedSymbol] || "#06b6d4";
   const selectedShort =
-    CRYPTO_SHORTS[selectedSymbol] || selectedSymbol.replace("USDT", "");
+    CRYPTO_SHORTS[selectedSymbol] || splitSymbolPair(selectedSymbol).base;
 
   const categories = [
     "all",

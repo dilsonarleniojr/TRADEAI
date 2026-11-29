@@ -21,6 +21,7 @@ import { getOrFetch, CACHE_TTL } from "@/lib/cache";
 import { getPersistedTradingMode, getPersistedExchange } from "@/lib/store/accountSlice";
 
 import { registerDynamicSymbols } from "@/lib/crypto-meta";
+import { splitSymbolPair } from "@/lib/binance-spot-sync";
 
 interface DataProviderState {
   dataReady: boolean;
@@ -73,10 +74,15 @@ async function fetchInitialTickers(): Promise<Record<string, TickerData>> {
 
   // Pre-register all symbols from tickers immediately
   registerDynamicSymbols(
-    data.map((item) => ({
-      symbol: item.symbol,
-      short: item.symbol.replace(/USDT$/, ""),
-    }))
+    data.map((item) => {
+      const { base, quote } = splitSymbolPair(item.symbol);
+      return {
+        symbol: item.symbol,
+        short: base,
+        baseAsset: base,
+        quoteAsset: quote,
+      };
+    })
   );
 
   return tickersMap;
@@ -92,10 +98,16 @@ async function fetchOkxInitialTickers(): Promise<Record<string, TickerData>> {
   const syms = Object.keys(okxTickers);
   if (syms.length > 0) {
     registerDynamicSymbols(
-      syms.map((symbol) => ({
-        symbol,
-        short: symbol.replace(/USDT$/, ""),
-      }))
+      syms.map((symbol) => {
+        const { base, quote } = splitSymbolPair(symbol);
+        return {
+          symbol,
+          short: base,
+          baseAsset: base,
+          quoteAsset: quote,
+          exchange: "okx",
+        };
+      })
     );
   }
   return okxTickers as Record<string, TickerData>;
