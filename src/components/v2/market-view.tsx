@@ -677,17 +677,17 @@ export function MarketView() {
   };
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-fadeIn font-instrument-sans">
+    <div className="space-y-6 sm:space-y-8 animate-fadeIn font-sans">
       {/* 1. CABEÇALHO DO MERCADO COM SEGMENTED CONTROL */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="font-instrument-serif text-[40px] sm:text-[48px] text-[#0E1B2C] dark:text-white leading-tight">
+          <h1 className="font-sans font-semibold tracking-tight text-[40px] sm:text-[48px] text-foreground dark:text-white leading-tight">
             Mercado
           </h1>
         </div>
 
         {/* Abas da Área de Mercado */}
-        <div className="inline-flex max-w-full overflow-x-auto no-scrollbar p-1 bg-[#EEF1F5] dark:bg-[#162032] rounded-full border border-[#E7EBF0] dark:border-white/10 text-[12px] sm:text-[14px] shrink-0">
+        <div className="inline-flex max-w-full overflow-x-auto no-scrollbar p-1 bg-secondary dark:bg-secondary rounded-full border border-border dark:border-white/10 text-[12px] sm:text-[14px] shrink-0">
           {[
             { id: "grafico", label: "Gráfico" },
             { id: "livro", label: "Livro de ofertas" },
@@ -699,8 +699,8 @@ export function MarketView() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               className={`px-3.5 sm:px-4 py-1.5 rounded-full transition-all cursor-pointer ${activeTab === tab.id
-                ? "bg-white dark:bg-[#0f1622] text-[#0E1B2C] dark:text-white font-semibold shadow-xs"
-                : "text-[#4A586A] dark:text-[#94a3b8] hover:text-[#0E1B2C]"
+                ? "bg-white dark:bg-card text-foreground dark:text-white font-semibold shadow-xs"
+                : "text-muted-foreground dark:text-muted-foreground hover:text-foreground"
                 }`}
             >
               {tab.label}
@@ -713,19 +713,19 @@ export function MarketView() {
       {activeTab === "grafico" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Coluna Esquerda: Terminal Gráfico */}
-          <div className="lg:col-span-8 bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[20px] sm:rounded-[24px] p-4 sm:p-7 shadow-xs space-y-3 sm:space-y-4">
+          <div className="lg:col-span-8 bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] sm:rounded-[12px] p-4 sm:p-7 shadow-xs space-y-3 sm:space-y-4">
             {/* Linha 1: Par + Cotação em Serifa */}
             <div className="flex items-center space-x-3">
-              <span className="px-3 py-1 rounded-full bg-[#EEF1F5] dark:bg-white/10 text-[#0E1B2C] dark:text-white font-bold text-[13px] font-mono">
+              <span className="px-3 py-1 rounded-full bg-secondary dark:bg-white/10 text-foreground dark:text-white font-bold text-[13px] font-mono">
                 {selectedSymbol || "BTC/USDT"}
               </span>
-              <span className="font-instrument-serif text-[28px] sm:text-[34px] text-[#0E1B2C] dark:text-white font-normal">
+              <span className="font-sans font-semibold tracking-tight text-[28px] sm:text-[34px] text-foreground dark:text-white font-normal">
                 {price ? formatCurrency(price) : "Aguardando preço"}
               </span>
             </div>
 
             {/* Linha 2: Intervalos */}
-            <div className="flex items-center space-x-1 sm:space-x-1.5 text-[11px] sm:text-[12px] font-medium text-[#4A586A] dark:text-[#94a3b8] pt-1 overflow-x-auto no-scrollbar py-0.5">
+            <div className="flex items-center space-x-1 sm:space-x-1.5 text-[11px] sm:text-[12px] font-medium text-muted-foreground dark:text-muted-foreground pt-1 overflow-x-auto no-scrollbar py-0.5">
               {[
                 { value: "1m", label: "1m" },
                 { value: "5m", label: "5m" },
@@ -740,8 +740,8 @@ export function MarketView() {
                   key={interval.value}
                   onClick={() => setSelectedInterval(interval.value)}
                   className={`px-2.5 py-1 rounded-full transition-colors ${selectedInterval === interval.value
-                    ? "bg-[#0E1B2C] text-white font-semibold"
-                    : "hover:bg-[#EEF1F5] dark:hover:bg-white/10 text-[#4A586A]"
+                    ? "bg-[#3B82F6] text-white font-semibold"
+                    : "hover:bg-secondary dark:hover:bg-white/10 text-muted-foreground"
                     }`}
                 >
                   {interval.label}
@@ -761,18 +761,18 @@ export function MarketView() {
           </div>
 
           {/* Coluna Direita: Painel Negociar Ativo */}
-          <div className="lg:col-span-4 bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 sm:p-7 shadow-xs space-y-5">
+          <div className="lg:col-span-4 bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] p-6 sm:p-7 shadow-xs space-y-5">
             <div className="flex items-center justify-between pb-1">
-              <h3 className="font-bold text-[18px] text-[#0E1B2C] dark:text-white">
+              <h3 className="font-bold text-[18px] text-foreground dark:text-white">
                 Negociar {baseAsset}
               </h3>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#EEF1F5] dark:bg-white/10 text-[12px] text-[#4A586A] dark:text-[#94a3b8] font-medium">
+              <span className="px-2.5 py-0.5 rounded-full bg-secondary dark:bg-white/10 text-[12px] text-muted-foreground dark:text-muted-foreground font-medium">
                 {tradingMode === "paper" ? "Simulado" : "Real"}
               </span>
             </div>
 
             {/* Segmentado Comprar / Vender */}
-            <div className="p-1 bg-[#EEF1F5] dark:bg-[#162032] rounded-full grid grid-cols-2">
+            <div className="p-1 bg-secondary dark:bg-secondary rounded-full grid grid-cols-2">
               <button
                 onClick={() => {
                   setTradeSide("buy");
@@ -780,8 +780,8 @@ export function MarketView() {
                   setIsSellMax(false);
                 }}
                 className={`py-2 rounded-full text-[14px] font-semibold transition-all cursor-pointer ${tradeSide === "buy"
-                  ? "bg-[#0B8F6A] text-white shadow-xs"
-                  : "text-[#4A586A] dark:text-[#94a3b8]"
+                  ? "bg-[#22C55E] text-white shadow-xs"
+                  : "text-muted-foreground dark:text-muted-foreground"
                   }`}
               >
                 Comprar
@@ -793,8 +793,8 @@ export function MarketView() {
                   setIsSellMax(false);
                 }}
                 className={`py-2 rounded-full text-[14px] font-semibold transition-all cursor-pointer ${tradeSide === "sell"
-                  ? "bg-[#B42318] text-white shadow-xs"
-                  : "text-[#4A586A] dark:text-[#94a3b8]"
+                  ? "bg-[#EF4444] text-white shadow-xs"
+                  : "text-muted-foreground dark:text-muted-foreground"
                   }`}
               >
                 Vender
@@ -803,8 +803,8 @@ export function MarketView() {
 
             {/* Disponível */}
             <div className="flex justify-between text-[13px]">
-              <span className="text-[#4A586A] dark:text-[#94a3b8]">Disponível</span>
-              <span className="font-bold text-[#0E1B2C] dark:text-white tabular-nums">
+              <span className="text-muted-foreground dark:text-muted-foreground">Disponível</span>
+              <span className="font-bold text-foreground dark:text-white tabular-nums">
                 {tradeSide === "buy"
                   ? quoteAsset === "USDT"
                     ? `${formatCurrency(availableBalance)} USDT`
@@ -815,7 +815,7 @@ export function MarketView() {
 
             {/* Campo de Valor com Quote Asset */}
             <div className="space-y-1.5">
-              <label className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
+              <label className="text-[12px] text-muted-foreground dark:text-muted-foreground">
                 {tradeSide === "buy" ? "Valor da compra" : "Valor da venda"}
               </label>
               <div className="relative">
@@ -827,14 +827,14 @@ export function MarketView() {
                     setTradeError(null);
                     setTradeAmount(e.target.value);
                   }}
-                  className="w-full h-12 px-4 pr-14 rounded-[14px] border border-[#D3DAE3] dark:border-white/20 bg-transparent text-[16px] font-bold font-instrument-sans text-[#0E1B2C] dark:text-white focus:outline-none focus:border-[#1F5FD6]"
+                  className="w-full h-12 px-4 pr-14 rounded-[14px] border border-border dark:border-white/20 bg-transparent text-[16px] font-bold font-sans text-foreground dark:text-white focus:outline-none focus:border-[#1F5FD6]"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[13px] text-[#4A586A] font-semibold">
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[13px] text-muted-foreground font-semibold">
                   {quoteAsset}
                 </span>
               </div>
               {price && parseAmountInput(tradeAmount) > 0 && (
-                <p className="text-[11px] text-[#4A586A] dark:text-[#94a3b8] tabular-nums">
+                <p className="text-[11px] text-muted-foreground dark:text-muted-foreground tabular-nums">
                   ≈ {(parseAmountInput(tradeAmount) / price).toFixed(6).replace(/\.?0+$/, "")} {baseAsset} a{" "}
                   {formatCurrency(price)}
                 </p>
@@ -852,7 +852,7 @@ export function MarketView() {
                 <button
                   key={idx}
                   onClick={btn.action}
-                  className="py-1.5 rounded-full bg-[#EEF1F5] dark:bg-white/10 hover:bg-[#E4E8ED] text-[12px] font-semibold text-[#0E1B2C] dark:text-white transition-colors cursor-pointer"
+                  className="py-1.5 rounded-full bg-secondary dark:bg-white/10 hover:bg-secondary text-[12px] font-semibold text-foreground dark:text-white transition-colors cursor-pointer"
                 >
                   {btn.label}
                 </button>
@@ -860,15 +860,15 @@ export function MarketView() {
             </div>
 
             {/* Segmentado Agora / Programada */}
-            <div className="p-1 bg-[#EEF1F5] dark:bg-[#162032] rounded-full grid grid-cols-2 text-[13px]">
+            <div className="p-1 bg-secondary dark:bg-secondary rounded-full grid grid-cols-2 text-[13px]">
               <button
                 onClick={() => {
                   setTradeType("agora");
                   setTradeError(null);
                 }}
                 className={`py-1.5 rounded-full font-medium transition-all cursor-pointer ${tradeType === "agora"
-                  ? "bg-white dark:bg-[#0f1622] text-[#0E1B2C] dark:text-white font-semibold shadow-xs"
-                  : "text-[#4A586A] dark:text-[#94a3b8]"
+                  ? "bg-white dark:bg-card text-foreground dark:text-white font-semibold shadow-xs"
+                  : "text-muted-foreground dark:text-muted-foreground"
                   }`}
               >
                 Agora
@@ -882,8 +882,8 @@ export function MarketView() {
                   }
                 }}
                 className={`py-1.5 rounded-full font-medium transition-all cursor-pointer ${tradeType === "programada"
-                  ? "bg-white dark:bg-[#0f1622] text-[#0E1B2C] dark:text-white font-semibold shadow-xs"
-                  : "text-[#4A586A] dark:text-[#94a3b8]"
+                  ? "bg-white dark:bg-card text-foreground dark:text-white font-semibold shadow-xs"
+                  : "text-muted-foreground dark:text-muted-foreground"
                   }`}
               >
                 Programada
@@ -892,7 +892,7 @@ export function MarketView() {
 
             {tradeType === "programada" && (
               <div className="space-y-1.5">
-                <label className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
+                <label className="text-[12px] text-muted-foreground dark:text-muted-foreground">
                   Preço gatilho ({quoteAsset})
                 </label>
                 <input
@@ -900,22 +900,22 @@ export function MarketView() {
                   value={triggerPriceInput}
                   onChange={(e) => setTriggerPriceInput(e.target.value)}
                   placeholder={price ? String(price).replace(".", ",") : "0,00"}
-                  className="w-full h-11 px-4 rounded-[14px] border border-[#D3DAE3] dark:border-white/20 bg-transparent text-[15px] font-bold font-instrument-sans text-[#0E1B2C] dark:text-white focus:outline-none focus:border-[#1F5FD6]"
+                  className="w-full h-11 px-4 rounded-[14px] border border-border dark:border-white/20 bg-transparent text-[15px] font-bold font-sans text-foreground dark:text-white focus:outline-none focus:border-[#1F5FD6]"
                 />
               </div>
             )}
 
             {/* Sugestão de Stop e Alvo da IA */}
-            <div className="pt-1 text-[13px] space-y-1.5 rounded-[14px] border border-[#E7EBF0] dark:border-white/10 bg-[#F8FAFC] dark:bg-white/[0.03] p-3">
+            <div className="pt-1 text-[13px] space-y-1.5 rounded-[14px] border border-border dark:border-white/10 bg-secondary/50 dark:bg-white/[0.03] p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-[#0E1B2C] dark:text-white">
+                <span className="font-semibold text-foreground dark:text-white">
                   Stop e alvo sugeridos pela IA
                 </span>
                 <button
                   type="button"
                   onClick={() => void fetchQuickSignal()}
                   disabled={signalLoading || !price}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E7EEFC] dark:bg-[#1F5FD6]/20 text-[#1F4FB0] dark:text-cyan-300 text-[11px] font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E7EEFC] dark:bg-[#1F5FD6]/20 text-[#3B82F6] dark:text-cyan-300 text-[11px] font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
                 >
                   {signalLoading ? (
                     <Loader2 className="w-3 h-3 animate-spin" />
@@ -926,19 +926,19 @@ export function MarketView() {
                 </button>
               </div>
               {aiSignal && aiSignal.stop_loss && aiSignal.take_profit ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#4A586A] dark:text-[#94a3b8] tabular-nums">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted-foreground dark:text-muted-foreground tabular-nums">
                   <span>
-                    Stop <strong className="text-[#0E1B2C] dark:text-white">{formatPrice(aiSignal.stop_loss)}</strong> · Alvo{" "}
-                    <strong className="text-[#0E1B2C] dark:text-white">{formatPrice(aiSignal.take_profit)}</strong> {quoteAsset}
+                    Stop <strong className="text-foreground dark:text-white">{formatPrice(aiSignal.stop_loss)}</strong> · Alvo{" "}
+                    <strong className="text-foreground dark:text-white">{formatPrice(aiSignal.take_profit)}</strong> {quoteAsset}
                   </span>
                   {aiSignal.signal && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E7EEFC] dark:bg-white/10 text-[#1F4FB0] dark:text-cyan-300">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E7EEFC] dark:bg-white/10 text-[#3B82F6] dark:text-cyan-300">
                       {aiSignal.signal}
                     </span>
                   )}
                 </div>
               ) : (
-                <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
+                <p className="text-[12px] text-muted-foreground dark:text-muted-foreground">
                   {signalError
                     ? signalError
                     : price
@@ -952,19 +952,19 @@ export function MarketView() {
             <div className="space-y-2">
               <button
                 onClick={() => setShowAdvanced(!showAdvanced)}
-                className="text-[13px] font-semibold text-[#1F5FD6] hover:underline cursor-pointer"
+                className="text-[13px] font-semibold text-[#3B82F6] hover:underline cursor-pointer"
               >
                 Opções avançadas: alavancagem, margem, tempo limite
               </button>
               {showAdvanced && (
-                <div className="p-3 rounded-[14px] bg-[#EEF1F5] dark:bg-white/5 text-[12px] text-[#4A586A] dark:text-[#94a3b8] space-y-1">
+                <div className="p-3 rounded-[14px] bg-secondary dark:bg-white/5 text-[12px] text-muted-foreground dark:text-muted-foreground space-y-1">
                   <div className="flex justify-between">
                     <span>Execução</span>
-                    <span className="font-semibold text-[#0E1B2C] dark:text-white">Spot 1x (Anti-Liquidação)</span>
+                    <span className="font-semibold text-foreground dark:text-white">Spot 1x (Anti-Liquidação)</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Mínimo Binance Spot</span>
-                    <span className="font-semibold text-[#0E1B2C] dark:text-white">US$ 5,00</span>
+                    <span className="font-semibold text-foreground dark:text-white">US$ 5,00</span>
                   </div>
                 </div>
               )}
@@ -979,7 +979,7 @@ export function MarketView() {
             )}
 
             {tradeError && (
-              <div className="p-3 rounded-[12px] bg-[#FDF4F3] border border-[#F1C9C5] text-[#B42318] text-[12px] font-medium">
+              <div className="p-3 rounded-[12px] bg-[#FDF4F3] border border-[#F1C9C5] text-[#EF4444] text-[12px] font-medium">
                 {tradeError}
               </div>
             )}
@@ -989,8 +989,8 @@ export function MarketView() {
               onClick={handleSubmitOrder}
               disabled={isSubmittingTrade || isOrderBlockedByFeed}
               className={`w-full py-3 rounded-full text-white text-[15px] font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 ${tradeSide === "buy"
-                ? "bg-[#0B8F6A] hover:bg-[#097758]"
-                : "bg-[#B42318] hover:bg-[#911a10]"
+                ? "bg-[#22C55E] hover:bg-[#097758]"
+                : "bg-[#EF4444] hover:bg-[#911a10]"
                 }`}
             >
               {isSubmittingTrade && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -1006,7 +1006,7 @@ export function MarketView() {
 
       {/* 3. ABA: LIVRO DE OFERTAS */}
       {activeTab === "livro" && (
-        <div className="bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 shadow-xs max-w-2xl mx-auto">
+        <div className="bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] p-6 shadow-xs max-w-2xl mx-auto">
           <OrderBook />
         </div>
       )}
@@ -1015,19 +1015,19 @@ export function MarketView() {
       {activeTab === "ideias" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Coluna Esquerda: Ideias de Trade e Filtros */}
-          <div className="lg:col-span-8 bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 sm:p-7 shadow-xs space-y-6">
+          <div className="lg:col-span-8 bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] p-6 sm:p-7 shadow-xs space-y-6">
             <div>
-              <h2 className="font-bold text-[18px] text-[#0E1B2C] dark:text-white">
+              <h2 className="font-bold text-[18px] text-foreground dark:text-white">
                 Ideias de trade
               </h2>
-              <p className="text-[13px] text-[#4A586A] dark:text-[#94a3b8] pt-1">
+              <p className="text-[13px] text-muted-foreground dark:text-muted-foreground pt-1">
                 A IA analisa {monitoredCoinsCount > 0 ? monitoredCoinsCount : "centenas de"} moedas com dados da Binance e sugere entradas e saídas. Escolha o prazo e o tema para estreitar a busca.
               </p>
             </div>
 
             {/* Prazo */}
             <div className="space-y-2">
-              <span className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] font-medium block">
+              <span className="text-[12px] text-muted-foreground dark:text-muted-foreground font-medium block">
                 Prazo
               </span>
               <div className="flex flex-wrap gap-2">
@@ -1044,8 +1044,8 @@ export function MarketView() {
                       if (ideas.length > 0) runMarketAnalysis({ prazo: next });
                     }}
                     className={`px-4 py-1.5 rounded-full text-[13px] font-medium transition-all cursor-pointer ${prazoFilter === p.id
-                      ? "bg-[#0E1B2C] text-white font-semibold"
-                      : "bg-[#EEF1F5] dark:bg-white/10 text-[#4A586A] hover:text-[#0E1B2C]"
+                      ? "bg-[#3B82F6] text-white font-semibold"
+                      : "bg-secondary dark:bg-white/10 text-muted-foreground hover:text-foreground"
                       }`}
                   >
                     {p.label}
@@ -1056,7 +1056,7 @@ export function MarketView() {
 
             {/* Tema */}
             <div className="space-y-2">
-              <span className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] font-medium block">
+              <span className="text-[12px] text-muted-foreground dark:text-muted-foreground font-medium block">
                 Tema
               </span>
               <div className="flex flex-wrap gap-2">
@@ -1071,8 +1071,8 @@ export function MarketView() {
                       if (ideas.length > 0) runMarketAnalysis({ tema: t });
                     }}
                     className={`px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-all cursor-pointer ${temaFilter === t
-                      ? "bg-[#0E1B2C] text-white font-semibold"
-                      : "bg-[#EEF1F5] dark:bg-white/10 text-[#4A586A] hover:text-[#0E1B2C]"
+                      ? "bg-[#3B82F6] text-white font-semibold"
+                      : "bg-secondary dark:bg-white/10 text-muted-foreground hover:text-foreground"
                       }`}
                   >
                     {t}
@@ -1084,7 +1084,7 @@ export function MarketView() {
             {/* Switches de Risco */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between py-1">
-                <span className="text-[14px] text-[#0E1B2C] dark:text-white font-medium">
+                <span className="text-[14px] text-foreground dark:text-white font-medium">
                   Ocultar pares que já têm robô ativo
                 </span>
                 <AppSwitch
@@ -1098,10 +1098,10 @@ export function MarketView() {
 
               <div className="flex items-center justify-between py-1">
                 <div>
-                  <span className="text-[14px] text-[#0E1B2C] dark:text-white font-medium block">
+                  <span className="text-[14px] text-foreground dark:text-white font-medium block">
                     Evitar ativos muito ligados ao BTC e ao ETH
                   </span>
-                  <span className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
+                  <span className="text-[12px] text-muted-foreground dark:text-muted-foreground">
                     Protege a carteira contra risco concentrado.
                   </span>
                 </div>
@@ -1117,8 +1117,8 @@ export function MarketView() {
 
             {/* Resultados ou Estado Vazio com Botão Analisar Mercado */}
             {ideasLoading ? (
-              <div className="bg-[#F8FAFC] dark:bg-white/5 border border-[#E7EBF0] dark:border-white/10 rounded-[18px] p-6 flex items-center gap-3 text-[14px] text-[#4A586A] dark:text-[#94a3b8]">
-                <Loader2 className="w-5 h-5 animate-spin text-[#0E1B2C] dark:text-white shrink-0" />
+              <div className="bg-secondary/50 dark:bg-white/5 border border-border dark:border-white/10 rounded-[12px] p-6 flex items-center gap-3 text-[14px] text-muted-foreground dark:text-muted-foreground">
+                <Loader2 className="w-5 h-5 animate-spin text-foreground dark:text-white shrink-0" />
                 <span>
                   Analisando mercado em tempo real na {selectedExchange === "okx" ? "OKX Spot" : "Binance Spot"}...
                 </span>
@@ -1126,13 +1126,13 @@ export function MarketView() {
             ) : ideas.length > 0 ? (
               <div className="space-y-4">
                 <div className="flex items-center justify-between pt-2">
-                  <span className="text-[13px] font-semibold text-[#0E1B2C] dark:text-white">
+                  <span className="text-[13px] font-semibold text-foreground dark:text-white">
                     {ideas.length} oportunidades encontradas ({temaFilter})
                   </span>
                   <button
                     onClick={() => runMarketAnalysis()}
                     disabled={ideasLoading}
-                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[13px] font-semibold text-[#0E1B2C] dark:text-white hover:bg-[#EEF1F5] dark:hover:bg-white/5 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-border dark:border-white/20 text-[13px] font-semibold text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5 transition-colors cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     Analisar novamente
@@ -1144,18 +1144,18 @@ export function MarketView() {
                   return (
                     <div
                       key={idea.symbol}
-                      className="bg-[#F8FAFC] dark:bg-white/5 border border-[#E7EBF0] dark:border-white/10 rounded-[18px] p-5 space-y-3"
+                      className="bg-secondary/50 dark:bg-white/5 border border-border dark:border-white/10 rounded-[12px] p-5 space-y-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5">
-                          <span className="font-bold text-[16px] text-[#0E1B2C] dark:text-white font-mono">
+                          <span className="font-bold text-[16px] text-foreground dark:text-white font-mono">
                             {idea.symbol}
                           </span>
-                          <span className="text-[13px] text-[#4A586A] dark:text-[#94a3b8]">
+                          <span className="text-[13px] text-muted-foreground dark:text-muted-foreground">
                             {idea.name}
                           </span>
                           {idea.sector && (
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#EEF1F5] dark:bg-white/10 text-[11px] font-medium text-[#4A586A] dark:text-[#94a3b8]">
+                            <span className="px-2.5 py-0.5 rounded-full bg-secondary dark:bg-white/10 text-[11px] font-medium text-muted-foreground dark:text-muted-foreground">
                               {idea.sector}
                             </span>
                           )}
@@ -1163,13 +1163,13 @@ export function MarketView() {
                         <div className="flex items-center gap-2 text-[12px] font-semibold">
                           <span
                             className={`px-2.5 py-0.5 rounded-full ${isLong
-                              ? "bg-[#E6F7F1] text-[#0A7A59]"
-                              : "bg-[#FDF4F3] text-[#B42318]"
+                              ? "bg-[#E6F7F1] text-[#22C55E]"
+                              : "bg-[#FDF4F3] text-[#EF4444]"
                               }`}
                           >
                             {isLong ? "COMPRA" : "VENDA"}
                           </span>
-                          <span className="text-[#4A586A] dark:text-[#94a3b8] tabular-nums">
+                          <span className="text-muted-foreground dark:text-muted-foreground tabular-nums">
                             Prob. {idea.winProbability}% · R:R {idea.riskReward}:1
                           </span>
                         </div>
@@ -1177,32 +1177,32 @@ export function MarketView() {
 
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-[13px]">
                         <div>
-                          <span className="text-[11px] text-[#4A586A] dark:text-[#94a3b8] block">Entrada</span>
-                          <span className="font-semibold text-[#0E1B2C] dark:text-white tabular-nums">
+                          <span className="text-[11px] text-muted-foreground dark:text-muted-foreground block">Entrada</span>
+                          <span className="font-semibold text-foreground dark:text-white tabular-nums">
                             {formatCurrency(idea.entryPrice)}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[11px] text-[#4A586A] dark:text-[#94a3b8] block">Stop Loss</span>
-                          <span className="font-semibold text-[#B42318] tabular-nums">
+                          <span className="text-[11px] text-muted-foreground dark:text-muted-foreground block">Stop Loss</span>
+                          <span className="font-semibold text-[#EF4444] tabular-nums">
                             {formatCurrency(idea.stopLoss)}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[11px] text-[#4A586A] dark:text-[#94a3b8] block">Alvo 1</span>
-                          <span className="font-semibold text-[#0A7A59] tabular-nums">
+                          <span className="text-[11px] text-muted-foreground dark:text-muted-foreground block">Alvo 1</span>
+                          <span className="font-semibold text-[#22C55E] tabular-nums">
                             {formatCurrency(idea.tp1)}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[11px] text-[#4A586A] dark:text-[#94a3b8] block">Alvo 2</span>
-                          <span className="font-semibold text-[#0A7A59] tabular-nums">
+                          <span className="text-[11px] text-muted-foreground dark:text-muted-foreground block">Alvo 2</span>
+                          <span className="font-semibold text-[#22C55E] tabular-nums">
                             {formatCurrency(idea.tp2)}
                           </span>
                         </div>
                       </div>
 
-                      <p className="text-[13px] text-[#4A586A] dark:text-[#94a3b8] leading-relaxed">
+                      <p className="text-[13px] text-muted-foreground dark:text-muted-foreground leading-relaxed">
                         {idea.technicalReason}
                       </p>
 
@@ -1213,7 +1213,7 @@ export function MarketView() {
                             setActiveTab("grafico");
                             setActiveSection("chart");
                           }}
-                          className="px-4 py-1.5 rounded-full bg-[#0E1B2C] dark:bg-white text-white dark:text-[#0E1B2C] text-[12px] font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                          className="px-4 py-1.5 rounded-full bg-[#3B82F6] dark:bg-white text-white dark:text-foreground text-[12px] font-semibold hover:opacity-90 transition-opacity cursor-pointer"
                         >
                           Ver no gráfico
                         </button>
@@ -1231,7 +1231,7 @@ export function MarketView() {
                             setActiveTab("grafico");
                             setActiveSection("chart");
                           }}
-                          className="px-4 py-1.5 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[#0E1B2C] dark:text-white text-[12px] font-semibold hover:bg-[#EEF1F5] dark:hover:bg-white/10 transition-colors cursor-pointer"
+                          className="px-4 py-1.5 rounded-full border border-border dark:border-white/20 text-foreground dark:text-white text-[12px] font-semibold hover:bg-secondary dark:hover:bg-white/10 transition-colors cursor-pointer"
                         >
                           Carregar setup
                         </button>
@@ -1259,9 +1259,9 @@ export function MarketView() {
                               description: `Adicionado à aba Robôs (pausado, TP +${tpPct.toFixed(1)}% / SL -${slPct.toFixed(1)}%).`,
                             });
                           }}
-                          className="px-4 py-1.5 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[#0E1B2C] dark:text-white text-[12px] font-semibold hover:bg-[#EEF1F5] dark:hover:bg-white/10 transition-colors cursor-pointer flex items-center gap-1"
+                          className="px-4 py-1.5 rounded-full border border-border dark:border-white/20 text-foreground dark:text-white text-[12px] font-semibold hover:bg-secondary dark:hover:bg-white/10 transition-colors cursor-pointer flex items-center gap-1"
                         >
-                          <Bot className="w-3.5 h-3.5 text-[#1F5FD6]" />
+                          <Bot className="w-3.5 h-3.5 text-[#3B82F6]" />
                           <span>Criar robô</span>
                         </button>
                       </div>
@@ -1270,17 +1270,17 @@ export function MarketView() {
                 })}
               </div>
             ) : (
-              <div className="bg-[#F8FAFC] dark:bg-white/5 border border-[#E7EBF0] dark:border-white/10 rounded-[18px] p-6 space-y-3">
-                <h4 className="font-bold text-[15px] text-[#0E1B2C] dark:text-white">
+              <div className="bg-secondary/50 dark:bg-white/5 border border-border dark:border-white/10 rounded-[12px] p-6 space-y-3">
+                <h4 className="font-bold text-[15px] text-foreground dark:text-white">
                   {ideasError ? "Não foi possível gerar ideias" : "Nenhuma ideia ainda"}
                 </h4>
-                <p className="text-[13px] text-[#4A586A] dark:text-[#94a3b8]">
+                <p className="text-[13px] text-muted-foreground dark:text-muted-foreground">
                   {ideasError ||
                     "Rode a análise para ver as sugestões. O resultado aparece aqui em poucos segundos."}
                 </p>
                 <button
                   onClick={() => runMarketAnalysis()}
-                  className="px-5 py-2.5 rounded-full bg-[#0E1B2C] dark:bg-white text-white dark:text-[#0E1B2C] font-semibold text-[14px] hover:opacity-90 transition-opacity cursor-pointer"
+                  className="px-5 py-2.5 rounded-full bg-[#3B82F6] dark:bg-white text-white dark:text-foreground font-semibold text-[14px] hover:opacity-90 transition-opacity cursor-pointer"
                 >
                   Analisar mercado
                 </button>
@@ -1289,19 +1289,19 @@ export function MarketView() {
           </div>
 
           {/* Coluna Direita: Assistente IA */}
-          <div className="lg:col-span-4 bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[20px] sm:rounded-[24px] p-4 sm:p-7 shadow-xs space-y-3 sm:space-y-4">
+          <div className="lg:col-span-4 bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] sm:rounded-[12px] p-4 sm:p-7 shadow-xs space-y-3 sm:space-y-4">
             <div>
-              <h3 className="font-bold text-[18px] text-[#0E1B2C] dark:text-white">
+              <h3 className="font-bold text-[18px] text-foreground dark:text-white">
                 Assistente
               </h3>
-              <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
+              <p className="text-[12px] text-muted-foreground dark:text-muted-foreground">
                 Pergunte sobre {targetSymbol} e o mercado
               </p>
             </div>
 
             {/* Mensagem de Boas-Vindas ou Histórico do Chat */}
             {chatHistory.length === 0 ? (
-              <div className="p-4 rounded-[16px] bg-[#EEF1F5] dark:bg-white/5 text-[13px] text-[#4A586A] dark:text-[#94a3b8] leading-relaxed">
+              <div className="p-4 rounded-[16px] bg-secondary dark:bg-white/5 text-[13px] text-muted-foreground dark:text-muted-foreground leading-relaxed">
                 Olá! Eu explico indicadores, sugiro estratégias e analiso tendências. Respostas são informativas e não são recomendação financeira.
               </div>
             ) : (
@@ -1310,15 +1310,15 @@ export function MarketView() {
                   <div
                     key={idx}
                     className={`p-3 rounded-[14px] text-[13px] leading-relaxed whitespace-pre-wrap ${m.role === "user"
-                      ? "bg-[#0E1B2C] text-white ml-4"
-                      : "bg-[#EEF1F5] dark:bg-white/5 text-[#0E1B2C] dark:text-[#e2e8f0] mr-2"
+                      ? "bg-[#3B82F6] text-white ml-4"
+                      : "bg-secondary dark:bg-white/5 text-foreground dark:text-[#e2e8f0] mr-2"
                       }`}
                   >
                     {m.content}
                   </div>
                 ))}
                 {chatLoading && (
-                  <div className="p-3 rounded-[14px] bg-[#EEF1F5] dark:bg-white/5 text-[12px] text-[#4A586A] flex items-center gap-2">
+                  <div className="p-3 rounded-[14px] bg-secondary dark:bg-white/5 text-[12px] text-muted-foreground flex items-center gap-2">
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     <span>Consultando IA...</span>
                   </div>
@@ -1327,7 +1327,7 @@ export function MarketView() {
             )}
 
             {chatError && (
-              <div className="p-3 rounded-[12px] bg-[#FDF4F3] border border-[#F1C9C5] text-[#B42318] text-[12px] space-y-1">
+              <div className="p-3 rounded-[12px] bg-[#FDF4F3] border border-[#F1C9C5] text-[#EF4444] text-[12px] space-y-1">
                 <span>{chatError}</span>
                 <button
                   onClick={() => setOpenAiSettingsModal(true)}
@@ -1350,7 +1350,7 @@ export function MarketView() {
                   key={idx}
                   disabled={chatLoading}
                   onClick={() => sendAssistantMessage(q)}
-                  className="w-full text-left p-3 rounded-[12px] border border-[#D3DAE3] dark:border-white/10 hover:border-[#0E1B2C] text-[13px] text-[#0E1B2C] dark:text-white font-medium transition-colors cursor-pointer disabled:opacity-50"
+                  className="w-full text-left p-3 rounded-[12px] border border-border dark:border-white/10 hover:border-[#3B82F6] text-[13px] text-foreground dark:text-white font-medium transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {q}
                 </button>
@@ -1370,12 +1370,12 @@ export function MarketView() {
                     sendAssistantMessage();
                   }
                 }}
-                className="w-full h-11 px-4 pr-20 rounded-full border border-[#D3DAE3] dark:border-white/10 text-[13px] focus:outline-none focus:border-[#0E1B2C]"
+                className="w-full h-11 px-4 pr-20 rounded-full border border-border dark:border-white/10 text-[13px] focus:outline-none focus:border-[#3B82F6]"
               />
               <button
                 onClick={() => sendAssistantMessage()}
                 disabled={chatLoading || !chatMessage.trim()}
-                className="absolute right-1 top-3 px-4 py-1.5 rounded-full bg-[#0E1B2C] text-white text-[12px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
+                className="absolute right-1 top-3 px-4 py-1.5 rounded-full bg-[#3B82F6] text-white text-[12px] font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
               >
                 {chatLoading ? "..." : "Enviar"}
               </button>
@@ -1383,22 +1383,22 @@ export function MarketView() {
 
             {/* Painel Real de Sinal de IA do Ativo */}
             {signalLoading ? (
-              <div className="p-3.5 rounded-[14px] bg-[#EEF1F5] dark:bg-white/5 text-[#4A586A] dark:text-[#94a3b8] text-[12px] flex items-center gap-2">
+              <div className="p-3.5 rounded-[14px] bg-secondary dark:bg-white/5 text-muted-foreground dark:text-muted-foreground text-[12px] flex items-center gap-2">
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                 <span>Analisando sinal de IA para {targetSymbol}...</span>
               </div>
             ) : aiSignal && !aiSignal.agent_error ? (
-              <div className="p-3.5 rounded-[14px] bg-[#F8FAFC] dark:bg-white/5 border border-[#E7EBF0] dark:border-white/10 text-[12px] space-y-1.5">
+              <div className="p-3.5 rounded-[14px] bg-secondary/50 dark:bg-white/5 border border-border dark:border-white/10 text-[12px] space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#0E1B2C] dark:text-white">
+                  <span className="font-semibold text-foreground dark:text-white">
                     Sinal IA ({targetSymbol}):{" "}
                     <span
                       className={
                         aiSignal.signal === "BUY"
-                          ? "text-[#0A7A59]"
+                          ? "text-[#22C55E]"
                           : aiSignal.signal === "SELL"
-                            ? "text-[#B42318]"
-                            : "text-[#4A586A]"
+                            ? "text-[#EF4444]"
+                            : "text-muted-foreground"
                       }
                     >
                       {aiSignal.signal === "BUY"
@@ -1408,16 +1408,16 @@ export function MarketView() {
                           : "AGUARDAR"}
                     </span>
                   </span>
-                  <span className="text-[#4A586A] dark:text-[#94a3b8] tabular-nums">
+                  <span className="text-muted-foreground dark:text-muted-foreground tabular-nums">
                     {aiSignal.confidence_score}%
                   </span>
                 </div>
-                <p className="text-[#4A586A] dark:text-[#94a3b8] leading-snug">
+                <p className="text-muted-foreground dark:text-muted-foreground leading-snug">
                   {aiSignal.key_driver}
                 </p>
                 <button
                   onClick={fetchQuickSignal}
-                  className="font-semibold text-[#1F5FD6] underline block cursor-pointer"
+                  className="font-semibold text-[#3B82F6] underline block cursor-pointer"
                 >
                   Atualizar sinal
                 </button>
@@ -1445,14 +1445,14 @@ export function MarketView() {
 
       {/* 5. ABA: ASSISTENTE DIRETO */}
       {activeTab === "assistente" && (
-        <div className="bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 shadow-xs max-w-3xl mx-auto">
+        <div className="bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] p-6 shadow-xs max-w-3xl mx-auto">
           <ChatSection />
         </div>
       )}
 
       {/* 6. ABA: MAIS FERRAMENTAS */}
       {activeTab === "mais" && (
-        <div className="bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 shadow-xs">
+        <div className="bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] p-6 shadow-xs">
           <TradeHubSection />
         </div>
       )}
@@ -1462,12 +1462,12 @@ export function MarketView() {
         open={!!pendingLiveConfirm}
         onOpenChange={(open) => !open && setPendingLiveConfirm(null)}
       >
-        <AlertDialogContent className="rounded-[24px] max-w-md p-6 bg-white dark:bg-[#0f1622] border border-[#F1C9C5] font-instrument-sans">
+        <AlertDialogContent className="rounded-[12px] max-w-md p-6 bg-white dark:bg-card border border-[#F1C9C5] font-sans">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-instrument-serif text-2xl text-[#0E1B2C] dark:text-white">
+            <AlertDialogTitle className="font-sans font-semibold tracking-tight text-2xl text-foreground dark:text-white">
               Confirmar ordem na Binance (Real)
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-[#4A586A] pt-2 space-y-3" asChild>
+            <AlertDialogDescription className="text-sm text-muted-foreground pt-2 space-y-3" asChild>
               <div>
                 {pendingLiveConfirm && (() => {
                   const bidPrice = (ticker as any)?.bidPrice as number | undefined;
@@ -1496,10 +1496,10 @@ export function MarketView() {
                         <strong>{formatCurrency(pendingLiveConfirm.total)}</strong> a mercado (≈ US${" "}
                         {formatPrice(pendingLiveConfirm.price)}).
                       </p>
-                      <div className="p-3 rounded-xl bg-[#EEF1F5] dark:bg-white/5 text-xs space-y-1.5 tabular-nums">
+                      <div className="p-3 rounded-xl bg-secondary dark:bg-white/5 text-xs space-y-1.5 tabular-nums">
                         <div className="flex justify-between">
                           <span>Spread atual</span>
-                          <span className={highSpread ? "font-bold text-[#B42318]" : "font-semibold text-[#0E1B2C] dark:text-white"}>
+                          <span className={highSpread ? "font-bold text-[#EF4444]" : "font-semibold text-foreground dark:text-white"}>
                             {spreadPct > 0
                               ? `${hasQuoteSpread ? `$${formatPrice(spreadAbs)} · ` : ""}${spreadPct.toFixed(3)}%`
                               : "Indisponível (aguardando bookTicker)"}
@@ -1507,19 +1507,19 @@ export function MarketView() {
                         </div>
                         <div className="flex justify-between">
                           <span>Slippage estimado (MARKET)</span>
-                          <span className="font-semibold text-[#0E1B2C] dark:text-white">
+                          <span className="font-semibold text-foreground dark:text-white">
                             ~{estimatedSlippagePct.toFixed(3)}% ({formatCurrency((pendingLiveConfirm.total * estimatedSlippagePct) / 100)})
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span>Taxa estimada (Taker 0,10% padrão)</span>
-                          <span className="font-semibold text-[#0E1B2C] dark:text-white">
+                          <span className="font-semibold text-foreground dark:text-white">
                             {formatCurrency(estimatedFeeUsd)}
                           </span>
                         </div>
                       </div>
                       {highSpread && (
-                        <div className="p-2.5 rounded-xl bg-[#FDF4F3] border border-[#F1C9C5] text-[#B42318] text-xs font-semibold">
+                        <div className="p-2.5 rounded-xl bg-[#FDF4F3] border border-[#F1C9C5] text-[#EF4444] text-xs font-semibold">
                           Alerta: Spread acima de 0,35% ({spreadPct.toFixed(2)}%). Risco elevado de slippage na execução a mercado.
                         </div>
                       )}
@@ -1539,7 +1539,7 @@ export function MarketView() {
                   void executeTradeRequest(order);
                 }
               }}
-              className="rounded-full bg-[#0E1B2C] text-white font-semibold hover:opacity-90"
+              className="rounded-full bg-[#3B82F6] text-white font-semibold hover:opacity-90"
             >
               Confirmar e enviar
             </AlertDialogAction>

@@ -80,22 +80,22 @@ export function MetricDisplay({
 
   const colorStyles = onFocalDark
     ? isGain === true
-      ? "text-[#5BE3A8]"
+      ? "text-[#22C55E]"
       : isGain === false
-        ? "text-[#FF8A80]"
+        ? "text-[#EF4444]"
         : "text-[#FFFFFF]"
     : isGain === true
-      ? "text-[#0A7A59] dark:text-[#5BE3A8]"
+      ? "text-[#22C55E] dark:text-[#22C55E]"
       : isGain === false
-        ? "text-[#B42318] dark:text-[#FF8A80]"
-        : "text-[#0E1B2C] dark:text-[#f8fafc]";
+        ? "text-[#EF4444] dark:text-[#EF4444]"
+        : "text-foreground dark:text-foreground";
 
   return (
     <div className={cn("flex flex-col space-y-1", className)}>
       <span
         className={cn(
-          "text-[13px] md:text-[14px] font-instrument-sans font-medium",
-          onFocalDark ? "text-[#A9B7C8]" : "text-[#4A586A] dark:text-[#94a3b8]"
+          "text-[13px] md:text-[14px] font-sans font-medium",
+          onFocalDark ? "text-muted-foreground" : "text-muted-foreground dark:text-muted-foreground"
         )}
       >
         {label}
@@ -104,8 +104,8 @@ export function MetricDisplay({
         {prefix && (
           <span
             className={cn(
-              "font-instrument-serif text-[24px] select-none",
-              onFocalDark ? "text-[#A9B7C8]" : "text-[#4A586A]"
+              "font-sans font-semibold tracking-tight text-[24px] select-none",
+              onFocalDark ? "text-muted-foreground" : "text-muted-foreground"
             )}
           >
             {prefix}
@@ -113,7 +113,7 @@ export function MetricDisplay({
         )}
         <span
           className={cn(
-            "font-instrument-serif tabular-nums tracking-[-0.02em]",
+            "font-sans font-semibold tracking-tight tabular-nums tracking-[-0.02em]",
             sizeStyles[size],
             colorStyles
           )}
@@ -124,8 +124,8 @@ export function MetricDisplay({
       {subtitle && (
         <div
           className={cn(
-            "text-[12px] md:text-[13px] font-instrument-sans flex items-center space-x-1.5",
-            onFocalDark ? "text-[#A9B7C8]" : "text-[#4A586A] dark:text-[#94a3b8]"
+            "text-[12px] md:text-[13px] font-sans flex items-center space-x-1.5",
+            onFocalDark ? "text-muted-foreground" : "text-muted-foreground dark:text-muted-foreground"
           )}
         >
           {subtitle}
@@ -152,8 +152,8 @@ export function MetricStrip({
       className={cn(
         "grid grid-flow-col auto-cols-fr gap-4 sm:gap-6 divide-x",
         onFocalDark
-          ? "divide-[#223652]"
-          : "divide-[#E7EBF0] dark:divide-white/10",
+          ? "divide-border"
+          : "divide-border dark:divide-white/10",
         className
       )}
     >
@@ -220,8 +220,8 @@ export function SegmentedControl<T extends string = string>({
                 className={cn(
                   "text-[11px] px-1.5 py-0.2 rounded-full tabular-nums font-semibold",
                   isActive
-                    ? "bg-[#EEF1F5] dark:bg-white/10 text-[#0E1B2C] dark:text-white"
-                    : "bg-[#D3DAE3]/60 dark:bg-white/5 text-[#4A586A]"
+                    ? "bg-secondary dark:bg-white/10 text-foreground dark:text-white"
+                    : "bg-secondary dark:bg-white/5 text-muted-foreground"
                 )}
               >
                 {item.badge}
@@ -294,10 +294,10 @@ export function AppSwitch({
         disabled={disabled}
         onClick={() => !disabled && onCheckedChange(!checked)}
         className={cn(
-          "relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5FD6] focus-visible:ring-offset-2",
+          "relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] focus-visible:ring-offset-2",
           checked
-            ? "bg-[#0B8F6A]"
-            : "bg-[#D3DAE3] dark:bg-[#334155]",
+            ? "bg-[#22C55E]"
+            : "bg-border dark:bg-[#334155]",
           disabled && "opacity-50 cursor-not-allowed"
         )}
       >
@@ -309,7 +309,7 @@ export function AppSwitch({
         />
       </button>
       {label && (
-        <span className="text-[14px] font-instrument-sans font-medium text-[#0E1B2C] dark:text-[#f8fafc]">
+        <span className="text-[14px] font-sans font-medium text-foreground dark:text-foreground">
           {label}
         </span>
       )}
@@ -335,14 +335,14 @@ export function NoticeBanner({
 }) {
   const styles = {
     warn: "bg-[#FFF4DC] border-[#FFE7A8] text-[#6B4300]",
-    info: "bg-[#E7EEFC] border-[#C5D7FA] text-[#1F4FB0]",
-    error: "bg-[#FDF4F3] border-[#F1C9C5] text-[#B42318]",
+    info: "bg-[#E7EEFC] border-[#C5D7FA] text-[#3B82F6]",
+    error: "bg-[#FDF4F3] border-[#F1C9C5] text-[#EF4444]",
   };
 
   return (
     <div
       className={cn(
-        "flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-[16px] border gap-3 font-instrument-sans",
+        "flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-[16px] border gap-3 font-sans",
         styles[variant],
         className
       )}

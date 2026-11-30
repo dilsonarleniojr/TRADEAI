@@ -157,21 +157,21 @@ export function CockpitView() {
   const latencyP95 = latencySnapshot?.totalTickToTrade?.p95 ?? 0;
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-fadeIn font-instrument-sans">
+    <div className="space-y-6 sm:space-y-8 animate-fadeIn font-sans">
       {/* 1. CABEÇALHO COM INTERRUPTOR DE MODO PROFISSIONAL */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <button
             onClick={() => setActiveSection("bot")}
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#4A586A] hover:text-[#0E1B2C] dark:text-[#94a3b8] dark:hover:text-white mb-2 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground dark:text-muted-foreground dark:hover:text-white mb-2 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Voltar para Robôs</span>
           </button>
-          <h1 className="font-instrument-serif text-[40px] sm:text-[48px] text-[#0E1B2C] dark:text-white leading-tight">
+          <h1 className="font-sans font-semibold tracking-tight text-[40px] sm:text-[48px] text-foreground dark:text-white leading-tight">
             Cockpit Institucional
           </h1>
-          <p className="text-[14px] text-[#4A586A] dark:text-[#94a3b8]">
+          <p className="text-[14px] text-muted-foreground dark:text-muted-foreground">
             Telemetria em tempo real da frota, disjuntores de risco, latência e matriz de estratégias.
           </p>
         </div>
@@ -179,27 +179,27 @@ export function CockpitView() {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => setOpenProtectionModal(true)}
-            className="px-4 py-2 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[13px] font-semibold text-[#0E1B2C] dark:text-white hover:bg-[#EEF1F5] dark:hover:bg-white/5 cursor-pointer flex items-center gap-1.5"
+            className="px-4 py-2 rounded-full border border-border dark:border-white/20 text-[13px] font-semibold text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5 cursor-pointer flex items-center gap-1.5"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#0A7A59]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#22C55E]" />
             <span>Modos de proteção</span>
           </button>
           <button
             onClick={() => setRiskCockpitOpen(true)}
-            className="px-4 py-2 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[13px] font-semibold text-[#0E1B2C] dark:text-white hover:bg-[#EEF1F5] dark:hover:bg-white/5 cursor-pointer flex items-center gap-1.5"
+            className="px-4 py-2 rounded-full border border-border dark:border-white/20 text-[13px] font-semibold text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5 cursor-pointer flex items-center gap-1.5"
           >
-            <Gauge className="w-3.5 h-3.5 text-[#1F5FD6]" />
+            <Gauge className="w-3.5 h-3.5 text-[#3B82F6]" />
             <span>Correlação</span>
           </button>
           <button
             onClick={() => setOrphanDialogOpen(true)}
-            className="px-4 py-2 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[13px] font-semibold text-[#0E1B2C] dark:text-white hover:bg-[#EEF1F5] dark:hover:bg-white/5 cursor-pointer flex items-center gap-1.5"
+            className="px-4 py-2 rounded-full border border-border dark:border-white/20 text-[13px] font-semibold text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5 cursor-pointer flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Ordens órfãs</span>
           </button>
           <div className="flex items-center space-x-2.5 pl-2">
-            <span className="text-[13px] font-medium text-[#0E1B2C] dark:text-white">
+            <span className="text-[13px] font-medium text-foreground dark:text-white">
               Modo pro
             </span>
             <AppSwitch checked={proMode} onCheckedChange={toggleProMode} />
@@ -208,49 +208,49 @@ export function CockpitView() {
       </div>
 
       {/* 2. METRICSTRIP COM DADOS REAIS */}
-      <div className="bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E7EBF0] dark:divide-white/10 shadow-xs">
+      <div className="bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] p-6 grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border dark:divide-white/10 shadow-xs">
         <div className="pb-3 sm:pb-0 sm:pr-6">
-          <span className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] block">Resultado acumulado</span>
+          <span className="text-[12px] text-muted-foreground dark:text-muted-foreground block">Resultado acumulado</span>
           <span
-            className={`font-instrument-serif text-[34px] sm:text-[40px] tabular-nums font-bold ${
-              netPnl > 0 ? "text-[#0A7A59]" : netPnl < 0 ? "text-[#B42318]" : "text-[#0E1B2C] dark:text-white"
+            className={`font-sans font-semibold tracking-tight text-[34px] sm:text-[40px] tabular-nums font-bold ${
+              netPnl > 0 ? "text-[#22C55E]" : netPnl < 0 ? "text-[#EF4444]" : "text-foreground dark:text-white"
             }`}
           >
             {formatCurrency(netPnl)}
           </span>
-          <span className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] block">Realizado + em aberto</span>
+          <span className="text-[12px] text-muted-foreground dark:text-muted-foreground block">Realizado + em aberto</span>
         </div>
 
         <div className="py-3 sm:py-0 sm:px-6">
-          <span className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] block">Fator de lucro</span>
-          <span className="font-instrument-serif text-[34px] sm:text-[40px] text-[#0E1B2C] dark:text-white tabular-nums font-bold">
+          <span className="text-[12px] text-muted-foreground dark:text-muted-foreground block">Fator de lucro</span>
+          <span className="font-sans font-semibold tracking-tight text-[34px] sm:text-[40px] text-foreground dark:text-white tabular-nums font-bold">
             {riskMetrics.closedTradesCount >= 1 ? `${riskMetrics.profitFactor.toFixed(2)}x` : "—"}
           </span>
-          <span className="text-[12px] text-[#0A7A59] dark:text-[#5BE3A8] block font-medium">
+          <span className="text-[12px] text-[#22C55E] dark:text-[#22C55E] block font-medium">
             Sharpe: {riskMetrics.closedTradesCount >= 2 ? riskMetrics.sharpeRatio.toFixed(2) : "—"}
           </span>
         </div>
 
         <div className="py-3 sm:py-0 sm:px-6">
-          <span className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] block">Latência (P95)</span>
-          <span className="font-instrument-serif text-[34px] sm:text-[40px] text-[#0E1B2C] dark:text-white tabular-nums font-bold">
+          <span className="text-[12px] text-muted-foreground dark:text-muted-foreground block">Latência (P95)</span>
+          <span className="font-sans font-semibold tracking-tight text-[34px] sm:text-[40px] text-foreground dark:text-white tabular-nums font-bold">
             {latencyP95 > 0 ? `${Math.round(latencyP95)} ms` : "—"}
           </span>
-          <span className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] block">
+          <span className="text-[12px] text-muted-foreground dark:text-muted-foreground block">
             Saúde: {latencySnapshot?.networkHealth ?? "Aguardando"}
           </span>
         </div>
 
         <div className="pt-3 sm:pt-0 sm:pl-6">
-          <span className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] block">Disjuntor diário</span>
+          <span className="text-[12px] text-muted-foreground dark:text-muted-foreground block">Disjuntor diário</span>
           <span
-            className={`font-instrument-serif text-[34px] sm:text-[40px] tabular-nums font-bold ${
-              cbStatus.tripped ? "text-[#B42318]" : "text-[#0A7A59]"
+            className={`font-sans font-semibold tracking-tight text-[34px] sm:text-[40px] tabular-nums font-bold ${
+              cbStatus.tripped ? "text-[#EF4444]" : "text-[#22C55E]"
             }`}
           >
             {cbStatus.tripped ? "Travado" : "Armado"}
           </span>
-          <span className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] block">
+          <span className="text-[12px] text-muted-foreground dark:text-muted-foreground block">
             Limite: {formatCurrency(cbStatus.dailyLossLimitUsd)}
           </span>
         </div>
@@ -261,21 +261,21 @@ export function CockpitView() {
 
       {/* 3. GRID: RESULTADO AO LONGO DO TEMPO + SAÚDE DO SISTEMA */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-8 bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 sm:p-7 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-8 bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] p-6 sm:p-7 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-4">
-              <h3 className="font-bold text-[16px] text-[#0E1B2C] dark:text-white">
+              <h3 className="font-bold text-[16px] text-foreground dark:text-white">
                 Resultado ao longo do tempo
               </h3>
-              <div className="inline-flex p-0.5 bg-[#EEF1F5] dark:bg-[#162032] rounded-full border border-[#E7EBF0] text-[12px]">
+              <div className="inline-flex p-0.5 bg-secondary dark:bg-secondary rounded-full border border-border text-[12px]">
                 {(["5m", "1h", "24h", "7d"] as const).map((tf) => (
                   <button
                     key={tf}
                     onClick={() => setTimeframe(tf)}
                     className={`px-3 py-1 rounded-full transition-all cursor-pointer ${
                       timeframe === tf
-                        ? "bg-[#0E1B2C] text-white font-semibold"
-                        : "text-[#4A586A] hover:text-[#0E1B2C]"
+                        ? "bg-[#3B82F6] text-white font-semibold"
+                        : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     {tf}
@@ -284,69 +284,69 @@ export function CockpitView() {
               </div>
             </div>
 
-            <div className="w-full h-36 bg-[#F8FAFC] dark:bg-white/5 rounded-[16px] p-4 flex items-center justify-center">
+            <div className="w-full h-36 bg-secondary/50 dark:bg-white/5 rounded-[16px] p-4 flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData}>
                   <XAxis dataKey="t" hide />
                   <Tooltip />
-                  <Line type="stepAfter" dataKey="val" stroke="#0E1B2C" strokeWidth={2} dot={false} />
+                  <Line type="stepAfter" dataKey="val" stroke="#3B82F6" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 pt-6 border-t border-[#E7EBF0] dark:border-white/10 text-[13px]">
+          <div className="grid grid-cols-3 pt-6 border-t border-border dark:border-white/10 text-[13px]">
             <div>
-              <span className="text-[#4A586A] block text-[11px]">Resultado realizado</span>
-              <span className="font-bold text-[#0E1B2C] dark:text-white">{formatCurrency(totalRealizedPnl)}</span>
+              <span className="text-muted-foreground block text-[11px]">Resultado realizado</span>
+              <span className="font-bold text-foreground dark:text-white">{formatCurrency(totalRealizedPnl)}</span>
             </div>
             <div>
-              <span className="text-[#4A586A] block text-[11px]">Taxas acumuladas</span>
-              <span className="font-bold text-[#0E1B2C] dark:text-white">{formatCurrency(-Math.abs(estimatedFees))}</span>
+              <span className="text-muted-foreground block text-[11px]">Taxas acumuladas</span>
+              <span className="font-bold text-foreground dark:text-white">{formatCurrency(-Math.abs(estimatedFees))}</span>
             </div>
             <div>
-              <span className="text-[#4A586A] block text-[11px]">Trades executados</span>
-              <span className="font-bold text-[#0E1B2C] dark:text-white">{trades.length}</span>
+              <span className="text-muted-foreground block text-[11px]">Trades executados</span>
+              <span className="font-bold text-foreground dark:text-white">{trades.length}</span>
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 sm:p-7 shadow-xs space-y-4">
-          <h3 className="font-bold text-[16px] text-[#0E1B2C] dark:text-white pb-2 border-b border-[#E7EBF0] dark:border-white/10">
+        <div className="lg:col-span-4 bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] p-6 sm:p-7 shadow-xs space-y-4">
+          <h3 className="font-bold text-[16px] text-foreground dark:text-white pb-2 border-b border-border dark:border-white/10">
             Saúde do sistema
           </h3>
 
-          <div className="divide-y divide-[#E7EBF0] dark:divide-white/5 text-[13px]">
+          <div className="divide-y divide-border dark:divide-white/5 text-[13px]">
             <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#4A586A]">Conexão em tempo real</span>
-              <span className="font-semibold text-[#0E1B2C] dark:text-white flex items-center gap-1.5">
+              <span className="text-muted-foreground">Conexão em tempo real</span>
+              <span className="font-semibold text-foreground dark:text-white flex items-center gap-1.5">
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    connectionStatus === "connected" ? "bg-[#0B8F6A]" : "bg-amber-500"
+                    connectionStatus === "connected" ? "bg-[#22C55E]" : "bg-amber-500"
                   }`}
                 />
                 {connectionStatus === "connected" ? "Conectada" : "Reconectando"}
               </span>
             </div>
             <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#4A586A]">Dados de mercado</span>
-              <span className="font-semibold text-[#0E1B2C] dark:text-white flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-full ${isMarketDataStale ? "bg-amber-500" : "bg-[#0B8F6A]"}`} />
+              <span className="text-muted-foreground">Dados de mercado</span>
+              <span className="font-semibold text-foreground dark:text-white flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full ${isMarketDataStale ? "bg-amber-500" : "bg-[#22C55E]"}`} />
                 {isMarketDataStale ? "Atraso (>3s)" : "Em tempo real"}
               </span>
             </div>
             <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#4A586A]">Alertas recentes</span>
-              <span className="font-semibold text-[#0E1B2C] dark:text-white">{errorAlerts.length}</span>
+              <span className="text-muted-foreground">Alertas recentes</span>
+              <span className="font-semibold text-foreground dark:text-white">{errorAlerts.length}</span>
             </div>
             <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#4A586A]">Varreduras por minuto</span>
-              <span className="font-semibold text-[#0E1B2C] dark:text-white">{totalScansPerMin}</span>
+              <span className="text-muted-foreground">Varreduras por minuto</span>
+              <span className="font-semibold text-foreground dark:text-white">{totalScansPerMin}</span>
             </div>
             <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#4A586A]">Disjuntor de perda</span>
-              <span className="font-semibold text-[#0E1B2C] dark:text-white flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-full ${cbStatus.tripped ? "bg-[#B42318]" : "bg-[#0B8F6A]"}`} />
+              <span className="text-muted-foreground">Disjuntor de perda</span>
+              <span className="font-semibold text-foreground dark:text-white flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full ${cbStatus.tripped ? "bg-[#EF4444]" : "bg-[#22C55E]"}`} />
                 {cbStatus.tripped ? "Acionado" : "Armado"}
               </span>
             </div>
@@ -355,12 +355,12 @@ export function CockpitView() {
       </div>
 
       {/* 4. ALERTAS REAIS DOS ROBÔS */}
-      <div className="bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 sm:p-7 shadow-xs space-y-3">
-        <h3 className="font-bold text-[16px] text-[#0E1B2C] dark:text-white">
+      <div className="bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] p-6 sm:p-7 shadow-xs space-y-3">
+        <h3 className="font-bold text-[16px] text-foreground dark:text-white">
           Alertas operacionais recentes ({errorAlerts.length})
         </h3>
         {errorAlerts.length === 0 ? (
-          <div className="p-4 rounded-[18px] bg-[#F8FAFC] dark:bg-white/5 border border-[#E7EBF0] dark:border-white/10 text-[#4A586A] dark:text-[#94a3b8] text-[13px]">
+          <div className="p-4 rounded-[12px] bg-secondary/50 dark:bg-white/5 border border-border dark:border-white/10 text-muted-foreground dark:text-muted-foreground text-[13px]">
             Nenhum alerta crítico ou falha registrada na sessão atual.
           </div>
         ) : (
@@ -378,38 +378,38 @@ export function CockpitView() {
       </div>
 
       {/* 5. TABELA DE ESTRATÉGIAS REAIS */}
-      <div className="bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 sm:p-7 shadow-xs space-y-4">
-        <h3 className="font-bold text-[16px] text-[#0E1B2C] dark:text-white">
+      <div className="bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] p-6 sm:p-7 shadow-xs space-y-4">
+        <h3 className="font-bold text-[16px] text-foreground dark:text-white">
           Estratégias da frota
         </h3>
 
         {strategiesSummary.length === 0 ? (
-          <p className="text-[13px] text-[#4A586A] dark:text-[#94a3b8]">
+          <p className="text-[13px] text-muted-foreground dark:text-muted-foreground">
             Nenhum robô configurado ainda.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[14px]">
               <thead>
-                <tr className="border-b border-[#E7EBF0] dark:border-white/10 text-[12px] text-[#4A586A] font-medium">
+                <tr className="border-b border-border dark:border-white/10 text-[12px] text-muted-foreground font-medium">
                   <th className="pb-3 pr-4">Estratégia</th>
                   <th className="pb-3 px-4">Trades</th>
                   <th className="pb-3 px-4">Resultado</th>
                   <th className="pb-3 pl-4">Estado</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7EBF0] dark:divide-white/5">
+              <tbody className="divide-y divide-border dark:divide-white/5">
                 {strategiesSummary.map((st) => (
-                  <tr key={st.nome} className="hover:bg-[#F8FAFC] dark:hover:bg-white/5 transition-colors">
-                    <td className="py-3.5 pr-4 font-bold text-[#0E1B2C] dark:text-white">{st.nome}</td>
-                    <td className="py-3.5 px-4 text-[#4A586A] dark:text-[#94a3b8] tabular-nums">
+                  <tr key={st.nome} className="hover:bg-secondary/50 dark:hover:bg-white/5 transition-colors">
+                    <td className="py-3.5 pr-4 font-bold text-foreground dark:text-white">{st.nome}</td>
+                    <td className="py-3.5 px-4 text-muted-foreground dark:text-muted-foreground tabular-nums">
                       {st.trades} ({st.wins}V / {st.losses}D)
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-[#0E1B2C] dark:text-white tabular-nums">
+                    <td className="py-3.5 px-4 font-bold text-foreground dark:text-white tabular-nums">
                       {formatCurrency(st.resultado)}
                     </td>
                     <td className="py-3.5 pl-4">
-                      <span className="px-2.5 py-1 rounded-full bg-[#EEF1F5] dark:bg-white/10 text-[#4A586A] dark:text-white text-[12px] font-medium">
+                      <span className="px-2.5 py-1 rounded-full bg-secondary dark:bg-white/10 text-muted-foreground dark:text-white text-[12px] font-medium">
                         {st.activeCount > 0 ? `${st.activeCount} ativo(s)` : "Pausada"}
                       </span>
                     </td>

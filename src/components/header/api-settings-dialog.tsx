@@ -387,7 +387,7 @@ export function ApiSettingsDialog({
         </DialogTrigger>
       )}
 
-      <DialogContent className="sm:max-w-[540px] w-[calc(100vw-1.5rem)] max-h-[92vh] flex flex-col p-0 gap-0 overflow-hidden bg-card/95 backdrop-blur-xl border border-border/80 text-foreground shadow-2xl">
+      <DialogContent className="sm:max-w-[540px] w-[calc(100vw-1.5rem)] max-h-[92vh] flex flex-col p-0 gap-0 overflow-hidden bg-card/95 backdrop-blur-xl border border-border/80 text-foreground shadow-sm">
         <DialogHeader className="p-5 sm:p-6 pb-4 shrink-0 pr-16 border-b border-border/40">
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <div className="w-8 h-8 rounded-lg bg-crypto-cyan/15 border border-crypto-cyan/30 flex items-center justify-center text-crypto-cyan shrink-0">
@@ -412,7 +412,7 @@ export function ApiSettingsDialog({
               className={cn(
                 "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold border transition-all cursor-pointer",
                 !isOkxTab
-                  ? "bg-[#0E1B2C] text-white border-[#0E1B2C] dark:bg-white dark:text-[#0E1B2C] shadow-xs"
+                  ? "bg-[#3B82F6] text-white border-[#3B82F6] dark:bg-white dark:text-foreground shadow-xs"
                   : "bg-secondary/40 text-muted-foreground border-border/50 hover:text-foreground"
               )}
             >
@@ -430,7 +430,7 @@ export function ApiSettingsDialog({
               className={cn(
                 "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold border transition-all cursor-pointer",
                 isOkxTab
-                  ? "bg-[#0E1B2C] text-white border-[#0E1B2C] dark:bg-white dark:text-[#0E1B2C] shadow-xs"
+                  ? "bg-[#3B82F6] text-white border-[#3B82F6] dark:bg-white dark:text-foreground shadow-xs"
                   : "bg-secondary/40 text-muted-foreground border-border/50 hover:text-foreground"
               )}
             >

@@ -130,7 +130,7 @@ export function BotCockpit() {
   };
 
   return (
-    <Card className="bg-[#0f1622]/95 border-white/[0.08] backdrop-blur-md shadow-2xl rounded-2xl overflow-hidden mb-4">
+    <Card className="bg-card border-white/[0.08] backdrop-blur-md shadow-sm rounded-2xl overflow-hidden mb-4">
       <CardContent className="p-3.5 space-y-3">
         {/* Top Header Strip: Fleet Health & Mode */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
@@ -181,7 +181,7 @@ export function BotCockpit() {
               onClick={handleKillSwitchClick}
               className={`h-8 px-3 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                 killSwitchConfirm
-                  ? "bg-rose-500/25 text-rose-200 border-rose-500 shadow-lg shadow-rose-500/20 animate-pulse"
+                  ? "bg-rose-500/25 text-rose-200 border-rose-500 shadow-sm shadow-rose-500/20 animate-pulse"
                   : "bg-slate-900/60 border-rose-500/30 text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/50"
               }`}
             >

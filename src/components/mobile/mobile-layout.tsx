@@ -151,7 +151,7 @@ export function MobileLayout({ onSwitchToDesktop }: MobileLayoutProps) {
   const wsHealthy = connectionStatus === "connected" || (syncMode !== "offline" && connectionStatus !== "disconnected");
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col font-instrument-sans antialiased selection:bg-[#6366F1]/30">
+    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans antialiased selection:bg-[#3B82F6]/30">
       {/* Top Bar Persistente Compacta */}
       <header className="sticky top-0 z-40 bg-[#090D16]/95 backdrop-blur-md border-b border-white/10 px-3 py-2">
         <div className="max-w-md mx-auto flex items-center justify-between gap-2">

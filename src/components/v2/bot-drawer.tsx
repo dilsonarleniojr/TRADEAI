@@ -63,31 +63,31 @@ function BotDrawerContent({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden font-instrument-sans">
+    <div className="fixed inset-0 z-50 overflow-hidden font-sans">
       {/* Backdrop sutil */}
       <div
-        className="absolute inset-0 bg-[#0E1B2C]/40 backdrop-blur-xs transition-opacity"
+        className="absolute inset-0 bg-[#3B82F6]/40 backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10">
-        <div className="w-screen max-w-full sm:max-w-md bg-[#FFFFFF] dark:bg-[#0f1622] shadow-2xl border-l border-[#E7EBF0] dark:border-white/10 flex flex-col justify-between">
+        <div className="w-screen max-w-full sm:max-w-md bg-card dark:bg-card shadow-sm border-l border-border dark:border-white/10 flex flex-col justify-between">
           {/* Header do Drawer */}
-          <div className="p-6 border-b border-[#E7EBF0] dark:border-white/10 flex items-center justify-between">
+          <div className="p-6 border-b border-border dark:border-white/10 flex items-center justify-between">
             <div>
               <div className="flex items-center gap-2 flex-wrap mb-1">
                 <ExchangeBadge exchange={exchange} />
-                <span className="text-[12px] font-mono uppercase tracking-wider text-[#1F5FD6] font-semibold">
+                <span className="text-[12px] font-mono uppercase tracking-wider text-[#3B82F6] font-semibold">
                   {bot.symbol === "AUTO" ? "Auto-Screener" : bot.symbol} • {bot.strategy}
                 </span>
               </div>
-              <h3 className="font-instrument-serif text-[24px] text-[#0E1B2C] dark:text-[#f8fafc] leading-tight">
+              <h3 className="font-sans font-semibold tracking-tight text-[24px] text-foreground dark:text-foreground leading-tight">
                 Ajustar {bot.name}
               </h3>
             </div>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[#4A586A] hover:bg-[#EEF1F5] dark:hover:bg-white/10 transition-colors"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary dark:hover:bg-white/10 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -98,7 +98,7 @@ function BotDrawerContent({
             {/* Corretora de Execução */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-[#0E1B2C] dark:text-[#f8fafc]">
+                <span className="font-medium text-foreground dark:text-foreground">
                   Corretora de Execução
                 </span>
                 {hasOpenPosition && (
@@ -126,7 +126,7 @@ function BotDrawerContent({
                           ? item.id === "okx"
                             ? "border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-300"
                             : "border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                          : "border-[#E7EBF0] dark:border-white/10 bg-[#F8FAFC] dark:bg-white/5 text-[#4A586A] dark:text-[#94a3b8]"
+                          : "border-border dark:border-white/10 bg-secondary/50 dark:bg-white/5 text-muted-foreground dark:text-muted-foreground"
                       }`}
                     >
                       {item.label}
@@ -139,7 +139,7 @@ function BotDrawerContent({
             {/* Alvo de Lucro (Take Profit) */}
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="font-medium text-[#0E1B2C] dark:text-[#f8fafc] flex items-center gap-1.5">
+                <span className="font-medium text-foreground dark:text-foreground flex items-center gap-1.5">
                   <Target className="w-4 h-4 text-[#0B8F6A]" />
                   Alvo de Lucro (Take Profit)
                 </span>
@@ -156,7 +156,7 @@ function BotDrawerContent({
                 onChange={(e) => setTakeProfit(parseFloat(e.target.value))}
                 className="w-full accent-[#0B8F6A] cursor-pointer"
               />
-              <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
+              <p className="text-[12px] text-muted-foreground dark:text-muted-foreground">
                 Encerra a operação automaticamente ao atingir o percentual de ganho.
               </p>
             </div>
@@ -164,11 +164,11 @@ function BotDrawerContent({
             {/* Trava de Perda (Stop Loss) */}
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="font-medium text-[#0E1B2C] dark:text-[#f8fafc] flex items-center gap-1.5">
-                  <Shield className="w-4 h-4 text-[#B42318]" />
+                <span className="font-medium text-foreground dark:text-foreground flex items-center gap-1.5">
+                  <Shield className="w-4 h-4 text-[#EF4444]" />
                   Trava de Perda Máxima (Stop Loss)
                 </span>
-                <span className="font-mono font-bold text-[#B42318]">
+                <span className="font-mono font-bold text-[#EF4444]">
                   -{stopLoss}%
                 </span>
               </div>
@@ -181,7 +181,7 @@ function BotDrawerContent({
                 onChange={(e) => setStopLoss(parseFloat(e.target.value))}
                 className="w-full accent-[#B42318] cursor-pointer"
               />
-              <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
+              <p className="text-[12px] text-muted-foreground dark:text-muted-foreground">
                 Proteção máxima obrigatória limitada a 2.0% conforme guardrails.
               </p>
             </div>
@@ -189,11 +189,11 @@ function BotDrawerContent({
             {/* Capital Alocado */}
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="font-medium text-[#0E1B2C] dark:text-[#f8fafc] flex items-center gap-1.5">
-                  <DollarSign className="w-4 h-4 text-[#1F5FD6]" />
+                <span className="font-medium text-foreground dark:text-foreground flex items-center gap-1.5">
+                  <DollarSign className="w-4 h-4 text-[#3B82F6]" />
                   Capital Dedicado (USDT)
                 </span>
-                <span className="font-mono font-bold text-[#0E1B2C] dark:text-white">
+                <span className="font-mono font-bold text-foreground dark:text-white">
                   {formatCurrency(capitalAllocation)}
                 </span>
               </div>
@@ -206,18 +206,18 @@ function BotDrawerContent({
                 onChange={(e) => setCapitalAllocation(parseFloat(e.target.value))}
                 className="w-full accent-[#1F5FD6] cursor-pointer"
               />
-              <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
+              <p className="text-[12px] text-muted-foreground dark:text-muted-foreground">
                 Limite de saldo que este robô pode empenhar simultaneamente.
               </p>
             </div>
 
             {/* Trailing Stop */}
-            <div className="p-4 rounded-[16px] bg-[#EEF1F5] dark:bg-white/5 border border-[#E7EBF0] dark:border-white/10 flex items-center justify-between">
+            <div className="p-4 rounded-[16px] bg-secondary dark:bg-white/5 border border-border dark:border-white/10 flex items-center justify-between">
               <div>
-                <h5 className="font-semibold text-sm text-[#0E1B2C] dark:text-[#f8fafc]">
+                <h5 className="font-semibold text-sm text-foreground dark:text-foreground">
                   Trailing Stop Inteligente
                 </h5>
-                <p className="text-xs text-[#4A586A] dark:text-[#94a3b8]">
+                <p className="text-xs text-muted-foreground dark:text-muted-foreground">
                   Sobe o stop protegendo o lucro conforme o preço avança.
                 </p>
               </div>
@@ -225,41 +225,41 @@ function BotDrawerContent({
             </div>
 
             {/* Guardrails de Risco do Robô */}
-            <div className="space-y-2.5 pt-2 border-t border-[#E7EBF0] dark:border-white/10">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#4A586A] dark:text-[#94a3b8] block">
+            <div className="space-y-2.5 pt-2 border-t border-border dark:border-white/10">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground dark:text-muted-foreground block">
                 Proteções & Filtros de Entrada
               </span>
 
-              <div className="p-3.5 rounded-[14px] bg-[#F8FAFC] dark:bg-white/5 border border-[#E7EBF0] dark:border-white/10 flex items-center justify-between gap-3">
+              <div className="p-3.5 rounded-[14px] bg-secondary/50 dark:bg-white/5 border border-border dark:border-white/10 flex items-center justify-between gap-3">
                 <div>
-                  <h5 className="font-semibold text-[13px] text-[#0E1B2C] dark:text-[#f8fafc]">
+                  <h5 className="font-semibold text-[13px] text-foreground dark:text-foreground">
                     Filtro Macro BTC (Gatekeeper)
                   </h5>
-                  <p className="text-[11px] text-[#4A586A] dark:text-[#94a3b8]">
+                  <p className="text-[11px] text-muted-foreground dark:text-muted-foreground">
                     Pausa compras quando o Bitcoin entra em queda forte.
                   </p>
                 </div>
                 <AppSwitch checked={useBtcGatekeeper} onCheckedChange={setUseBtcGatekeeper} />
               </div>
 
-              <div className="p-3.5 rounded-[14px] bg-[#F8FAFC] dark:bg-white/5 border border-[#E7EBF0] dark:border-white/10 flex items-center justify-between gap-3">
+              <div className="p-3.5 rounded-[14px] bg-secondary/50 dark:bg-white/5 border border-border dark:border-white/10 flex items-center justify-between gap-3">
                 <div>
-                  <h5 className="font-semibold text-[13px] text-[#0E1B2C] dark:text-[#f8fafc]">
+                  <h5 className="font-semibold text-[13px] text-foreground dark:text-foreground">
                     Filtro de Livro L2 & Spread
                   </h5>
-                  <p className="text-[11px] text-[#4A586A] dark:text-[#94a3b8]">
+                  <p className="text-[11px] text-muted-foreground dark:text-muted-foreground">
                     Bloqueia entradas com spread aberto ou pressão vendedora.
                   </p>
                 </div>
                 <AppSwitch checked={useOrderBookFilter} onCheckedChange={setUseOrderBookFilter} />
               </div>
 
-              <div className="p-3.5 rounded-[14px] bg-[#F8FAFC] dark:bg-white/5 border border-[#E7EBF0] dark:border-white/10 flex items-center justify-between gap-3">
+              <div className="p-3.5 rounded-[14px] bg-secondary/50 dark:bg-white/5 border border-border dark:border-white/10 flex items-center justify-between gap-3">
                 <div>
-                  <h5 className="font-semibold text-[13px] text-[#0E1B2C] dark:text-[#f8fafc]">
+                  <h5 className="font-semibold text-[13px] text-foreground dark:text-foreground">
                     Realização Parcial (TP Parcial)
                   </h5>
-                  <p className="text-[11px] text-[#4A586A] dark:text-[#94a3b8]">
+                  <p className="text-[11px] text-muted-foreground dark:text-muted-foreground">
                     Realiza parte do lucro em 1R e protege o restante no break-even.
                   </p>
                 </div>
@@ -268,10 +268,10 @@ function BotDrawerContent({
 
               <div className="p-3.5 rounded-[14px] bg-[#FDF4F3] dark:bg-rose-500/10 border border-[#F1C9C5] dark:border-rose-500/30 flex items-center justify-between gap-3">
                 <div>
-                  <h5 className="font-semibold text-[13px] text-[#B42318] dark:text-rose-300">
+                  <h5 className="font-semibold text-[13px] text-[#EF4444] dark:text-rose-300">
                     Liberar freio de 3 perdas consecutivas
                   </h5>
-                  <p className="text-[11px] text-[#4A586A] dark:text-[#94a3b8]">
+                  <p className="text-[11px] text-muted-foreground dark:text-muted-foreground">
                     Permite que este robô continue operando mesmo após 3 stops seguidos.
                   </p>
                 </div>
@@ -284,16 +284,16 @@ function BotDrawerContent({
           </div>
 
           {/* Footer com Botões */}
-          <div className="p-6 border-t border-[#E7EBF0] dark:border-white/10 flex items-center justify-end space-x-3">
+          <div className="p-6 border-t border-border dark:border-white/10 flex items-center justify-end space-x-3">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-[#4A586A] hover:text-[#0E1B2C] transition-colors"
+              className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               Cancelar
             </button>
             <button
               onClick={handleSave}
-              className="px-6 py-2.5 rounded-full bg-[#0E1B2C] dark:bg-[#5BE3A8] text-white dark:text-[#0E1B2C] font-semibold text-sm hover:opacity-90 transition-opacity flex items-center space-x-1.5"
+              className="px-6 py-2.5 rounded-full bg-[#3B82F6] dark:bg-[#5BE3A8] text-white dark:text-foreground font-semibold text-sm hover:opacity-90 transition-opacity flex items-center space-x-1.5"
             >
               {savedFeedback ? (
                 <>

@@ -317,7 +317,7 @@ export function OrderBook({
 
   if (error && !orderBook) {
     return (
-      <Card className="bg-[#0f1622]/90 border-white/[0.08] backdrop-blur-md shadow-lg">
+      <Card className="bg-card border-white/[0.08] backdrop-blur-md shadow-sm">
         <CardContent className="p-6 text-center">
           <div className="w-10 h-10 rounded-xl bg-crypto-red/10 flex items-center justify-center mx-auto mb-3">
             <BookOpen className="w-5 h-5 text-crypto-red" />
@@ -338,7 +338,7 @@ export function OrderBook({
 
   if (!orderBook) {
     return (
-      <Card className="bg-[#0f1622]/90 border-white/[0.08] backdrop-blur-md shadow-lg">
+      <Card className="bg-card border-white/[0.08] backdrop-blur-md shadow-sm">
         <CardContent className="p-6 text-center">
           <div className="w-10 h-10 rounded-xl bg-crypto-cyan/10 flex items-center justify-center mx-auto mb-3">
             <BookOpen className="w-5 h-5 text-crypto-cyan" />
@@ -360,7 +360,7 @@ export function OrderBook({
   const askPct = totalVolume > 0 ? (orderBook.totalAskVolume / totalVolume) * 100 : 50;
 
   return (
-    <Card className="bg-[#0f1622]/95 border-white/[0.08] backdrop-blur-md shadow-xl overflow-hidden rounded-xl">
+    <Card className="bg-card border-white/[0.08] backdrop-blur-md shadow-sm overflow-hidden rounded-xl">
       <CardHeader className="py-2.5 px-3 border-b border-white/[0.06] bg-slate-900/40">
         <CardTitle className="text-xs font-semibold flex items-center justify-between text-slate-200">
           <div className="flex items-center gap-2">

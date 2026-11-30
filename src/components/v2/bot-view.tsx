@@ -318,14 +318,14 @@ export function BotView() {
   }, [confirmAction]);
 
   return (
-    <div className="space-y-6 sm:space-y-8 animate-fadeIn font-instrument-sans">
+    <div className="space-y-6 sm:space-y-8 animate-fadeIn font-sans">
       {/* 1. CABEÇALHO */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="font-instrument-serif text-[40px] sm:text-[48px] text-[#0E1B2C] dark:text-white leading-tight">
+          <h1 className="font-sans font-semibold tracking-tight text-[40px] sm:text-[48px] text-foreground dark:text-white leading-tight">
             Robôs
           </h1>
-          <p className="text-[14px] text-[#4A586A] dark:text-[#94a3b8]">
+          <p className="text-[14px] text-muted-foreground dark:text-muted-foreground">
             {bots.length} {bots.length === 1 ? "robô configurado" : "robôs configurados"},{" "}
             {bots.length === 0
               ? "crie o primeiro para começar"
@@ -346,8 +346,8 @@ export function BotView() {
             }}
             className={`px-3.5 py-2 rounded-full border text-[13px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
               selectedExchange === "okx"
-                ? "border-[#0E1B2C] bg-[#0E1B2C] text-white dark:border-white dark:bg-white dark:text-[#0E1B2C]"
-                : "border-[#D3DAE3] dark:border-white/20 text-[#0E1B2C] dark:text-white hover:bg-[#EEF1F5] dark:hover:bg-white/5"
+                ? "border-[#3B82F6] bg-[#3B82F6] text-white dark:border-white dark:bg-white dark:text-foreground"
+                : "border-border dark:border-white/20 text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5"
             }`}
             title="Configurar e alternar para OKX V5 Unified ou Binance Spot"
           >
@@ -369,26 +369,26 @@ export function BotView() {
             onClick={() => setOpenProtectionModal(true)}
             className={`px-3.5 py-2 rounded-full border text-[13px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
               circuitBreakerStatus.tripped || circuitBreakerBots.length > 0
-                ? "border-[#F1C9C5] bg-[#FDF4F3] text-[#B42318]"
-                : "border-[#D3DAE3] dark:border-white/20 text-[#0E1B2C] dark:text-white hover:bg-[#EEF1F5] dark:hover:bg-white/5"
+                ? "border-[#F1C9C5] bg-[#FDF4F3] text-[#EF4444]"
+                : "border-border dark:border-white/20 text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5"
             }`}
             title="Configurar travas globais de proteção, drawdown diário e filtros institucionais"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#0A7A59]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#22C55E]" />
             <span>Proteções ({activeProtectionsCount}/10)</span>
           </button>
 
           <button
             onClick={() => setAiDialogOpen(true)}
-            className="px-4 py-2 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[14px] font-semibold text-[#0E1B2C] dark:text-white hover:bg-[#EEF1F5] dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center gap-1.5"
+            className="px-4 py-2 rounded-full border border-border dark:border-white/20 text-[14px] font-semibold text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center gap-1.5"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#1F5FD6]" />
+            <Sparkles className="w-3.5 h-3.5 text-[#3B82F6]" />
             <span>Sugestões da IA</span>
           </button>
 
           <button
             onClick={handleOpenNewBot}
-            className="px-4 py-2 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[14px] font-semibold text-[#0E1B2C] dark:text-white hover:bg-[#EEF1F5] dark:hover:bg-white/5 transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-full border border-border dark:border-white/20 text-[14px] font-semibold text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5 transition-colors cursor-pointer"
           >
             Novo robô
           </button>
@@ -396,7 +396,7 @@ export function BotView() {
           <button
             onClick={() => toggleAllBots(activeCount === 0)}
             disabled={bots.length === 0}
-            className="px-5 py-2 rounded-full bg-[#0E1B2C] dark:bg-white text-white dark:text-[#0E1B2C] text-[14px] font-semibold hover:opacity-90 transition-opacity cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-5 py-2 rounded-full bg-[#3B82F6] dark:bg-white text-white dark:text-foreground text-[14px] font-semibold hover:opacity-90 transition-opacity cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {activeCount === 0 ? `Ligar todos (${bots.length})` : "Pausar todos"}
           </button>
@@ -404,16 +404,16 @@ export function BotView() {
           {/* Menu Mais */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="px-4 py-2 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[14px] font-semibold text-[#0E1B2C] dark:text-white hover:bg-[#EEF1F5] dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center space-x-1">
+              <button className="px-4 py-2 rounded-full border border-border dark:border-white/20 text-[14px] font-semibold text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center space-x-1">
                 <span>Mais</span>
                 <ChevronDown className="w-3.5 h-3.5 opacity-60" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-64 p-2 rounded-[18px] bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 shadow-xl font-instrument-sans"
+              className="w-64 p-2 rounded-[12px] bg-white dark:bg-card border border-border dark:border-white/10 shadow-sm font-sans"
             >
-              <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-[#4A586A] px-2 py-1">
+              <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-1">
                 Estratégia & Dados
               </DropdownMenuLabel>
               <DropdownMenuItem
@@ -453,7 +453,7 @@ export function BotView() {
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-[#4A586A] px-2 py-1">
+              <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-1">
                 Gestão, Risco & Ferramentas
               </DropdownMenuLabel>
               <DropdownMenuItem
@@ -497,7 +497,7 @@ export function BotView() {
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-[#4A586A] px-2 py-1">
+              <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-1">
                 Manutenção
               </DropdownMenuLabel>
               <DropdownMenuItem
@@ -551,13 +551,13 @@ export function BotView() {
               <DropdownMenuItem
                 onClick={() => setConfirmAction("delete_all")}
                 disabled={bots.length === 0}
-                className="cursor-pointer text-sm font-medium text-[#B42318] hover:bg-[#FDF4F3] rounded-[10px]"
+                className="cursor-pointer text-sm font-medium text-[#EF4444] hover:bg-[#FDF4F3] rounded-[10px]"
               >
                 Excluir todos os robôs
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setConfirmAction("emergency")}
-                className="cursor-pointer text-sm font-medium text-[#B42318] hover:bg-[#FDF4F3] rounded-[10px] font-semibold"
+                className="cursor-pointer text-sm font-medium text-[#EF4444] hover:bg-[#FDF4F3] rounded-[10px] font-semibold"
               >
                 Parada de emergência
               </DropdownMenuItem>
@@ -568,7 +568,7 @@ export function BotView() {
 
       {/* Sub-navegação de V2: Frota | Motores & Logs | PnL & Portfólio | Risco & Conexão */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex max-w-full overflow-x-auto no-scrollbar p-1 bg-[#EEF1F5] dark:bg-[#162032] rounded-full border border-[#E7EBF0] dark:border-white/10 text-[12px] sm:text-[13px] shrink-0">
+        <div className="inline-flex max-w-full overflow-x-auto no-scrollbar p-1 bg-secondary dark:bg-secondary rounded-full border border-border dark:border-white/10 text-[12px] sm:text-[13px] shrink-0">
           {[
             { id: "fleet", label: "Visão da Frota", icon: Layers },
             { id: "engines", label: "Motores & Logs", icon: Activity },
@@ -583,8 +583,8 @@ export function BotView() {
                 onClick={() => setViewTab(tab.id as "fleet" | "engines" | "pnl" | "risk")}
                 className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer flex items-center gap-1.5 ${
                   isActive
-                    ? "bg-[#0E1B2C] dark:bg-white text-white dark:text-[#0E1B2C] font-semibold shadow-xs"
-                    : "text-[#4A586A] dark:text-[#94a3b8] hover:text-[#0E1B2C]"
+                    ? "bg-[#3B82F6] dark:bg-white text-white dark:text-foreground font-semibold shadow-xs"
+                    : "text-muted-foreground dark:text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -596,8 +596,8 @@ export function BotView() {
 
         {/* Teto de execução simultânea + execução em segundo plano */}
         <div className="flex flex-wrap items-center gap-2 text-[12px]">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10">
-            <span className="text-[#4A586A] dark:text-[#94a3b8] font-medium">Posições simultâneas:</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-card border border-border dark:border-white/10">
+            <span className="text-muted-foreground dark:text-muted-foreground font-medium">Posições simultâneas:</span>
             <button
               type="button"
               onClick={() => {
@@ -605,11 +605,11 @@ export function BotView() {
                 updateProtectionSettings({ maxSimultaneousPositions: Math.max(1, cur - 1) });
               }}
               disabled={(protectionSettings?.maxSimultaneousPositions || 5) <= 1}
-              className="w-5 h-5 rounded-full bg-[#EEF1F5] dark:bg-white/10 font-bold text-[#0E1B2C] dark:text-white disabled:opacity-40 cursor-pointer"
+              className="w-5 h-5 rounded-full bg-secondary dark:bg-white/10 font-bold text-foreground dark:text-white disabled:opacity-40 cursor-pointer"
             >
               -
             </button>
-            <span className="font-mono font-bold text-[#0E1B2C] dark:text-white tabular-nums">
+            <span className="font-mono font-bold text-foreground dark:text-white tabular-nums">
               {protectionSettings?.maxSimultaneousPositions || 5}
             </span>
             <button
@@ -620,20 +620,20 @@ export function BotView() {
                   maxSimultaneousPositions: Math.min(Math.max(20, bots.length), cur + 1),
                 });
               }}
-              className="w-5 h-5 rounded-full bg-[#EEF1F5] dark:bg-white/10 font-bold text-[#0E1B2C] dark:text-white cursor-pointer"
+              className="w-5 h-5 rounded-full bg-secondary dark:bg-white/10 font-bold text-foreground dark:text-white cursor-pointer"
             >
               +
             </button>
           </div>
 
-          <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 cursor-pointer">
+          <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-card border border-border dark:border-white/10 cursor-pointer">
             <input
               type="checkbox"
               checked={bgEnabled}
               onChange={(e) => setBgEnabled(e.target.checked)}
-              className="accent-[#0E1B2C]"
+              className="accent-[#3B82F6]"
             />
-            <span className="text-[#4A586A] dark:text-[#94a3b8]">2º plano:</span>
+            <span className="text-muted-foreground dark:text-muted-foreground">2º plano:</span>
             <input
               type="number"
               min={MIN_BACKGROUND_MINUTES}
@@ -641,28 +641,28 @@ export function BotView() {
               value={bgLimit}
               disabled={!bgEnabled}
               onChange={(e) => setBgLimit(Number(e.target.value))}
-              className="w-12 bg-transparent font-mono font-semibold text-[#0E1B2C] dark:text-white text-center outline-none disabled:opacity-40"
+              className="w-12 bg-transparent font-mono font-semibold text-foreground dark:text-white text-center outline-none disabled:opacity-40"
             />
-            <span className="text-[#4A586A] dark:text-[#94a3b8]">min</span>
+            <span className="text-muted-foreground dark:text-muted-foreground">min</span>
           </label>
         </div>
       </div>
 
       {/* Seletor Institucional de Corretora de Investimento (Binance vs OKX) */}
-      <div className="rounded-[20px] border border-[#E7EBF0] dark:border-white/10 bg-white/80 dark:bg-[#0f1622]/80 backdrop-blur-md p-3 sm:p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
+      <div className="rounded-[12px] border border-border dark:border-white/10 bg-white/80 dark:bg-card/80 backdrop-blur-md p-3 sm:p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-[11px] font-semibold tracking-wider text-[#4A586A] dark:text-[#94a3b8] uppercase">
+          <span className="text-[11px] font-semibold tracking-wider text-muted-foreground dark:text-muted-foreground uppercase">
             Corretora Ativa:
           </span>
 
-          <div className="inline-flex p-1 bg-[#EEF1F5] dark:bg-[#162032] rounded-full border border-[#E7EBF0] dark:border-white/10">
+          <div className="inline-flex p-1 bg-secondary dark:bg-secondary rounded-full border border-border dark:border-white/10">
             <button
               type="button"
               onClick={() => setSelectedExchange("binance")}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-instrument-sans font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-sans font-semibold transition-all flex items-center gap-2 cursor-pointer ${
                 selectedExchange === "binance"
-                  ? "bg-white dark:bg-[#0E1B2C] text-[#0E1B2C] dark:text-white shadow-xs"
-                  : "text-[#4A586A] dark:text-[#94a3b8] hover:text-[#0E1B2C] dark:hover:text-white"
+                  ? "bg-white dark:bg-[#3B82F6] text-foreground dark:text-white shadow-xs"
+                  : "text-muted-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
               }`}
             >
               <span className={`w-2 h-2 rounded-full ${binanceConnected ? "bg-emerald-500 animate-pulse" : "bg-amber-400"}`} />
@@ -679,10 +679,10 @@ export function BotView() {
             <button
               type="button"
               onClick={() => setSelectedExchange("okx")}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-instrument-sans font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-sans font-semibold transition-all flex items-center gap-2 cursor-pointer ${
                 selectedExchange === "okx"
-                  ? "bg-white dark:bg-[#0E1B2C] text-[#0E1B2C] dark:text-white shadow-xs"
-                  : "text-[#4A586A] dark:text-[#94a3b8] hover:text-[#0E1B2C] dark:hover:text-white"
+                  ? "bg-white dark:bg-[#3B82F6] text-foreground dark:text-white shadow-xs"
+                  : "text-muted-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
               }`}
             >
               <span className={`w-2 h-2 rounded-full ${okxConnected ? "bg-emerald-500 animate-pulse" : "bg-sky-400"}`} />
@@ -718,7 +718,7 @@ export function BotView() {
                 setSyncingOkxPairs(false);
               }
             }}
-            className="h-8 rounded-full border-[#D3DAE3] dark:border-white/20 text-xs font-semibold cursor-pointer gap-1.5"
+            className="h-8 rounded-full border-border dark:border-white/20 text-xs font-semibold cursor-pointer gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-sky-500 ${syncingOkxPairs ? "animate-spin" : ""}`} />
             <span>{syncingOkxPairs ? "Sincronizando OKX..." : "Sincronizar Pares OKX"}</span>
@@ -727,7 +727,7 @@ export function BotView() {
             variant="outline"
             size="sm"
             onClick={() => setOpenApiSettingsModal(true)}
-            className="h-8 rounded-full border-[#D3DAE3] dark:border-white/20 text-xs font-semibold cursor-pointer gap-1.5"
+            className="h-8 rounded-full border-border dark:border-white/20 text-xs font-semibold cursor-pointer gap-1.5"
           >
             <Plug className="w-3.5 h-3.5 text-crypto-cyan" />
             <span>Gerenciar Chaves {selectedExchange === "okx" ? "OKX" : "Binance"}</span>
@@ -740,16 +740,16 @@ export function BotView() {
 
       {/* Banner Global de Circuit Breaker / Trava de Perdas Consecutivas */}
       {(circuitBreakerStatus.tripped || circuitBreakerBots.length > 0) && (
-        <div className="rounded-[20px] border border-[#F1C9C5] bg-[#FDF4F3] dark:bg-rose-500/10 dark:border-rose-500/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-[12px] border border-[#F1C9C5] bg-[#FDF4F3] dark:bg-rose-500/10 dark:border-rose-500/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <ShieldAlert className="w-5 h-5 text-[#B42318] dark:text-rose-400 shrink-0 mt-0.5" />
+            <ShieldAlert className="w-5 h-5 text-[#EF4444] dark:text-rose-400 shrink-0 mt-0.5" />
             <div>
-              <h4 className="text-[14px] font-bold text-[#B42318] dark:text-rose-300">
+              <h4 className="text-[14px] font-bold text-[#EF4444] dark:text-rose-300">
                 {circuitBreakerStatus.tripped
                   ? "Circuit Breaker Global Ativo"
                   : `Trava de Proteção Ativa (${circuitBreakerBots.length} robô(s))`}
               </h4>
-              <p className="text-[12px] text-[#4A586A] dark:text-rose-200/80 mt-0.5">
+              <p className="text-[12px] text-muted-foreground dark:text-rose-200/80 mt-0.5">
                 {circuitBreakerStatus.reason ||
                   "Os robôs atingiram a trava de perdas consecutivas/quarentena para preservar capital."}
               </p>
@@ -772,7 +772,7 @@ export function BotView() {
             </button>
             <button
               onClick={() => setOpenProtectionModal(true)}
-              className="px-4 py-2 rounded-full border border-[#D3DAE3] bg-white dark:bg-transparent text-[13px] font-semibold text-[#0E1B2C] dark:text-white cursor-pointer"
+              className="px-4 py-2 rounded-full border border-border bg-white dark:bg-transparent text-[13px] font-semibold text-foreground dark:text-white cursor-pointer"
             >
               Ajustar proteção
             </button>
@@ -781,24 +781,24 @@ export function BotView() {
       )}
 
       {/* 2. METRICSTRIP EM CARTÃO BRANCO + MÉTRICAS QUANTITATIVAS */}
-      <div className="bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[20px] sm:rounded-[24px] p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-xs">
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E7EBF0] dark:divide-white/10">
+      <div className="bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] sm:rounded-[12px] p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-xs">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border dark:divide-white/10">
           <div className="pb-3 sm:pb-0 sm:pr-6">
-            <span className="text-[13px] text-[#4A586A] dark:text-[#94a3b8] block">Ligados</span>
-            <span className="font-instrument-serif text-[26px] xs:text-[30px] sm:text-[36px] md:text-[40px] text-[#0E1B2C] dark:text-white tabular-nums font-bold">
-              {activeCount} <span className="text-[20px] font-normal text-[#4A586A]">de {bots.length}</span>
+            <span className="text-[13px] text-muted-foreground dark:text-muted-foreground block">Ligados</span>
+            <span className="font-sans font-semibold tracking-tight text-[26px] xs:text-[30px] sm:text-[36px] md:text-[40px] text-foreground dark:text-white tabular-nums font-bold">
+              {activeCount} <span className="text-[20px] font-normal text-muted-foreground">de {bots.length}</span>
             </span>
           </div>
 
           <div className="py-3 sm:py-0 sm:px-6">
-            <span className="text-[13px] text-[#4A586A] dark:text-[#94a3b8] block">Resultado realizado</span>
+            <span className="text-[13px] text-muted-foreground dark:text-muted-foreground block">Resultado realizado</span>
             <span
-              className={`font-instrument-serif text-[26px] xs:text-[30px] sm:text-[36px] md:text-[40px] tabular-nums font-bold ${
+              className={`font-sans font-semibold tracking-tight text-[26px] xs:text-[30px] sm:text-[36px] md:text-[40px] tabular-nums font-bold ${
                 totalRealizedPnl > 0
-                  ? "text-[#0A7A59] dark:text-[#5BE3A8]"
+                  ? "text-[#22C55E] dark:text-[#22C55E]"
                   : totalRealizedPnl < 0
-                    ? "text-[#B42318] dark:text-[#FF8A80]"
-                    : "text-[#0E1B2C] dark:text-white"
+                    ? "text-[#EF4444] dark:text-[#EF4444]"
+                    : "text-foreground dark:text-white"
               }`}
             >
               {formatCurrency(totalRealizedPnl)}
@@ -806,44 +806,44 @@ export function BotView() {
           </div>
 
           <div className="py-3 sm:py-0 sm:px-6">
-            <span className="text-[13px] text-[#4A586A] dark:text-[#94a3b8] block">Posições abertas</span>
-            <span className="font-instrument-serif text-[26px] xs:text-[30px] sm:text-[36px] md:text-[40px] text-[#0E1B2C] dark:text-white tabular-nums font-bold">
+            <span className="text-[13px] text-muted-foreground dark:text-muted-foreground block">Posições abertas</span>
+            <span className="font-sans font-semibold tracking-tight text-[26px] xs:text-[30px] sm:text-[36px] md:text-[40px] text-foreground dark:text-white tabular-nums font-bold">
               {openPositionsCount}
             </span>
           </div>
 
           <div className="pt-3 sm:pt-0 sm:pl-6">
-            <span className="text-[13px] text-[#4A586A] dark:text-[#94a3b8] block">Limite de perda diária</span>
-            <span className="font-instrument-serif text-[26px] xs:text-[30px] sm:text-[36px] md:text-[40px] text-[#0E1B2C] dark:text-white tabular-nums font-bold">
+            <span className="text-[13px] text-muted-foreground dark:text-muted-foreground block">Limite de perda diária</span>
+            <span className="font-sans font-semibold tracking-tight text-[26px] xs:text-[30px] sm:text-[36px] md:text-[40px] text-foreground dark:text-white tabular-nums font-bold">
               {dailyLossLimit > 0 ? formatCurrency(dailyLossLimit) : "—"}
             </span>
           </div>
         </div>
 
-        <div className="pt-3 sm:pt-4 border-t border-[#E7EBF0] dark:border-white/10 grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-5 gap-2.5 sm:gap-3 text-[11px] sm:text-[12px]">
+        <div className="pt-3 sm:pt-4 border-t border-border dark:border-white/10 grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-5 gap-2.5 sm:gap-3 text-[11px] sm:text-[12px]">
           <div>
-            <span className="text-[#4A586A] dark:text-[#94a3b8] block">Sharpe anualizado</span>
-            <span className="font-semibold text-[#0E1B2C] dark:text-white tabular-nums">
+            <span className="text-muted-foreground dark:text-muted-foreground block">Sharpe anualizado</span>
+            <span className="font-semibold text-foreground dark:text-white tabular-nums">
               {riskMetrics.closedTradesCount >= 2 ? riskMetrics.sharpeRatio.toFixed(2) : "—"}
             </span>
           </div>
           <div>
-            <span className="text-[#4A586A] dark:text-[#94a3b8] block">Sortino</span>
-            <span className="font-semibold text-[#0E1B2C] dark:text-white tabular-nums">
+            <span className="text-muted-foreground dark:text-muted-foreground block">Sortino</span>
+            <span className="font-semibold text-foreground dark:text-white tabular-nums">
               {riskMetrics.closedTradesCount >= 2 ? riskMetrics.sortinoRatio.toFixed(2) : "—"}
             </span>
           </div>
           <div>
-            <span className="text-[#4A586A] dark:text-[#94a3b8] block">Fator de lucro</span>
-            <span className="font-semibold text-[#0E1B2C] dark:text-white tabular-nums">
+            <span className="text-muted-foreground dark:text-muted-foreground block">Fator de lucro</span>
+            <span className="font-semibold text-foreground dark:text-white tabular-nums">
               {riskMetrics.closedTradesCount >= 1 ? `${riskMetrics.profitFactor.toFixed(2)}x` : "—"}
             </span>
           </div>
           <div>
-            <span className="text-[#4A586A] dark:text-[#94a3b8] block">Expectativa / trade</span>
+            <span className="text-muted-foreground dark:text-muted-foreground block">Expectativa / trade</span>
             <span
               className={`font-semibold tabular-nums ${
-                riskMetrics.expectancy >= 0 ? "text-[#0A7A59]" : "text-[#B42318]"
+                riskMetrics.expectancy >= 0 ? "text-[#22C55E]" : "text-[#EF4444]"
               }`}
             >
               {riskMetrics.closedTradesCount >= 1
@@ -852,8 +852,8 @@ export function BotView() {
             </span>
           </div>
           <div>
-            <span className="text-[#4A586A] dark:text-[#94a3b8] block">Queda máxima</span>
-            <span className="font-semibold text-[#B42318] dark:text-[#FF8A80] tabular-nums">
+            <span className="text-muted-foreground dark:text-muted-foreground block">Queda máxima</span>
+            <span className="font-semibold text-[#EF4444] dark:text-[#EF4444] tabular-nums">
               {riskMetrics.closedTradesCount >= 1
                 ? formatPercent(-Math.abs(riskMetrics.maxDrawdownPercent))
                 : "—"}
@@ -865,10 +865,10 @@ export function BotView() {
       {viewTab === "fleet" && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Coluna Esquerda: Filtros e Lista */}
-        <div className="lg:col-span-8 bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 shadow-xs space-y-4">
+        <div className="lg:col-span-8 bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] p-6 shadow-xs space-y-4">
           {/* Pílulas de Filtro (Estado + Corretora) */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex p-1 bg-[#EEF1F5] dark:bg-[#162032] rounded-full border border-[#E7EBF0] dark:border-white/10 text-[13px]">
+            <div className="inline-flex p-1 bg-secondary dark:bg-secondary rounded-full border border-border dark:border-white/10 text-[13px]">
               {[
                 { id: "todos", label: `Todos (${bots.length})` },
                 { id: "ligados", label: `Ligados (${activeCount})` },
@@ -879,8 +879,8 @@ export function BotView() {
                   onClick={() => setFilter(f.id as "todos" | "ligados" | "pausados")}
                   className={`px-3.5 py-1 rounded-full transition-all cursor-pointer ${
                     filter === f.id
-                      ? "bg-[#0E1B2C] text-white font-semibold shadow-xs"
-                      : "text-[#4A586A] dark:text-[#94a3b8] hover:text-[#0E1B2C]"
+                      ? "bg-[#3B82F6] text-white font-semibold shadow-xs"
+                      : "text-muted-foreground dark:text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {f.label}
@@ -888,7 +888,7 @@ export function BotView() {
               ))}
             </div>
 
-            <div className="inline-flex p-1 bg-[#EEF1F5] dark:bg-[#162032] rounded-full border border-[#E7EBF0] dark:border-white/10 text-[12px]">
+            <div className="inline-flex p-1 bg-secondary dark:bg-secondary rounded-full border border-border dark:border-white/10 text-[12px]">
               {[
                 { id: "todas", label: "Todas" },
                 { id: "binance", label: `Binance (${binanceCount})` },
@@ -903,8 +903,8 @@ export function BotView() {
                         ? "bg-sky-600 text-white font-semibold shadow-xs"
                         : ex.id === "binance"
                           ? "bg-amber-600 text-white font-semibold shadow-xs"
-                          : "bg-[#0E1B2C] text-white font-semibold shadow-xs"
-                      : "text-[#4A586A] dark:text-[#94a3b8] hover:text-[#0E1B2C]"
+                          : "bg-[#3B82F6] text-white font-semibold shadow-xs"
+                      : "text-muted-foreground dark:text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {ex.label}
@@ -926,28 +926,28 @@ export function BotView() {
                   <div
                     key={bot.id}
                     onClick={() => setSelectedBotId(bot.id)}
-                    className={`p-4 rounded-[18px] transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 border ${
+                    className={`p-4 rounded-[12px] transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 border ${
                       isSelected
-                        ? "bg-[#EEF1F5] dark:bg-white/10 border-transparent"
-                        : "bg-transparent border-transparent hover:bg-[#F8FAFC] dark:hover:bg-white/5"
+                        ? "bg-secondary dark:bg-white/10 border-transparent"
+                        : "bg-transparent border-transparent hover:bg-secondary/50 dark:hover:bg-white/5"
                     }`}
                   >
                     <div className="space-y-0.5 min-w-[200px]">
                       <div className="flex items-center flex-wrap gap-2">
-                        <span className="font-bold text-[15px] text-[#0E1B2C] dark:text-white">
+                        <span className="font-bold text-[15px] text-foreground dark:text-white">
                           {bot.name}
                         </span>
                         <ExchangeBadge exchange={bot.exchange} />
-                        <span className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] uppercase font-mono">
+                        <span className="text-[12px] text-muted-foreground dark:text-muted-foreground uppercase font-mono">
                           {displaySymbol === "AUTO" ? "Auto" : displaySymbol}
                         </span>
                         {bot.position && bot.position.quantity > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#E6F4EF] text-[#0A7A59] text-[11px] font-semibold">
+                          <span className="px-2 py-0.5 rounded-full bg-[#E6F4EF] text-[#22C55E] text-[11px] font-semibold">
                             Em posição
                           </span>
                         )}
                       </div>
-                      <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] truncate max-w-[340px]">
+                      <p className="text-[12px] text-muted-foreground dark:text-muted-foreground truncate max-w-[340px]">
                         {bot.strategy}
                         {bot.stats?.lastAction ? ` · ${bot.stats.lastAction}` : ""}
                       </p>
@@ -955,26 +955,26 @@ export function BotView() {
 
                     <div className="grid grid-cols-3 gap-2 sm:gap-4 text-left sm:text-right shrink-0 text-[12px] sm:text-[13px] w-full sm:w-auto">
                       <div>
-                        <span className="text-[11px] text-[#4A586A] dark:text-[#94a3b8] block">Alocação</span>
-                        <span className="font-medium text-[#0E1B2C] dark:text-white tabular-nums">
+                        <span className="text-[11px] text-muted-foreground dark:text-muted-foreground block">Alocação</span>
+                        <span className="font-medium text-foreground dark:text-white tabular-nums">
                           {formatCurrency(bot.allocationAmount)}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[11px] text-[#4A586A] dark:text-[#94a3b8] block">Alvo / Stop</span>
-                        <span className="font-medium text-[#0E1B2C] dark:text-white tabular-nums">
+                        <span className="text-[11px] text-muted-foreground dark:text-muted-foreground block">Alvo / Stop</span>
+                        <span className="font-medium text-foreground dark:text-white tabular-nums">
                           +{bot.takeProfit.toFixed(1).replace(".", ",")}% / −{bot.stopLoss.toFixed(1).replace(".", ",")}%
                         </span>
                       </div>
                       <div>
-                        <span className="text-[11px] text-[#4A586A] dark:text-[#94a3b8] block">Resultado</span>
+                        <span className="text-[11px] text-muted-foreground dark:text-muted-foreground block">Resultado</span>
                         <span
                           className={`font-medium tabular-nums ${
                             botResult > 0
-                              ? "text-[#0A7A59] dark:text-[#5BE3A8]"
+                              ? "text-[#22C55E] dark:text-[#22C55E]"
                               : botResult < 0
-                                ? "text-[#B42318] dark:text-[#FF8A80]"
-                                : "text-[#0E1B2C] dark:text-white"
+                                ? "text-[#EF4444] dark:text-[#EF4444]"
+                                : "text-foreground dark:text-white"
                           }`}
                         >
                           {formatCurrency(botResult)}
@@ -993,11 +993,11 @@ export function BotView() {
               })}
             </div>
           ) : (
-            <div className="bg-[#F8FAFC] dark:bg-white/5 border border-[#E7EBF0] dark:border-white/10 rounded-[18px] p-6 space-y-3 text-center sm:text-left">
-              <h3 className="font-bold text-[15px] text-[#0E1B2C] dark:text-white">
+            <div className="bg-secondary/50 dark:bg-white/5 border border-border dark:border-white/10 rounded-[12px] p-6 space-y-3 text-center sm:text-left">
+              <h3 className="font-bold text-[15px] text-foreground dark:text-white">
                 {bots.length === 0 ? "Nenhum robô configurado ainda" : "Nenhum robô neste filtro"}
               </h3>
-              <p className="text-[13px] text-[#4A586A] dark:text-[#94a3b8]">
+              <p className="text-[13px] text-muted-foreground dark:text-muted-foreground">
                 {bots.length === 0
                   ? "Crie um robô manualmente com seus parâmetros de risco ou gere recomendações prontas com a IA."
                   : "Alterne o filtro acima para visualizar seus robôs."}
@@ -1006,13 +1006,13 @@ export function BotView() {
                 <div className="flex flex-wrap gap-2.5 pt-1">
                   <button
                     onClick={handleOpenNewBot}
-                    className="px-5 py-2.5 rounded-full bg-[#0E1B2C] dark:bg-white text-white dark:text-[#0E1B2C] font-semibold text-[14px] hover:opacity-90 transition-opacity cursor-pointer"
+                    className="px-5 py-2.5 rounded-full bg-[#3B82F6] dark:bg-white text-white dark:text-foreground font-semibold text-[14px] hover:opacity-90 transition-opacity cursor-pointer"
                   >
                     Criar primeiro robô
                   </button>
                   <button
                     onClick={() => setAiDialogOpen(true)}
-                    className="px-5 py-2.5 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[#0E1B2C] dark:text-white font-semibold text-[14px] hover:bg-[#EEF1F5] dark:hover:bg-white/10 transition-colors cursor-pointer"
+                    className="px-5 py-2.5 rounded-full border border-border dark:border-white/20 text-foreground dark:text-white font-semibold text-[14px] hover:bg-secondary dark:hover:bg-white/10 transition-colors cursor-pointer"
                   >
                     Gerar com IA
                   </button>
@@ -1024,18 +1024,18 @@ export function BotView() {
 
         {/* Coluna Direita: Painel Detalhes */}
         {selectedBot && (
-          <div className="lg:col-span-4 bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 sm:p-7 shadow-xs space-y-5">
+          <div className="lg:col-span-4 bg-white dark:bg-card border border-border dark:border-white/10 rounded-[12px] p-6 sm:p-7 shadow-xs space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] uppercase tracking-wider block font-medium">
+                <span className="text-[12px] text-muted-foreground dark:text-muted-foreground uppercase tracking-wider block font-medium">
                   Detalhes
                 </span>
-                <h2 className="font-instrument-serif text-[32px] text-[#0E1B2C] dark:text-white leading-tight pt-0.5">
+                <h2 className="font-sans font-semibold tracking-tight text-[32px] text-foreground dark:text-white leading-tight pt-0.5">
                   {selectedBot.name}
                 </h2>
                 <div className="flex items-center gap-2 pt-1 flex-wrap">
                   <ExchangeBadge exchange={selectedBot.exchange} long />
-                  <p className="text-[13px] text-[#4A586A] dark:text-[#94a3b8]">
+                  <p className="text-[13px] text-muted-foreground dark:text-muted-foreground">
                     {selectedBot.symbol === "AUTO" ? "Auto-Screener" : selectedBot.symbol} · {selectedBot.strategy}
                   </p>
                 </div>
@@ -1044,14 +1044,14 @@ export function BotView() {
                 <button
                   onClick={() => setDrawerBot(selectedBot)}
                   title="Ajuste rápido"
-                  className="p-2 rounded-full border border-[#E7EBF0] dark:border-white/10 text-[#4A586A] hover:text-[#0E1B2C] hover:bg-[#EEF1F5] transition-colors cursor-pointer"
+                  className="p-2 rounded-full border border-border dark:border-white/10 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer"
                 >
                   <Sliders className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => handleOpenEditBot(selectedBot)}
                   title="Editar configuração completa"
-                  className="p-2 rounded-full border border-[#E7EBF0] dark:border-white/10 text-[#4A586A] hover:text-[#0E1B2C] hover:bg-[#EEF1F5] transition-colors cursor-pointer"
+                  className="p-2 rounded-full border border-border dark:border-white/10 text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer"
                 >
                   <Pencil className="w-4 h-4" />
                 </button>
@@ -1059,18 +1059,18 @@ export function BotView() {
             </div>
 
             {selectedBot.position && selectedBot.position.quantity > 0 && (
-              <div className="p-3.5 rounded-[14px] bg-[#EEF1F5] dark:bg-white/5 text-[13px] flex items-center justify-between">
+              <div className="p-3.5 rounded-[14px] bg-secondary dark:bg-white/5 text-[13px] flex items-center justify-between">
                 <div>
-                  <span className="text-[#4A586A] dark:text-[#94a3b8] block text-[11px]">
+                  <span className="text-muted-foreground dark:text-muted-foreground block text-[11px]">
                     Posição aberta ({selectedBot.position.symbol})
                   </span>
-                  <span className="font-semibold text-[#0E1B2C] dark:text-white tabular-nums">
+                  <span className="font-semibold text-foreground dark:text-white tabular-nums">
                     Entrada {formatCurrency(selectedBot.position.entryPrice)}
                   </span>
                 </div>
                 <span
                   className={`font-bold tabular-nums ${
-                    selectedBot.position.unrealizedPnl >= 0 ? "text-[#0A7A59]" : "text-[#B42318]"
+                    selectedBot.position.unrealizedPnl >= 0 ? "text-[#22C55E]" : "text-[#EF4444]"
                   }`}
                 >
                   {formatPercent(selectedBot.position.unrealizedPnlPercent)}
@@ -1079,10 +1079,10 @@ export function BotView() {
             )}
 
             {/* Linhas Chave / Valor */}
-            <div className="divide-y divide-[#E7EBF0] dark:divide-white/5 text-[14px]">
+            <div className="divide-y divide-border dark:divide-white/5 text-[14px]">
               <div className="py-2.5 flex items-center justify-between gap-2">
-                <span className="text-[#4A586A] dark:text-[#94a3b8]">Corretora</span>
-                <div className="inline-flex p-0.5 rounded-full bg-[#EEF1F5] dark:bg-[#162032] border border-[#E7EBF0] dark:border-white/10 text-[11px]">
+                <span className="text-muted-foreground dark:text-muted-foreground">Corretora</span>
+                <div className="inline-flex p-0.5 rounded-full bg-secondary dark:bg-secondary border border-border dark:border-white/10 text-[11px]">
                   {(["binance", "okx"] as const).map((ex) => {
                     const active = (selectedBot.exchange || "binance") === ex;
                     const hasOpenPos = !!(selectedBot.position && selectedBot.position.quantity > 0);
@@ -1111,7 +1111,7 @@ export function BotView() {
                             ? ex === "okx"
                               ? "bg-sky-600 text-white shadow-xs"
                               : "bg-amber-600 text-white shadow-xs"
-                            : "text-[#4A586A] dark:text-[#94a3b8] hover:text-[#0E1B2C] dark:hover:text-white"
+                            : "text-muted-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
                         }`}
                       >
                         {ex === "okx" ? "OKX" : "Binance"}
@@ -1121,71 +1121,71 @@ export function BotView() {
                 </div>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#4A586A] dark:text-[#94a3b8]">Alocação</span>
-                <span className="font-medium text-[#0E1B2C] dark:text-white tabular-nums">
+                <span className="text-muted-foreground dark:text-muted-foreground">Alocação</span>
+                <span className="font-medium text-foreground dark:text-white tabular-nums">
                   {formatCurrency(selectedBot.allocationAmount)}
                 </span>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#4A586A] dark:text-[#94a3b8]">Alvo de lucro</span>
-                <span className="font-medium text-[#0A7A59] dark:text-[#5BE3A8] tabular-nums">
+                <span className="text-muted-foreground dark:text-muted-foreground">Alvo de lucro</span>
+                <span className="font-medium text-[#22C55E] dark:text-[#22C55E] tabular-nums">
                   +{selectedBot.takeProfit.toFixed(2).replace(".", ",")}%
                 </span>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#4A586A] dark:text-[#94a3b8]">Stop loss</span>
-                <span className="font-medium text-[#B42318] dark:text-[#FF8A80] tabular-nums">
+                <span className="text-muted-foreground dark:text-muted-foreground">Stop loss</span>
+                <span className="font-medium text-[#EF4444] dark:text-[#EF4444] tabular-nums">
                   −{selectedBot.stopLoss.toFixed(2).replace(".", ",")}%
                 </span>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#4A586A] dark:text-[#94a3b8]">Trailing</span>
-                <span className="font-medium text-[#0E1B2C] dark:text-white tabular-nums">
+                <span className="text-muted-foreground dark:text-muted-foreground">Trailing</span>
+                <span className="font-medium text-foreground dark:text-white tabular-nums">
                   {selectedBot.trailingStop
                     ? `${(selectedBot.trailingStopDistance ?? 0.6).toFixed(2).replace(".", ",")}%`
                     : "Desativado"}
                 </span>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#4A586A] dark:text-[#94a3b8]">Break-even a partir de</span>
-                <span className="font-medium text-[#0E1B2C] dark:text-white tabular-nums">
+                <span className="text-muted-foreground dark:text-muted-foreground">Break-even a partir de</span>
+                <span className="font-medium text-foreground dark:text-white tabular-nums">
                   {selectedBot.autoBreakEven
                     ? `+${(selectedBot.breakEvenTrigger ?? 2.0).toFixed(1).replace(".", ",")}%`
                     : "Desativado"}
                 </span>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#4A586A] dark:text-[#94a3b8]">Encerrar após</span>
-                <span className="font-medium text-[#0E1B2C] dark:text-white">
+                <span className="text-muted-foreground dark:text-muted-foreground">Encerrar após</span>
+                <span className="font-medium text-foreground dark:text-white">
                   {selectedBot.timeStopMinutes || selectedBot.maxHoldingMinutes
                     ? `${selectedBot.timeStopMinutes ?? selectedBot.maxHoldingMinutes} min`
                     : "Sem limite"}
                 </span>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#4A586A] dark:text-[#94a3b8]">Auto-Screener</span>
-                <span className="font-medium text-[#0E1B2C] dark:text-white">
+                <span className="text-muted-foreground dark:text-muted-foreground">Auto-Screener</span>
+                <span className="font-medium text-foreground dark:text-white">
                   {selectedBot.useAutoScreener || selectedBot.symbol === "AUTO" ? "Sim" : "Par fixo"}
                 </span>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#4A586A] dark:text-[#94a3b8]">Risco por operação</span>
-                <span className="font-medium text-[#0E1B2C] dark:text-white tabular-nums">
+                <span className="text-muted-foreground dark:text-muted-foreground">Risco por operação</span>
+                <span className="font-medium text-foreground dark:text-white tabular-nums">
                   {selectedBot.riskPerTradePercent
                     ? `${selectedBot.riskPerTradePercent.toFixed(1).replace(".", ",")}%`
                     : "Padrão (1,0%)"}
                 </span>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#4A586A] dark:text-[#94a3b8]">BTC Gatekeeper / Livro L2</span>
-                <span className="font-medium text-[#0E1B2C] dark:text-white">
+                <span className="text-muted-foreground dark:text-muted-foreground">BTC Gatekeeper / Livro L2</span>
+                <span className="font-medium text-foreground dark:text-white">
                   {selectedBot.useBtcGatekeeper !== false ? "BTC ✓" : "BTC Off"} ·{" "}
                   {selectedBot.useOrderBookFilter !== false ? "L2 ✓" : "L2 Off"}
                 </span>
               </div>
               <div className="py-2.5 flex justify-between">
-                <span className="text-[#4A586A] dark:text-[#94a3b8]">TP Parcial / Freio 3 perdas</span>
-                <span className="font-medium text-[#0E1B2C] dark:text-white">
+                <span className="text-muted-foreground dark:text-muted-foreground">TP Parcial / Freio 3 perdas</span>
+                <span className="font-medium text-foreground dark:text-white">
                   {selectedBot.usePartialTp !== false ? "Parcial ✓" : "Parcial Off"} ·{" "}
                   {selectedBot.disableConsecutiveLossBrake ? "Freio livre" : "Freio ativo"}
                 </span>
@@ -1220,7 +1220,7 @@ export function BotView() {
                     setRefreshingAiSymbol(null);
                   }
                 }}
-                className="w-full py-2 px-3 rounded-full border border-[#1F5FD6]/30 bg-[#EEF4FF] dark:bg-blue-500/10 text-[#1F5FD6] dark:text-blue-300 text-[13px] font-semibold hover:bg-[#E1ECFF] transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60"
+                className="w-full py-2 px-3 rounded-full border border-[#1F5FD6]/30 bg-[#EEF4FF] dark:bg-blue-500/10 text-[#3B82F6] dark:text-blue-300 text-[13px] font-semibold hover:bg-[#E1ECFF] transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60"
               >
                 {refreshingAiSymbol === selectedBot.symbol ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1237,7 +1237,7 @@ export function BotView() {
 
             {Array.isArray(selectedBot.stats?.entryChecks) && selectedBot.stats.entryChecks.length > 0 && (
               <div className="space-y-1.5 pt-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#4A586A] dark:text-[#94a3b8] block">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground dark:text-muted-foreground block">
                   Diagnóstico ao vivo do motor
                 </span>
                 <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
@@ -1246,8 +1246,8 @@ export function BotView() {
                       key={`${chk.label}-${i}`}
                       className={`p-2 rounded-[10px] text-[11px] border flex items-start gap-2 ${
                         chk.ok
-                          ? "bg-[#E6F4EF]/50 border-[#BCE3D4] text-[#0A7A59] dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-300"
-                          : "bg-[#FDF4F3] border-[#F1C9C5] text-[#B42318] dark:bg-rose-500/10 dark:border-rose-500/20 dark:text-rose-300"
+                          ? "bg-[#E6F4EF]/50 border-[#BCE3D4] text-[#22C55E] dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-300"
+                          : "bg-[#FDF4F3] border-[#F1C9C5] text-[#EF4444] dark:bg-rose-500/10 dark:border-rose-500/20 dark:text-rose-300"
                       }`}
                     >
                       {chk.ok ? (
@@ -1265,7 +1265,7 @@ export function BotView() {
             )}
 
             {selectedBot.stats?.lastAction && (
-              <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] leading-snug bg-[#F8FAFC] dark:bg-white/5 rounded-[12px] p-3">
+              <p className="text-[12px] text-muted-foreground dark:text-muted-foreground leading-snug bg-secondary/50 dark:bg-white/5 rounded-[12px] p-3">
                 {selectedBot.stats.lastAction}
               </p>
             )}
@@ -1274,7 +1274,7 @@ export function BotView() {
             <div className="space-y-2.5 pt-2">
               <button
                 onClick={() => toggleBotActive(selectedBot.id)}
-                className="w-full py-2.5 rounded-full bg-[#0E1B2C] dark:bg-white text-white dark:text-[#0E1B2C] font-semibold text-[14px] hover:opacity-90 transition-opacity cursor-pointer"
+                className="w-full py-2.5 rounded-full bg-[#3B82F6] dark:bg-white text-white dark:text-foreground font-semibold text-[14px] hover:opacity-90 transition-opacity cursor-pointer"
               >
                 {selectedBot.active ? `Pausar ${selectedBot.name}` : `Ligar ${selectedBot.name}`}
               </button>
@@ -1282,7 +1282,7 @@ export function BotView() {
               <div className="grid grid-cols-3 gap-2">
                 <button
                   onClick={() => setActiveSection("history")}
-                  className="py-2 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[#0E1B2C] dark:text-white font-semibold text-[12px] hover:bg-[#EEF1F5] dark:hover:bg-white/5 transition-colors cursor-pointer"
+                  className="py-2 rounded-full border border-border dark:border-white/20 text-foreground dark:text-white font-semibold text-[12px] hover:bg-secondary dark:hover:bg-white/5 transition-colors cursor-pointer"
                 >
                   Trades ({selectedBot.stats?.totalTrades ?? 0})
                 </button>
@@ -1291,14 +1291,14 @@ export function BotView() {
                     setBacktestSeed({ symbol: selectedBot.symbol, strategy: selectedBot.strategy });
                     setBacktestDialogOpen(true);
                   }}
-                  className="py-2 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[#0E1B2C] dark:text-white font-semibold text-[12px] hover:bg-[#EEF1F5] dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center gap-1"
+                  className="py-2 rounded-full border border-border dark:border-white/20 text-foreground dark:text-white font-semibold text-[12px] hover:bg-secondary dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center gap-1"
                 >
                   <FlaskConical className="w-3 h-3" />
                   <span>Backtest</span>
                 </button>
                 <button
                   onClick={() => setConfirmAction({ type: "delete_one", bot: selectedBot })}
-                  className="py-2 rounded-full border border-[#F1C9C5] text-[#B42318] font-semibold text-[12px] hover:bg-[#FDF4F3] transition-colors cursor-pointer flex items-center justify-center gap-1"
+                  className="py-2 rounded-full border border-[#F1C9C5] text-[#EF4444] font-semibold text-[12px] hover:bg-[#FDF4F3] transition-colors cursor-pointer flex items-center justify-center gap-1"
                 >
                   <Trash2 className="w-3 h-3" />
                   <span>Excluir</span>
@@ -1331,28 +1331,28 @@ export function BotView() {
           <div className="flex flex-wrap gap-2.5">
             <button
               onClick={() => setOpenProtectionModal(true)}
-              className="px-4 py-2 rounded-full bg-[#0E1B2C] dark:bg-white text-white dark:text-[#0E1B2C] text-[13px] font-semibold cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full bg-[#3B82F6] dark:bg-white text-white dark:text-foreground text-[13px] font-semibold cursor-pointer flex items-center gap-1.5"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Modos de proteção ({activeProtectionsCount}/10)</span>
             </button>
             <button
               onClick={() => setRiskCockpitOpen(true)}
-              className="px-4 py-2 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[13px] font-semibold text-[#0E1B2C] dark:text-white cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full border border-border dark:border-white/20 text-[13px] font-semibold text-foreground dark:text-white cursor-pointer flex items-center gap-1.5"
             >
               <Gauge className="w-3.5 h-3.5" />
               <span>Correlação & Cockpit de Risco</span>
             </button>
             <button
               onClick={() => setOrphanOrdersDialogOpen(true)}
-              className="px-4 py-2 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[13px] font-semibold text-[#0E1B2C] dark:text-white cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full border border-border dark:border-white/20 text-[13px] font-semibold text-foreground dark:text-white cursor-pointer flex items-center gap-1.5"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Ordens órfãs Binance</span>
             </button>
             <button
               onClick={() => setNotificationDialogOpen(true)}
-              className="px-4 py-2 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[13px] font-semibold text-[#0E1B2C] dark:text-white cursor-pointer flex items-center gap-1.5"
+              className="px-4 py-2 rounded-full border border-border dark:border-white/20 text-[13px] font-semibold text-foreground dark:text-white cursor-pointer flex items-center gap-1.5"
             >
               <Bell className="w-3.5 h-3.5" />
               <span>Alertas Telegram / Discord</span>
@@ -1396,9 +1396,9 @@ export function BotView() {
       />
 
       <Dialog open={historyDialogOpen} onOpenChange={setHistoryDialogOpen}>
-        <DialogContent className="w-[94vw] sm:max-w-2xl rounded-[24px] p-6 bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 max-h-[88vh] overflow-y-auto font-instrument-sans">
+        <DialogContent className="w-[94vw] sm:max-w-2xl rounded-[12px] p-6 bg-white dark:bg-card border border-border dark:border-white/10 max-h-[88vh] overflow-y-auto font-sans">
           <DialogHeader>
-            <DialogTitle className="font-instrument-serif text-2xl text-[#0E1B2C] dark:text-white">
+            <DialogTitle className="font-sans font-semibold tracking-tight text-2xl text-foreground dark:text-white">
               Histórico de candles para os robôs
             </DialogTitle>
           </DialogHeader>
@@ -1435,19 +1435,19 @@ export function BotView() {
 
       {/* Confirmação de Ações Críticas / Destrutivas */}
       <AlertDialog open={!!confirmAction} onOpenChange={(open) => !open && setConfirmAction(null)}>
-        <AlertDialogContent className="rounded-[24px] max-w-md p-6 bg-white dark:bg-[#0f1622] border border-[#F1C9C5] font-instrument-sans">
+        <AlertDialogContent className="rounded-[12px] max-w-md p-6 bg-white dark:bg-card border border-[#F1C9C5] font-sans">
           <AlertDialogHeader>
             <AlertDialogTitle
-              className={`font-instrument-serif text-2xl flex items-center gap-2 ${
-                confirmDialogCopy?.destructive ? "text-[#B42318]" : "text-[#0E1B2C] dark:text-white"
+              className={`font-sans font-semibold tracking-tight text-2xl flex items-center gap-2 ${
+                confirmDialogCopy?.destructive ? "text-[#EF4444]" : "text-foreground dark:text-white"
               }`}
             >
               <ShieldAlert
-                className={`w-5 h-5 ${confirmDialogCopy?.destructive ? "text-[#B42318]" : "text-[#0E1B2C]"}`}
+                className={`w-5 h-5 ${confirmDialogCopy?.destructive ? "text-[#EF4444]" : "text-foreground"}`}
               />
               {confirmDialogCopy?.title}
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-[#4A586A] pt-2">
+            <AlertDialogDescription className="text-sm text-muted-foreground pt-2">
               {confirmDialogCopy?.desc}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -1457,8 +1457,8 @@ export function BotView() {
               onClick={handleConfirmAction}
               className={`rounded-full font-semibold ${
                 confirmDialogCopy?.destructive
-                  ? "bg-[#B42318] text-white hover:bg-[#911a10]"
-                  : "bg-[#0E1B2C] text-white hover:opacity-90"
+                  ? "bg-[#EF4444] text-white hover:bg-[#911a10]"
+                  : "bg-[#3B82F6] text-white hover:opacity-90"
               }`}
             >
               {confirmDialogCopy?.cta}

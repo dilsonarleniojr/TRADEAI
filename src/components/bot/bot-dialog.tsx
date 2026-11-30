@@ -663,7 +663,7 @@ export function BotDialog({ open, onOpenChange, botToEdit }: BotDialogProps) {
                 className={cn(
                   "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold border transition-all cursor-pointer",
                   exchange === "binance"
-                    ? "bg-[#0E1B2C] text-white border-[#0E1B2C] dark:bg-white dark:text-[#0E1B2C] shadow-xs"
+                    ? "bg-[#3B82F6] text-white border-[#3B82F6] dark:bg-white dark:text-foreground shadow-xs"
                     : "bg-secondary/40 text-muted-foreground border-border/50 hover:text-foreground"
                 )}
               >
@@ -676,7 +676,7 @@ export function BotDialog({ open, onOpenChange, botToEdit }: BotDialogProps) {
                 className={cn(
                   "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold border transition-all cursor-pointer",
                   exchange === "okx"
-                    ? "bg-[#0E1B2C] text-white border-[#0E1B2C] dark:bg-white dark:text-[#0E1B2C] shadow-xs"
+                    ? "bg-[#3B82F6] text-white border-[#3B82F6] dark:bg-white dark:text-foreground shadow-xs"
                     : "bg-secondary/40 text-muted-foreground border-border/50 hover:text-foreground"
                 )}
               >
@@ -705,7 +705,7 @@ export function BotDialog({ open, onOpenChange, botToEdit }: BotDialogProps) {
                     <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0 ml-1" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[320px] sm:w-[350px] p-0 glass border-border/50 bg-[#0d1424]/95 shadow-xl" align="start">
+                <PopoverContent className="w-[320px] sm:w-[350px] p-0 glass border-border/50 bg-[#0d1424]/95 shadow-sm" align="start">
                   <div className="p-2 border-b border-border/30 space-y-1.5">
                     <div className="relative">
                       <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />

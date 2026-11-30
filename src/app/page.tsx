@@ -41,10 +41,10 @@ const VIEW_MODE_STORAGE_KEY = "tradeai_view_mode_override";
 function DashboardSkeleton() {
   return (
     <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
-      <div className="w-14 h-14 rounded-2xl bg-[#0E1B2C] text-white flex items-center justify-center shadow-lg">
-        <Loader2 className="w-7 h-7 text-[#5BE3A8] animate-spin" />
+      <div className="w-12 h-12 rounded-[12px] bg-card border border-border text-foreground flex items-center justify-center shadow-sm">
+        <Loader2 className="w-6 h-6 text-[#3B82F6] animate-spin" />
       </div>
-      <p className="text-sm font-instrument-sans font-medium text-[#4A586A] animate-pulse">
+      <p className="text-sm font-sans font-medium text-muted-foreground">
         Sincronizando com a Binance...
       </p>
     </div>
