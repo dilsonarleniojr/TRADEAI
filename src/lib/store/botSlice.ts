@@ -394,40 +394,12 @@ function loadBotsFromStorage(): BotInstance[] {
         // 4. Deduplica para NUNCA permitir bots repetidos do mesmo par
         // 5. Quarentena Automática de Robôs Deficitários sem posição aberta (DOGE, APT, NEAR, FET)
         // 6. Alocação Kelly Fracionária ampliada (25 USDT) para Top Performers (SUI, AVAX, FIL, LINK, PUMP)
-        const TOP_PERFORMER_SYMBOLS = new Set(["SUIUSDT", "AVAXUSDT", "FILUSDT", "LINKUSDT", "PUMPUSDT"]);
-        const DEFICIT_SYMBOLS = new Set(["DOGEUSDT", "APTUSDT", "NEARUSDT", "FETUSDT"]);
-
         const migrated = sanitized.map((b) => {
-          const pnl = b.stats?.realizedPnl || 0;
-          const losses = b.stats?.lossTrades || 0;
-          const wins = b.stats?.winTrades || 0;
-          const hasOpenPos = Boolean(b.position && b.position.quantity > 0);
-          const isDeficit =
-            !hasOpenPos &&
-            ((pnl < -0.10 && losses > wins) ||
-              pnl < -0.25 ||
-              (losses >= 2 && wins === 0) ||
-              (DEFICIT_SYMBOLS.has(b.symbol) && pnl < 0));
-
-          const isTopPerformer =
-            TOP_PERFORMER_SYMBOLS.has(b.symbol) ||
-            (wins >= 1 && losses === 0 && pnl > 0);
-
-          let activeState = b.active;
-          let statusState = b.status;
-          let lastActionText = b.stats?.lastAction;
-
-          if (isDeficit && b.active) {
-            activeState = false;
-            statusState = "stopped";
-            lastActionText = `🛑 Quarentena Automática: Sangria estancada (PnL: $${pnl.toFixed(2)} USDT)`;
-          }
-
           return {
             ...b,
-            active: activeState,
-            status: statusState,
-            allocationAmount: isTopPerformer ? 25 : Math.max(18, Math.min(25, b.allocationAmount || 22)),
+            active: b.active,
+            status: b.status,
+            allocationAmount: Math.max(6, b.allocationAmount || 10),
             stopLoss: Math.max(1.10, Math.min(2.0, b.stopLoss || 1.35)),
             takeProfit: Math.max(3.2, Math.min(6.5, b.takeProfit || 3.5)),
             useSmartDca: false, // Anti-Martingale mandatória: sem compras múltiplas no mesmo par
@@ -436,10 +408,6 @@ function loadBotsFromStorage(): BotInstance[] {
             breakEvenTrigger: Math.max(1.80, b.breakEvenTrigger || 1.80),
             breakEvenBuffer: Math.max(0.38, Math.min(0.80, b.breakEvenBuffer || 0.38)),
             timeStopMinutes: Math.max(b.timeStopMinutes || 0, 60),
-            stats: {
-              ...b.stats,
-              lastAction: lastActionText,
-            },
           };
         });
         return deduplicateBots(migrated);

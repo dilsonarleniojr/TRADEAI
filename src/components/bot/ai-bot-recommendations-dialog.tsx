@@ -596,12 +596,33 @@ export function AIBotRecommendationsDialog({
 
             {/* Provider Errors / Warnings (if any) */}
             {providersSummary.some((p) => p.error) && (
-              <div className="flex items-center gap-1.5 text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+              <div
+                className="flex items-center gap-1.5 text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20"
+                title={providersSummary
+                  .filter((p) => p.error)
+                  .map((p) => `${p.name}: ${p.error}`)
+                  .join(" | ")}
+              >
                 <AlertTriangle className="w-3 h-3 shrink-0" />
                 <span>
                   {providersSummary
                     .filter((p) => p.error)
-                    .map((p) => `${p.name}: erro`)
+                    .map((p) => {
+                      const errLower = (p.error || "").toLowerCase();
+                      if (errLower.includes("limite diário") || errLower.includes("free-models-per-day")) {
+                        return `${p.name}: limite diário (429)`;
+                      }
+                      if (errLower.includes("429") || errLower.includes("limite de requisições")) {
+                        return `${p.name}: limite de requisições (429)`;
+                      }
+                      if (errLower.includes("tempo limite") || errLower.includes("timed out")) {
+                        return `${p.name}: timeout`;
+                      }
+                      if (errLower.includes("401") || errLower.includes("inválida")) {
+                        return `${p.name}: chave inválida`;
+                      }
+                      return `${p.name}: erro`;
+                    })
                     .join(", ")}
                 </span>
               </div>

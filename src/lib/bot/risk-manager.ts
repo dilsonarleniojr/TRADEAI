@@ -344,6 +344,10 @@ export class RiskManager {
         const volMultiplier = Math.min(1.0, Math.max(0.40, 1.60 / relativeAtr));
         targetAllocation = targetAllocation * volMultiplier;
       }
+
+      if (targetAllocation < minNotional && accountBalance >= minNotional) {
+        targetAllocation = Math.min(accountBalance * 0.95, minNotional);
+      }
       
       const quantity = parseFloat((targetAllocation / entryPrice).toFixed(6));
       const notionalUsdt = parseFloat((quantity * entryPrice).toFixed(2));

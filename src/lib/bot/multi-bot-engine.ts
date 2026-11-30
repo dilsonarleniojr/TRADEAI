@@ -927,10 +927,18 @@ export function syncCustodyPositionsWithBots(force: boolean = false) {
   // 1. Sincroniza posições reais de custódia com robôs existentes
   for (const pos of positions) {
     if (pos.quantity <= 0) continue;
-    const posClean = pos.symbol.trim().toUpperCase().replace("USDT", "");
+    const posClean = pos.symbol.trim().toUpperCase().replace(/(USDT|USDC)$/, "");
     if (NON_CRYPTO_CUSTODY_ASSETS.has(posClean)) continue;
-    const posFull = `${posClean}USDT`;
-    const tickerPrice = store.tickers[posFull]?.price || store.tickers[pos.symbol]?.price || pos.marketPrice || pos.avgPrice || 0;
+    const posQuote = pos.symbol.trim().toUpperCase().endsWith("USDC") ? "USDC" : "USDT";
+    const posFull = `${posClean}${posQuote}`;
+    const tickerPrice =
+      store.tickers[posFull]?.price ||
+      store.tickers[`${posClean}USDT`]?.price ||
+      store.tickers[`${posClean}USDC`]?.price ||
+      store.tickers[pos.symbol]?.price ||
+      pos.marketPrice ||
+      pos.avgPrice ||
+      0;
     const notionalUsd = pos.marketValue > 0 ? pos.marketValue : pos.quantity * tickerPrice;
 
     // Ignora pó insignificante de frações de centavos ou posições inferiores ao lote mínimo da Binance (< $5.20 USDT)
@@ -938,8 +946,8 @@ export function syncCustodyPositionsWithBots(force: boolean = false) {
 
     // Localiza se já existe um robô para este ativo (pelo símbolo fixo ou pela posição, normalizado)
     const associatedBot = store.bots.find((b) => {
-      const bClean = b.symbol.trim().toUpperCase().replace("USDT", "");
-      const bPosClean = b.position?.symbol?.trim().toUpperCase().replace("USDT", "");
+      const bClean = b.symbol.trim().toUpperCase().replace(/(USDT|USDC)$/, "");
+      const bPosClean = b.position?.symbol?.trim().toUpperCase().replace(/(USDT|USDC)$/, "");
       return bClean === posClean || bPosClean === posClean || b.symbol === posFull;
     });
 
@@ -991,17 +999,18 @@ export function syncCustodyPositionsWithBots(force: boolean = false) {
   const validSymbols = new Set<string>();
   for (const p of positions) {
     if (p.quantity > 0.00001) {
-      const c = p.symbol.trim().toUpperCase().replace("USDT", "");
+      const c = p.symbol.trim().toUpperCase().replace(/(USDT|USDC)$/, "");
       validSymbols.add(p.symbol.trim().toUpperCase());
       validSymbols.add(c);
       validSymbols.add(`${c}USDT`);
+      validSymbols.add(`${c}USDC`);
     }
   }
 
   const ghostBots = store.bots.filter((b) => {
     if (!b.position || b.position.quantity <= 0) return false;
-    const botPosClean = b.position.symbol.trim().toUpperCase().replace("USDT", "");
-    const botSymClean = b.symbol.trim().toUpperCase().replace("USDT", "");
+    const botPosClean = b.position.symbol.trim().toUpperCase().replace(/(USDT|USDC)$/, "");
+    const botSymClean = b.symbol.trim().toUpperCase().replace(/(USDT|USDC)$/, "");
     return (
       !validSymbols.has(b.position.symbol.trim().toUpperCase()) &&
       !validSymbols.has(botPosClean) &&
@@ -1965,8 +1974,8 @@ async function processSingleBotTick(bot: BotInstance, callbacks?: MultiBotEngine
     return;
   }
 
-  // Check minimum execution balance (mínimo da exchange de $5.50 USDT ou lote do robô)
-  const minRequiredCash = Math.max(5.50, Math.min(bot.allocationAmount || 15.0, 15.0));
+  // Check minimum execution balance (lote mínimo real da exchange de $5.50 USDT)
+  const minRequiredCash = 5.50;
   if (cash < minRequiredCash) {
     const activeExchLabel = getExchangeLabel(getActiveExchange(bot));
     const actionMsg = (tradingMode === "live" && lastLiveAccountError)
@@ -2005,14 +2014,19 @@ async function processSingleBotTick(bot: BotInstance, callbacks?: MultiBotEngine
   // Se o robô acumula prejuízo líquido histórico (< -0.40 USDT) ou >= 2 perdas seguidas,
   // BLOQUEIA 100% DE NOVAS COMPRAS e coloca o robô em quarentena imediatamente,
   // impedindo que bots deficitários consumam saldo ou façam novas entradas.
+  const protectionSettingsPreOrder = riskManager.getProtectionSettings();
+  const isQuarantineEnabled =
+    protectionSettingsPreOrder.consecutiveLossProtection ||
+    protectionSettingsPreOrder.dailyDrawdownProtection;
   const pnlPreOrder = bot.stats?.realizedPnl || 0;
   const botLossesCount = bot.stats?.lossTrades || 0;
   const botWinsCount = bot.stats?.winTrades || 0;
   const isDeficitBot =
-    (pnlPreOrder < -0.10 && botLossesCount > botWinsCount) ||
-    pnlPreOrder < -0.25 ||
-    (botLossesCount >= 2 && botWinsCount === 0) ||
-    (new Set(["DOGEUSDT", "APTUSDT", "NEARUSDT", "FETUSDT"]).has(symbol) && pnlPreOrder < 0);
+    isQuarantineEnabled &&
+    ((pnlPreOrder < -0.10 && botLossesCount > botWinsCount) ||
+      pnlPreOrder < -0.25 ||
+      (botLossesCount >= 2 && botWinsCount === 0) ||
+      (new Set(["DOGEUSDT", "APTUSDT", "NEARUSDT", "FETUSDT"]).has(symbol) && pnlPreOrder < 0));
   if (isDeficitBot) {
     store.updateBot(bot.id, {
       active: false,
@@ -2228,10 +2242,10 @@ async function processSingleBotTick(bot: BotInstance, callbacks?: MultiBotEngine
         }
 
         const maxSafeCash = Math.max(0, cash * 0.95);
-        // Guardrail institucional: teto rígido de 5% do saldo da banca (NAV) por ativo individual
-        const navFivePctCap = Math.max(0, cash * 0.05);
-        const requestedCap = bot.allocationAmount || navFivePctCap;
-        const maxCap = Math.min(maxSafeCash, navFivePctCap, requestedCap);
+        const useFractional = riskManager.getProtectionSettings().fractionalRiskSizing;
+        const requestedCap = bot.allocationAmount || Math.min(maxSafeCash, 15.0);
+        const navCap = useFractional ? Math.max(minRequiredCash, cash * 0.05) : maxSafeCash;
+        const maxCap = Math.min(maxSafeCash, Math.max(minRequiredCash, Math.min(navCap, requestedCap)));
 
         // Stop Loss projetado para dimensionamento fracionário de risco (≤ 1.0% do saldo)
         const slPct = (decision.suggestedSl || bot.stopLoss || 1.3) / 100;
@@ -2448,11 +2462,10 @@ async function processSingleBotTick(bot: BotInstance, callbacks?: MultiBotEngine
       return;
     }
 
-    // Gestão de Risco por Ordem: Tamanho calibrado para banca real (~$150 USD total, ~$108 livre)
-    // Aloca entre $18 e $25 USDT por trade para retornos reais e consistentes
+    // Gestão de Risco por Ordem: respeita o lote configurado pelo operador (piso $5.50 Binance) e o saldo livre
     const maxSafeCash = Math.max(0, cash * 0.95);
-    const calibratedCap = Math.max(18.0, Math.min(25.0, bot.allocationAmount || 22.0));
-    const maxCap = Math.min(maxSafeCash, calibratedCap);
+    const requestedCap = Math.max(minRequiredCash, bot.allocationAmount || Math.min(maxSafeCash, 15.0));
+    const maxCap = Math.min(maxSafeCash, requestedCap);
 
     const slPct = (decision.suggestedSl || bot.stopLoss || 1.3) / 100;
     const stopLossPrice = currentPrice * (1 - slPct);
@@ -3720,14 +3733,19 @@ async function executeBotSell({
   // 🛡️ AUTO-QUARENTENA DE PREJUÍZO (Hard Deficit Halt):
   // Se o trade fechou no prejuízo e o robô acumulou prejuízo (< -$0.40) ou sofreu perdas consecutivas (>= 2):
   // Pausa o robô automaticamente para estancar perdas e proteger o capital da banca.
+  const postSellProtections = riskManager.getProtectionSettings();
+  const isPostSellQuarantineEnabled =
+    postSellProtections.consecutiveLossProtection ||
+    postSellProtections.dailyDrawdownProtection;
   const accumulatedPnl = botStats?.realizedPnl ?? 0;
   const botLosses = botStats?.lossTrades ?? 0;
   const botWins = botStats?.winTrades ?? 0;
   const isNowDeficit =
-    (accumulatedPnl < -0.10 && botLosses > botWins) ||
-    accumulatedPnl < -0.25 ||
-    (botLosses >= 2 && botWins === 0) ||
-    (new Set(["DOGEUSDT", "APTUSDT", "NEARUSDT", "FETUSDT"]).has(bot.symbol) && accumulatedPnl < 0);
+    isPostSellQuarantineEnabled &&
+    ((accumulatedPnl < -0.10 && botLosses > botWins) ||
+      accumulatedPnl < -0.25 ||
+      (botLosses >= 2 && botWins === 0) ||
+      (new Set(["DOGEUSDT", "APTUSDT", "NEARUSDT", "FETUSDT"]).has(bot.symbol) && accumulatedPnl < 0));
 
   if (shouldStopFleetBot || isNowDeficit) {
     const isQuarantineHalt = isNowDeficit && !shouldStopFleetBot;

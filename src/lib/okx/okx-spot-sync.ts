@@ -60,7 +60,8 @@ export async function getVerifiedOkxSpotRegistry(
     const state = String(item?.state || "").toLowerCase();
 
     if (state !== "live" || !baseAsset || !quoteAsset) continue;
-    if (quoteAsset === "USDT" && STABLE_PEGGED_AND_WRAPPED_BASES.has(baseAsset)) continue;
+    if (quoteAsset !== "USDC") continue;
+    if (STABLE_PEGGED_AND_WRAPPED_BASES.has(baseAsset)) continue;
 
     const canonical = fromOkxInstrument(instId);
     if (!canonical) continue;
@@ -111,7 +112,8 @@ export async function fetchOkxSpotTickers(): Promise<Record<string, TickerData>>
     if (parts.length !== 2 || !parts[0] || !parts[1]) continue;
 
     const [base, quote] = parts;
-    if (quote === "USDT" && STABLE_PEGGED_AND_WRAPPED_BASES.has(base)) continue;
+    if (quote !== "USDC") continue;
+    if (STABLE_PEGGED_AND_WRAPPED_BASES.has(base)) continue;
 
     const symbol = fromOkxInstrument(instId);
     const last = parseFloat(item?.last || "0") || 0;
@@ -140,13 +142,16 @@ export async function fetchOkxSpotTickers(): Promise<Record<string, TickerData>>
   return out;
 }
 
-/** Verifica se o par existe ativo no mercado Spot USDT da OKX. */
+/** Verifica se o par existe ativo no mercado Spot USDC da OKX. */
 export function isTradableOkxSpotSymbol(
   symbol: string,
   registry: Map<string, OkxSpotSymbolMeta> | null
 ): boolean {
   if (!registry || registry.size === 0) return true;
   const clean = symbol.trim().toUpperCase();
-  const canonical = clean.includes("-") ? fromOkxInstrument(clean) : clean;
+  const rawCanonical = clean.includes("-") ? fromOkxInstrument(clean) : clean;
+  const canonical = rawCanonical.endsWith("USDT")
+    ? `${rawCanonical.slice(0, -4)}USDC`
+    : rawCanonical;
   return registry.has(canonical);
 }

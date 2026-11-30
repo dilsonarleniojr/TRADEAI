@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "id": "usr_1796036551490_a1tv6",
+    "name": "Dilson Jr",
+    "email": "dilsonarlenio@gmail.com",
+    "passwordHash": "b22747bb8fbd4c898d1801a64ba8b77e:dc096471edb229a2deaa113f70a4c1345a6bd029155b990a7aa2e155b4b7d2441841ab70c6aaef25fc4a2fa32ec86bbf70989a4f071ee3767883f3bbc5d0d3ec",
+    "twoFactorSecret": "SDZMZ747R6FKOXHT2Z4HFA7FITKSKUPZ",
+    "twoFactorEnabled": true,
+    "createdAt": "2026-11-30T11:02:31.490Z",
+    "lastLoginAt": "2026-11-30T11:02:31.490Z"
+  }
+]

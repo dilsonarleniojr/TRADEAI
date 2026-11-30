@@ -24,11 +24,17 @@ const instrumentFilterCache = new Map<string, OkxInstrumentFilters>();
 const INSTRUMENT_CACHE_TTL_MS = 10 * 60 * 1000;
 
 /**
- * Converte símbolo padrão do TradeAI (ex: BTCUSDT) para o padrão de instrumento Spot da OKX (BTC-USDT)
+ * Converte símbolo padrão do TradeAI (ex: BTCUSDT, BTCUSDC ou BTC) para o padrão Spot USDC da OKX (BTC-USDC)
  */
 export function toOkxInstrument(symbol: string): string {
   const clean = symbol.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
-  if (clean.includes("-")) return clean;
+  if (clean.includes("-")) {
+    const [base, quote] = clean.split("-");
+    if (base && quote === "USDT" && base !== "USDC") {
+      return `${base}-USDC`;
+    }
+    return clean;
+  }
   const quotes = [
     "FDUSD", "USDT", "USDC", "TUSD", "USDP", "BUSD", "AEUR", "EURI",
     "BRL", "EUR", "TRY", "GBP", "AUD", "JPY", "ARS", "MXN",
@@ -36,10 +42,14 @@ export function toOkxInstrument(symbol: string): string {
   ];
   for (const quote of quotes) {
     if (clean.endsWith(quote) && clean.length > quote.length) {
-      return `${clean.slice(0, -quote.length)}-${quote}`;
+      const base = clean.slice(0, -quote.length);
+      if (quote === "USDT" && base !== "USDC") {
+        return `${base}-USDC`;
+      }
+      return `${base}-${quote}`;
     }
   }
-  return `${clean}-USDT`;
+  return clean === "USDC" ? "USDC-USDT" : `${clean}-USDC`;
 }
 
 /**
@@ -353,6 +363,7 @@ export async function fetchOkxAccount(creds: OkxCredentials) {
 
   let cashBalance = 0;
   let cashFree = 0;
+  let usdtBalance = 0;
   let totalEquityUsd = parseFloat(data?.totalEq || "0") || 0;
   let assetQuantity = 0;
   const positions: Array<{
@@ -376,12 +387,14 @@ export async function fetchOkxAccount(creds: OkxCredentials) {
     const totalQty = parseFloat(item.cashBal || item.eq || item.availBal || "0") || 0;
     const eqUsd = parseFloat(item.eqUsd || "0") || 0;
 
-    if (ccy === "USDT") {
+    if (ccy === "USDC") {
       cashBalance += totalQty > 0 ? totalQty : availBal;
       cashFree += availBal;
+    } else if (ccy === "USDT") {
+      usdtBalance += totalQty > 0 ? totalQty : availBal;
     } else if (totalQty > 0 || availBal > 0) {
       const qty = availBal > 0 ? availBal : totalQty;
-      const sym = `${ccy}USDT`;
+      const sym = `${ccy}USDC`;
       const priceBasisQty = totalQty > 0 ? totalQty : qty;
       const currentPrice = priceBasisQty > 0 && eqUsd > 0 ? eqUsd / priceBasisQty : 0;
       const marketValue = eqUsd > 0 ? eqUsd : qty * currentPrice;
@@ -410,18 +423,22 @@ export async function fetchOkxAccount(creds: OkxCredentials) {
   let fundingBalance = 0;
   let fundingWarning: string | undefined;
 
+  if (cashBalance === 0 && usdtBalance > 0) {
+    fundingWarning = `Detectados $${usdtBalance.toFixed(2)} USDT na Conta de Trading da OKX, mas as negociações estão configuradas em USDC. Converta para USDC para os robôs operarem.`;
+  }
+
   if (totalEquityUsd === 0 && cashBalance === 0 && positions.length === 0) {
     try {
-      const fundingRes = await requestOkxApi("GET", "/api/v5/asset/balances?ccy=USDT", "", creds);
+      const fundingRes = await requestOkxApi("GET", "/api/v5/asset/balances?ccy=USDC", "", creds);
       if (fundingRes.status >= 200 && fundingRes.status < 300 && String(fundingRes.json?.code) === "0") {
         const fundingList: any[] = fundingRes.json?.data || [];
         for (const fItem of fundingList) {
-          if ((fItem.ccy || "").toUpperCase() === "USDT") {
+          if ((fItem.ccy || "").toUpperCase() === "USDC") {
             fundingBalance += parseFloat(fItem.availBal || fItem.bal || "0") || 0;
           }
         }
         if (fundingBalance > 0) {
-          fundingWarning = `Detectados $${fundingBalance.toFixed(2)} USDT na Conta de Fundos (Funding) da OKX. Transfira para a Conta de Trading (Unified) na OKX para os robôs operarem.`;
+          fundingWarning = `Detectados $${fundingBalance.toFixed(2)} USDC na Conta de Fundos (Funding) da OKX. Transfira para a Conta de Trading (Unified) na OKX para os robôs operarem.`;
           console.warn(`[OKX Account] ${fundingWarning}`);
         }
       }
@@ -452,7 +469,7 @@ export async function fetchOkxAccount(creds: OkxCredentials) {
     totalBalance: totalEquityUsd,
     assetBalance,
     assetQuantity,
-    symbol: "BTCUSDT",
+    symbol: "BTCUSDC",
     pnl: 0,
     pnlPercent: 0,
     realizedPnl: 0,
@@ -648,12 +665,12 @@ export async function executeOkxOrder(
     };
 
     if (tdMode === "cross") {
-      payload.ccy = "USDT";
+      payload.ccy = instId.split("-")[1] || "USDC";
     }
 
     if (normalizedOrdType === "market") {
       if (normalizedSide === "buy") {
-        // Na OKX, ordens a mercado de compra Spot usam tgtCcy para comprar por montante nocional USDT
+        // Na OKX, ordens a mercado de compra Spot usam tgtCcy para comprar por montante nocional na moeda de cotação (USDC)
         if (resolvedTotalVal && resolvedTotalVal > 0) {
           payload.tgtCcy = "quote_ccy";
           payload.sz = resolvedTotalVal.toFixed(2);

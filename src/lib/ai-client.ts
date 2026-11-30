@@ -490,6 +490,13 @@ async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, mode
         const status = (error as { status?: number })?.status;
         const errName = (error as { name?: string })?.name || "";
         const errMsg = String((error as { message?: string })?.message || "").toLowerCase();
+        const isDailyFreeLimit = errMsg.includes("free-models-per-day");
+        if (isDailyFreeLimit) {
+          throw new AIUnavailableError(
+            `Limite diário de modelos gratuitos do ${info.name} atingido (429). Aguarde a renovação diária ou adicione créditos.`,
+            429
+          );
+        }
         const isTimeout = errName === "APIConnectionTimeoutError" || errMsg.includes("timed out") || errMsg.includes("aborted");
         const isRateLimit = error instanceof OpenAI.RateLimitError || status === 429;
         const isTransient = status === 503 || status === 502;
@@ -521,7 +528,8 @@ async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, mode
   return { text, provider, model: completion.model || model, assistantContent: text };
 }
 
-const ALL_AI_PROVIDERS: AIProviderId[] = ["gemini", "groq", "openrouter", "openai", "claude", "qwen"];
+// OpenRouter fica fora do failover automático para não esgotar a cota diária gratuita em chamadas em segundo plano.
+const AUTO_FAILOVER_PROVIDERS: AIProviderId[] = ["gemini", "groq", "openai", "claude", "qwen"];
 
 /**
  * Chamada resiliente ao motor de IA ativo.
@@ -556,7 +564,7 @@ export async function askAI(o: AskAIOptions): Promise<AIReply> {
     }
 
     // Busca outros motores que possuem autenticação disponível (Vertex Auth ou API Key)
-    const fallbackProviders = ALL_AI_PROVIDERS.filter((p) => p !== provider && isProviderReady(p));
+    const fallbackProviders = AUTO_FAILOVER_PROVIDERS.filter((p) => p !== provider && isProviderReady(p));
 
     for (const fallback of fallbackProviders) {
       try {
