@@ -171,11 +171,14 @@ export async function POST(request: Request) {
         const excludeSymbols: string[] = Array.isArray(params.excludeSymbols)
           ? params.excludeSymbols.map((s: any) => String(s).toUpperCase())
           : [];
+        const hasLiveTickers = Object.keys(tickers).length > 0;
         const isExcluded = (sym: string) => {
           const upper = String(sym || '').toUpperCase();
           if (targetExchange === 'okx') {
             if (!isTradableOkxSpotSymbol(upper, okxRegistry)) return true;
+            if (hasLiveTickers && !(Number(tickers[upper]?.price) > 0)) return true;
           } else {
+            if (hasLiveTickers && !(Number(tickers[upper]?.price) > 0)) return true;
             if (!isTradableBinanceSpotSymbol(upper, tickers[upper], spotRegistry)) return true;
           }
           if (excludeSymbols.length === 0) return false;
@@ -189,7 +192,7 @@ export async function POST(request: Request) {
           defi: ['UNIUSDT', 'AAVEUSDT', 'LINKUSDT', 'COMPUSDT', 'CRVUSDT', 'INJUSDT', 'PENDLEUSDT', 'LDOUSDT', 'JUPUSDT', 'RAYUSDT', 'ENAUSDT', 'SUSHIUSDT', 'CAKEUSDT'].filter(s => !isExcluded(s)),
           ai: ['RENDERUSDT', 'FETUSDT', 'TAOUSDT', 'NEARUSDT', 'GRTUSDT', 'WLDUSDT', 'PHAUSDT', 'ARUSDT', 'FILUSDT', 'THETAUSDT', 'IOUSDT', 'ARKMUSDT'].filter(s => !isExcluded(s)),
           depin: ['RENDERUSDT', 'FILUSDT', 'ARUSDT', 'IOTXUSDT', 'THETAUSDT', 'IOUSDT', 'ANKRUSDT', 'JASMYUSDT'].filter(s => !isExcluded(s)),
-          rwa: ['ONDOUSDT', 'CFGUSDT', 'PENDLEUSDT', 'AVAXUSDT', 'LINKUSDT', 'SNXUSDT'].filter(s => !isExcluded(s)),
+          rwa: ['ONDOUSDT', 'PENDLEUSDT', 'AVAXUSDT', 'LINKUSDT', 'SNXUSDT', 'MKRUSDT'].filter(s => !isExcluded(s)),
           memes: ['DOGEUSDT', 'SHIBUSDT', 'PEPEUSDT', 'WIFUSDT', 'BONKUSDT', 'FLOKIUSDT', 'PEOPLEUSDT', 'BOMEUSDT', 'MEMEUSDT'].filter(s => !isExcluded(s)),
         };
 
@@ -536,10 +539,11 @@ REGRAS ESTRITAS:
         if (!Array.isArray(parsed) || parsed.length === 0) {
           parsed = candidateSymbols.slice(0, 5).map((sym, idx) => buildQuantIdeaForSymbol(sym, idx));
         } else {
-          // Filtrar apenas símbolos 100% válidos e operáveis na Binance Spot
+          // Filtrar apenas símbolos 100% válidos, com cotação real e operáveis na corretora alvo
           const validAiItems = parsed.filter((item) => {
             const sym = String(item?.symbol || '').trim().toUpperCase();
-            return !isExcluded(sym) && isTradableBinanceSpotSymbol(sym, tickers[sym], spotRegistry);
+            if (hasLiveTickers && !(Number(tickers[sym]?.price) > 0)) return false;
+            return !isExcluded(sym);
           });
 
           parsed = validAiItems.map((item, idx) => {

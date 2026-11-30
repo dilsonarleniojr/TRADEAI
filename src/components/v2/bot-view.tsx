@@ -317,114 +317,164 @@ export function BotView() {
     return null;
   }, [confirmAction]);
 
+  const activeExchangeLabel = selectedExchange === "okx" ? "OKX V5" : "BINANCE SPOT";
+  const activeExchangeOnline = selectedExchange === "okx" ? okxConnected : binanceConnected;
+  const botExposurePct =
+    unifiedMetrics.totalBalance > 0
+      ? Math.min(100, Math.max(0, (unifiedMetrics.allocatedBalance / unifiedMetrics.totalBalance) * 100))
+      : 0;
+
   return (
-    <div className="space-y-6 sm:space-y-8 animate-fadeIn font-sans">
-      {/* 1. CABEÇALHO */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-sans font-semibold tracking-tight text-[40px] sm:text-[48px] text-foreground dark:text-white leading-tight">
+    <div className="space-y-4 font-sans">
+      {/* 1. COMPACT TRADING DESK HEADER (-45% altura) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-[24px] font-semibold tracking-tight text-foreground leading-none">
             Robôs
           </h1>
-          <p className="text-[14px] text-muted-foreground dark:text-muted-foreground">
-            {bots.length} {bots.length === 1 ? "robô configurado" : "robôs configurados"},{" "}
-            {bots.length === 0
-              ? "crie o primeiro para começar"
-              : activeCount === 0
-                ? "todos pausados"
-                : `${activeCount} em operação`}
-            . Modo {tradingMode === "paper" ? "simulado" : "real"}.
-          </p>
+
+          {/* Corretora Ativa Compacta + Menu Contextual */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 h-8 px-2.5 rounded-[8px] bg-card hover:bg-secondary text-xs font-semibold text-foreground transition-colors duration-150 cursor-pointer"
+                title="Alternar corretora ou configurar chaves API"
+              >
+                <span className="tracking-wide">{activeExchangeLabel}</span>
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#22C55E]">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      activeExchangeOnline ? "bg-[#22C55E]" : "bg-[#F59E0B]"
+                    }`}
+                  />
+                  {activeExchangeOnline ? (selectedExchange === "okx" && okxSimulated ? "Demo" : "Online") : "Configurar"}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-56 p-1.5 rounded-[12px] bg-card border border-border shadow-sm">
+              <DropdownMenuLabel className="text-[11px] text-muted-foreground px-2 py-1">
+                Corretora Ativa
+              </DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => setSelectedExchange("binance")} className="text-xs cursor-pointer rounded-[6px] justify-between">
+                <span>Binance Spot</span>
+                <span className={binanceConnected ? "text-[#22C55E]" : "text-muted-foreground"}>
+                  {binanceConnected ? "Online" : "Off"}
+                </span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setSelectedExchange("okx")} className="text-xs cursor-pointer rounded-[6px] justify-between">
+                <span>OKX V5 Unified</span>
+                <span className={okxConnected ? "text-[#22C55E]" : "text-muted-foreground"}>
+                  {okxConnected ? (okxSimulated ? "Demo" : "Online") : "Off"}
+                </span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setOpenApiSettingsModal(true)} className="text-xs cursor-pointer rounded-[6px]">
+                Configurar Chaves API
+              </DropdownMenuItem>
+              {selectedExchange === "okx" && (
+                <DropdownMenuItem
+                  onClick={async () => {
+                    setSyncingOkxPairs(true);
+                    try {
+                      const res = await syncOkxCoins();
+                      toast({
+                        title: res.success ? "Pares OKX sincronizados" : "Falha ao sincronizar OKX",
+                        description: res.success ? `${res.count} pares Spot ativos.` : "Erro ao consultar OKX.",
+                        variant: res.success ? "default" : "destructive",
+                      });
+                    } finally {
+                      setSyncingOkxPairs(false);
+                    }
+                  }}
+                  className="text-xs cursor-pointer rounded-[6px]"
+                >
+                  {syncingOkxPairs ? "Sincronizando OKX..." : "Sincronizar Pares OKX"}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <span className="text-xs text-muted-foreground hidden sm:inline">
+            Modo {tradingMode === "paper" ? "Simulado" : "Real"}
+          </span>
         </div>
 
-        {/* Ações da direita: Exchange (Binance/OKX), Proteções, Sugestões IA, Novo robô, Ligar todos, Menu Mais */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        {/* Toolbar Compacta: Novo robô | Ligar/Pausar | Ações ▾ */}
+        <div className="flex items-center gap-2">
           <button
-            onClick={() => {
-              setSelectedExchange("okx");
-              setViewTab("risk");
-              setOpenApiSettingsModal(true);
-            }}
-            className={`px-3.5 py-2 rounded-full border text-[13px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
-              selectedExchange === "okx"
-                ? "border-[#3B82F6] bg-[#3B82F6] text-white dark:border-white dark:bg-white dark:text-foreground"
-                : "border-border dark:border-white/20 text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5"
-            }`}
-            title="Configurar e alternar para OKX V5 Unified ou Binance Spot"
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                selectedExchange === "okx"
-                  ? okxConnected
-                    ? "bg-[#5BE3A8]"
-                    : "bg-amber-400"
-                  : binanceConnected
-                    ? "bg-[#0A7A59]"
-                    : "bg-amber-400"
-              }`}
-            />
-            <span>{selectedExchange === "okx" ? "OKX Ativa" : "Abrir OKX / Exchange"}</span>
-          </button>
-
-          <button
-            onClick={() => setOpenProtectionModal(true)}
-            className={`px-3.5 py-2 rounded-full border text-[13px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
-              circuitBreakerStatus.tripped || circuitBreakerBots.length > 0
-                ? "border-[#F1C9C5] bg-[#FDF4F3] text-[#EF4444]"
-                : "border-border dark:border-white/20 text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5"
-            }`}
-            title="Configurar travas globais de proteção, drawdown diário e filtros institucionais"
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-[#22C55E]" />
-            <span>Proteções ({activeProtectionsCount}/10)</span>
-          </button>
-
-          <button
-            onClick={() => setAiDialogOpen(true)}
-            className="px-4 py-2 rounded-full border border-border dark:border-white/20 text-[14px] font-semibold text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center gap-1.5"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#3B82F6]" />
-            <span>Sugestões da IA</span>
-          </button>
-
-          <button
+            type="button"
             onClick={handleOpenNewBot}
-            className="px-4 py-2 rounded-full border border-border dark:border-white/20 text-[14px] font-semibold text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5 transition-colors cursor-pointer"
+            className="h-9 px-3.5 rounded-[8px] bg-[#3B82F6] hover:bg-[#2563EB] text-[#FAFAFA] text-xs font-semibold transition-colors duration-150 cursor-pointer"
           >
             Novo robô
           </button>
 
           <button
+            type="button"
             onClick={() => toggleAllBots(activeCount === 0)}
             disabled={bots.length === 0}
-            className="px-5 py-2 rounded-full bg-[#3B82F6] dark:bg-white text-white dark:text-foreground text-[14px] font-semibold hover:opacity-90 transition-opacity cursor-pointer shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+            className="h-9 px-3.5 rounded-[8px] bg-secondary hover:bg-secondary/80 text-foreground text-xs font-medium transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {activeCount === 0 ? `Ligar todos (${bots.length})` : "Pausar todos"}
           </button>
 
-          {/* Menu Mais */}
+          {/* Menu Ações (consolida Sugestões IA, Proteções, Exchange e Mais) */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="px-4 py-2 rounded-full border border-border dark:border-white/20 text-[14px] font-semibold text-foreground dark:text-white hover:bg-secondary dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center space-x-1">
-                <span>Mais</span>
-                <ChevronDown className="w-3.5 h-3.5 opacity-60" />
+              <button
+                type="button"
+                className="h-9 px-3 rounded-[8px] bg-card hover:bg-secondary text-foreground text-xs font-medium transition-colors duration-150 cursor-pointer flex items-center gap-1.5"
+              >
+                <span>Ações</span>
+                <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-64 p-2 rounded-[12px] bg-white dark:bg-card border border-border dark:border-white/10 shadow-sm font-sans"
+              className="w-64 p-2 rounded-[12px] bg-card border border-border shadow-sm font-sans"
             >
-              <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-1">
-                Estratégia & Dados
+              <DropdownMenuLabel className="text-[11px] uppercase tracking-wider text-muted-foreground px-2 py-1">
+                Ações Rápidas
               </DropdownMenuLabel>
               <DropdownMenuItem
                 onClick={() => setAiDialogOpen(true)}
-                className="cursor-pointer text-sm font-medium rounded-[10px]"
+                className="cursor-pointer text-xs font-medium rounded-[6px]"
               >
-                Recomendações de robôs (IA)
+                Sugestões da IA
               </DropdownMenuItem>
               <DropdownMenuItem
+                onClick={() => setOpenProtectionModal(true)}
+                className="cursor-pointer text-xs font-medium rounded-[6px] justify-between"
+              >
+                <span>Proteções Globais</span>
+                <span className="text-[#22C55E] tabular-nums">{activeProtectionsCount}/10</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  const cur = protectionSettings?.maxSimultaneousPositions || 5;
+                  updateProtectionSettings({ maxSimultaneousPositions: cur >= 10 ? 3 : cur + 1 });
+                }}
+                className="cursor-pointer text-xs font-medium rounded-[6px] justify-between"
+              >
+                <span>Posições simultâneas</span>
+                <span className="font-mono">{protectionSettings?.maxSimultaneousPositions || 5}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => setBgEnabled(!bgEnabled)}
+                className="cursor-pointer text-xs font-medium rounded-[6px] justify-between"
+              >
+                <span>Execução em 2º plano</span>
+                <span>{bgEnabled ? `${bgLimit}m` : "Off"}</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-[11px] uppercase tracking-wider text-muted-foreground px-2 py-1">
+                Estratégia & Dados
+              </DropdownMenuLabel>
+              <DropdownMenuItem
                 onClick={() => setBinanceBotsDialogOpen(true)}
-                className="cursor-pointer text-sm font-medium rounded-[10px]"
+                className="cursor-pointer text-xs font-medium rounded-[6px]"
               >
                 Scanner de pares Binance
               </DropdownMenuItem>
@@ -441,30 +491,24 @@ export function BotView() {
                   });
                 }}
                 disabled={bots.length === 0}
-                className="cursor-pointer text-sm font-medium rounded-[10px]"
+                className="cursor-pointer text-xs font-medium rounded-[6px]"
               >
                 Priorizar Top lucrativos
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setHistoryDialogOpen(true)}
-                className="cursor-pointer text-sm font-medium rounded-[10px]"
+                className="cursor-pointer text-xs font-medium rounded-[6px]"
               >
-                Baixar candles (Histórico Binance)
+                Baixar candles (Histórico)
               </DropdownMenuItem>
 
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 py-1">
+              <DropdownMenuLabel className="text-[11px] uppercase tracking-wider text-muted-foreground px-2 py-1">
                 Gestão, Risco & Ferramentas
               </DropdownMenuLabel>
               <DropdownMenuItem
-                onClick={() => setOpenProtectionModal(true)}
-                className="cursor-pointer text-sm font-medium rounded-[10px]"
-              >
-                Modos de proteção global
-              </DropdownMenuItem>
-              <DropdownMenuItem
                 onClick={() => setRiskCockpitOpen(true)}
-                className="cursor-pointer text-sm font-medium rounded-[10px]"
+                className="cursor-pointer text-xs font-medium rounded-[6px]"
               >
                 Cockpit de risco & correlação
               </DropdownMenuItem>
@@ -566,9 +610,71 @@ export function BotView() {
         </div>
       </div>
 
-      {/* Sub-navegação de V2: Frota | Motores & Logs | PnL & Portfólio | Risco & Conexão */}
+      {/* 2. FAIXA PREMIUM DE 5 KPIs INSTITUCIONAIS */}
+      <div className="bg-card rounded-[12px] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border/50">
+        <div className="px-4 py-3">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground block">
+            Robôs Ativos
+          </span>
+          <span className="text-lg font-semibold text-foreground tabular-nums">
+            {activeCount} <span className="text-xs font-normal text-muted-foreground">/ {bots.length}</span>
+          </span>
+        </div>
+
+        <div className="px-4 py-3">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground block">
+            Capital Alocado
+          </span>
+          <span className="text-lg font-semibold text-foreground tabular-nums">
+            {formatCurrency(unifiedMetrics.allocatedBalance)}
+          </span>
+        </div>
+
+        <div className="px-4 py-3">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground block">
+            PnL Total
+          </span>
+          <span
+            className={`text-lg font-semibold tabular-nums ${
+              unifiedMetrics.netPnl >= 0 ? "text-[#22C55E]" : "text-[#EF4444]"
+            }`}
+          >
+            {unifiedMetrics.netPnlFormatted}
+          </span>
+        </div>
+
+        <div className="px-4 py-3">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground block">
+            Exposição
+          </span>
+          <span className="text-lg font-semibold text-foreground tabular-nums">
+            {botExposurePct.toFixed(1)}%
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setOpenProtectionModal(true)}
+          className="px-4 py-3 text-left hover:bg-secondary/40 transition-colors duration-150 cursor-pointer rounded-r-[12px]"
+        >
+          <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground block">
+            Proteções Ativas
+          </span>
+          <span
+            className={`text-lg font-semibold tabular-nums ${
+              circuitBreakerStatus.tripped || circuitBreakerBots.length > 0
+                ? "text-[#EF4444]"
+                : "text-[#22C55E]"
+            }`}
+          >
+            {activeProtectionsCount}/10
+          </span>
+        </button>
+      </div>
+
+      {/* 3. SUB-NAVEGAÇÃO COMPACTA + STATUS OPERACIONAL */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex max-w-full overflow-x-auto no-scrollbar p-1 bg-secondary dark:bg-secondary rounded-full border border-border dark:border-white/10 text-[12px] sm:text-[13px] shrink-0">
+        <div className="inline-flex max-w-full overflow-x-auto no-scrollbar p-1 bg-secondary rounded-[8px] text-xs shrink-0">
           {[
             { id: "fleet", label: "Visão da Frota", icon: Layers },
             { id: "engines", label: "Motores & Logs", icon: Activity },
@@ -580,11 +686,12 @@ export function BotView() {
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setViewTab(tab.id as "fleet" | "engines" | "pnl" | "risk")}
-                className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-[6px] transition-colors duration-150 cursor-pointer flex items-center gap-1.5 ${
                   isActive
-                    ? "bg-[#3B82F6] dark:bg-white text-white dark:text-foreground font-semibold shadow-xs"
-                    : "text-muted-foreground dark:text-muted-foreground hover:text-foreground"
+                    ? "bg-card text-foreground font-semibold shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -593,149 +700,8 @@ export function BotView() {
             );
           })}
         </div>
-
-        {/* Teto de execução simultânea + execução em segundo plano */}
-        <div className="flex flex-wrap items-center gap-2 text-[12px]">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-card border border-border dark:border-white/10">
-            <span className="text-muted-foreground dark:text-muted-foreground font-medium">Posições simultâneas:</span>
-            <button
-              type="button"
-              onClick={() => {
-                const cur = protectionSettings?.maxSimultaneousPositions || 5;
-                updateProtectionSettings({ maxSimultaneousPositions: Math.max(1, cur - 1) });
-              }}
-              disabled={(protectionSettings?.maxSimultaneousPositions || 5) <= 1}
-              className="w-5 h-5 rounded-full bg-secondary dark:bg-white/10 font-bold text-foreground dark:text-white disabled:opacity-40 cursor-pointer"
-            >
-              -
-            </button>
-            <span className="font-mono font-bold text-foreground dark:text-white tabular-nums">
-              {protectionSettings?.maxSimultaneousPositions || 5}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                const cur = protectionSettings?.maxSimultaneousPositions || 5;
-                updateProtectionSettings({
-                  maxSimultaneousPositions: Math.min(Math.max(20, bots.length), cur + 1),
-                });
-              }}
-              className="w-5 h-5 rounded-full bg-secondary dark:bg-white/10 font-bold text-foreground dark:text-white cursor-pointer"
-            >
-              +
-            </button>
-          </div>
-
-          <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white dark:bg-card border border-border dark:border-white/10 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={bgEnabled}
-              onChange={(e) => setBgEnabled(e.target.checked)}
-              className="accent-[#3B82F6]"
-            />
-            <span className="text-muted-foreground dark:text-muted-foreground">2º plano:</span>
-            <input
-              type="number"
-              min={MIN_BACKGROUND_MINUTES}
-              max={MAX_BACKGROUND_MINUTES}
-              value={bgLimit}
-              disabled={!bgEnabled}
-              onChange={(e) => setBgLimit(Number(e.target.value))}
-              className="w-12 bg-transparent font-mono font-semibold text-foreground dark:text-white text-center outline-none disabled:opacity-40"
-            />
-            <span className="text-muted-foreground dark:text-muted-foreground">min</span>
-          </label>
-        </div>
       </div>
 
-      {/* Seletor Institucional de Corretora de Investimento (Binance vs OKX) */}
-      <div className="rounded-[12px] border border-border dark:border-white/10 bg-white/80 dark:bg-card/80 backdrop-blur-md p-3 sm:p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-[11px] font-semibold tracking-wider text-muted-foreground dark:text-muted-foreground uppercase">
-            Corretora Ativa:
-          </span>
-
-          <div className="inline-flex p-1 bg-secondary dark:bg-secondary rounded-full border border-border dark:border-white/10">
-            <button
-              type="button"
-              onClick={() => setSelectedExchange("binance")}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-sans font-semibold transition-all flex items-center gap-2 cursor-pointer ${
-                selectedExchange === "binance"
-                  ? "bg-white dark:bg-[#3B82F6] text-foreground dark:text-white shadow-xs"
-                  : "text-muted-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
-              }`}
-            >
-              <span className={`w-2 h-2 rounded-full ${binanceConnected ? "bg-emerald-500 animate-pulse" : "bg-amber-400"}`} />
-              <span>Binance Spot</span>
-              {binanceConnected ? (
-                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-full">
-                  Conectada
-                </span>
-              ) : (
-                <span className="text-[10px] text-muted-foreground">Configurar</span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedExchange("okx")}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-sans font-semibold transition-all flex items-center gap-2 cursor-pointer ${
-                selectedExchange === "okx"
-                  ? "bg-white dark:bg-[#3B82F6] text-foreground dark:text-white shadow-xs"
-                  : "text-muted-foreground dark:text-muted-foreground hover:text-foreground dark:hover:text-white"
-              }`}
-            >
-              <span className={`w-2 h-2 rounded-full ${okxConnected ? "bg-emerald-500 animate-pulse" : "bg-sky-400"}`} />
-              <span>OKX V5 Unified</span>
-              {okxConnected ? (
-                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-full">
-                  {okxSimulated ? "Demo" : "Conectada"}
-                </span>
-              ) : (
-                <span className="text-[10px] text-muted-foreground">Configurar</span>
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={syncingOkxPairs}
-            onClick={async () => {
-              setSyncingOkxPairs(true);
-              try {
-                const res = await syncOkxCoins();
-                toast({
-                  title: res.success ? "✅ Pares OKX sincronizados" : "⚠️ Falha ao sincronizar OKX",
-                  description: res.success
-                    ? `${res.count} pares Spot USDT ativos da OKX carregados no catálogo.`
-                    : "Não foi possível consultar os instrumentos Spot da OKX.",
-                  variant: res.success ? "default" : "destructive",
-                });
-              } finally {
-                setSyncingOkxPairs(false);
-              }
-            }}
-            className="h-8 rounded-full border-border dark:border-white/20 text-xs font-semibold cursor-pointer gap-1.5"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-sky-500 ${syncingOkxPairs ? "animate-spin" : ""}`} />
-            <span>{syncingOkxPairs ? "Sincronizando OKX..." : "Sincronizar Pares OKX"}</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOpenApiSettingsModal(true)}
-            className="h-8 rounded-full border-border dark:border-white/20 text-xs font-semibold cursor-pointer gap-1.5"
-          >
-            <Plug className="w-3.5 h-3.5 text-crypto-cyan" />
-            <span>Gerenciar Chaves {selectedExchange === "okx" ? "OKX" : "Binance"}</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* Prontidão de Cotações, Candles, Saldo e Conexões (Binance, OKX, IA) */}
       <BotReadinessBar />
 
       {/* Banner Global de Circuit Breaker / Trava de Perdas Consecutivas */}

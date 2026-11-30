@@ -5,7 +5,7 @@ import type { NextRequest, NextResponse } from "next/server";
 // cookie httpOnly com o conteúdo criptografado (AES-256-GCM) e nunca consegue lê-lo.
 
 export const OKX_COOKIE = "tradeai_okx";
-const MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 dias em fase de teste
 
 export interface OkxCredentials {
   apiKey: string;

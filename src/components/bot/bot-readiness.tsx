@@ -8,7 +8,7 @@ import type { ConnectionProbeStatus, ServiceProbeResult } from "@/lib/store/acco
 import { useToast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, CheckCircle2, Loader2, Play, RefreshCw, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Loader2, Play, RefreshCw, XCircle } from "lucide-react";
 import { getSymbolKlines } from "@/lib/bot/kline-cache";
 import { MIN_CANDLES } from "@/lib/bot/entry-engine";
 import { resumePendingBots, startBotPersistence, useFleetRestore } from "@/lib/bot/bot-persistence";
@@ -251,42 +251,12 @@ export function BotReadinessWatcher() {
   return null;
 }
 
-function probePillClasses(status: ConnectionProbeStatus): string {
-  switch (status) {
-    case "ok":
-      return "border-crypto-green/30 bg-crypto-green/10 text-crypto-green";
-    case "warning":
-      return "border-amber-500/40 bg-amber-500/15 text-amber-500 dark:text-amber-300";
-    case "error":
-      return "border-rose-500/40 bg-rose-500/10 text-rose-500 dark:text-rose-300";
-    case "checking":
-      return "border-sky-500/30 bg-sky-500/10 text-sky-500 dark:text-sky-300";
-    case "unconfigured":
-    default:
-      return "border-border/50 bg-secondary/40 text-muted-foreground";
-  }
-}
-
-function ProbeIcon({ status }: { status: ConnectionProbeStatus }) {
-  switch (status) {
-    case "ok":
-      return <CheckCircle2 className="w-3 h-3 shrink-0" />;
-    case "warning":
-      return <AlertTriangle className="w-3 h-3 shrink-0" />;
-    case "error":
-      return <XCircle className="w-3 h-3 shrink-0" />;
-    case "checking":
-      return <Loader2 className="w-3 h-3 shrink-0 animate-spin" />;
-    default:
-      return <XCircle className="w-3 h-3 shrink-0 opacity-60" />;
-  }
-}
-
-/** Faixa de status na Central de Robôs. */
+/** Faixa compacta e expansível de Status Operacional na Central de Robôs. */
 export function BotReadinessBar() {
   const { ready, checks, modeLabel, pendingResume, startupHealth, runStartupConnectionTests } = useBotReadiness();
   const { toast } = useToast();
   const [retesting, setRetesting] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   const probes: Array<{ key: string; name: string; result: ServiceProbeResult }> = [
     { key: "binance", name: "Binance", result: startupHealth.binance },
@@ -300,7 +270,7 @@ export function BotReadinessBar() {
       const h = await runStartupConnectionTests();
       const hasErr = h.binance.status === "error" || h.okx.status === "error" || h.ai.status === "error";
       toast({
-        title: hasErr ? "⚠️ Teste de conexões concluiu com falha" : "🔌 Teste de conexões concluído",
+        title: hasErr ? "Teste de conexões concluiu com falha" : "Teste de conexões concluído",
         description: `Binance: ${h.binance.label} | OKX: ${h.okx.label} | ${h.ai.label}`,
         variant: hasErr ? "destructive" : "default",
       });
@@ -310,99 +280,132 @@ export function BotReadinessBar() {
   };
 
   return (
-    <div
-      className={cn(
-        "rounded-xl border p-3 flex flex-col gap-2.5 text-xs",
-        ready ? "border-crypto-green/30 bg-crypto-green/5" : "border-amber-500/30 bg-amber-500/5"
-      )}
-    >
-      <div className="flex flex-col md:flex-row md:items-center gap-3">
-        <div className="flex items-center gap-2 font-semibold shrink-0">
-          {ready ? (
-            <CheckCircle2 className="w-4 h-4 text-crypto-green" />
-          ) : (
-            <Loader2 className="w-4 h-4 text-amber-400 animate-spin" />
+    <div className="rounded-[8px] bg-card px-3.5 py-2 flex flex-col gap-2">
+      {/* Linha única compacta: Sistema Operacional OK · Binance ✅ · OKX ✅ · IA ✅ + Detalhes */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+            {ready ? (
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E] shrink-0" />
+            ) : (
+              <Loader2 className="w-3.5 h-3.5 text-[#F59E0B] animate-spin shrink-0" />
+            )}
+            <span>{ready ? "Sistema Operacional OK" : "Sincronizando"}</span>
+            <span className="text-muted-foreground font-normal">· {modeLabel}</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {probes.map((p) => {
+              const shortState =
+                p.result.status === "ok"
+                  ? "OK"
+                  : p.result.status === "checking"
+                    ? "Sync"
+                    : p.result.status === "error"
+                      ? "Erro"
+                      : p.result.status === "warning"
+                        ? "Alerta"
+                        : "Off";
+              return (
+                <button
+                  type="button"
+                  key={p.key}
+                  onClick={() => {
+                    const store = useCryptoStore.getState();
+                    if (p.key === "ai") store.setOpenAiSettingsModal(true);
+                    else store.setOpenApiSettingsModal(true);
+                  }}
+                  title={`${p.result.detail} — Clique para configurar ${p.name}`}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors duration-150"
+                >
+                  <span
+                    className={cn(
+                      "w-1.5 h-1.5 rounded-full shrink-0",
+                      p.result.status === "ok"
+                        ? "bg-[#22C55E]"
+                        : p.result.status === "checking"
+                          ? "bg-[#3B82F6]"
+                          : p.result.status === "error"
+                            ? "bg-[#EF4444]"
+                            : p.result.status === "warning"
+                              ? "bg-[#F59E0B]"
+                              : "bg-muted-foreground/40"
+                    )}
+                  />
+                  <span className="text-foreground">{p.name}</span>
+                  <span
+                    className={cn(
+                      p.result.status === "ok"
+                        ? "text-[#22C55E]"
+                        : p.result.status === "error"
+                          ? "text-[#EF4444]"
+                          : "text-muted-foreground"
+                    )}
+                  >
+                    {shortState}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {pendingResume.length > 0 && (
+            <Button
+              size="sm"
+              onClick={() => resumePendingBots()}
+              disabled={!ready}
+              className="h-7 px-2.5 rounded-[6px] text-xs font-semibold bg-[#22C55E] hover:bg-[#16A34A] text-[#09090B] cursor-pointer"
+            >
+              <Play className="w-3 h-3 mr-1 fill-current" />
+              Retomar {pendingResume.length}
+            </Button>
           )}
-          <span className={ready ? "text-crypto-green" : "text-amber-400"}>
-            {ready ? `Pronto para operar · ${modeLabel}` : `Preparando robôs · ${modeLabel}`}
-          </span>
-        </div>
 
-        <div className="flex flex-wrap gap-1.5 flex-1">
-          {checks.map((c) => (
-            <span
-              key={c.label}
-              title={c.detail}
-              className={cn(
-                "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px]",
-                c.ok
-                  ? "border-crypto-green/25 bg-crypto-green/10 text-crypto-green"
-                  : "border-border/50 bg-secondary/30 text-muted-foreground"
-              )}
-            >
-              {c.ok ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-              {c.label}
-              {!c.ok && <span className="opacity-70">— {c.detail}</span>}
-            </span>
-          ))}
-        </div>
-
-        {pendingResume.length > 0 && (
-          <Button
-            size="sm"
-            onClick={() => resumePendingBots()}
-            disabled={!ready}
-            title={ready ? "Religar os robôs que estavam ativos" : "Aguarde ficar pronto para retomar"}
-            className="h-7 text-xs bg-crypto-green hover:bg-crypto-green/90 text-white shrink-0"
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors duration-150 cursor-pointer"
           >
-            <Play className="w-3 h-3 mr-1 fill-current" />
-            Retomar {pendingResume.length} robô(s)
-          </Button>
-        )}
-      </div>
-
-      {/* Linha de diagnóstico de conexões (Binance, OKX e IA) */}
-      <div className="pt-2 border-t border-border/30 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mr-1">
-            Conexões:
-          </span>
-          {probes.map((p) => (
-            <button
-              type="button"
-              key={p.key}
-              onClick={() => {
-                const store = useCryptoStore.getState();
-                if (p.key === "ai") store.setOpenAiSettingsModal(true);
-                else store.setOpenApiSettingsModal(true);
-              }}
-              title={`${p.result.detail} — Clique para configurar ${p.name}`}
-              className={cn(
-                "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium cursor-pointer hover:opacity-85 transition-opacity",
-                probePillClasses(p.result.status)
-              )}
-            >
-              <ProbeIcon status={p.result.status} />
-              <span>{p.result.label}</span>
-              {p.result.status !== "checking" && (
-                <span className="opacity-75 hidden sm:inline">· {p.result.detail}</span>
-              )}
-            </button>
-          ))}
+            <span>{expanded ? "Ocultar" : "Detalhes"}</span>
+            {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
         </div>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleRetest}
-          disabled={retesting}
-          className="h-6 px-2 text-[10px] gap-1 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
-          title="Testar conexões Binance, OKX e IA agora"
-        >
-          <RefreshCw className={cn("w-3 h-3", retesting && "animate-spin")} />
-          <span>{retesting ? "Testando..." : "Testar conexões"}</span>
-        </Button>
       </div>
+
+      {/* Área expansível sob demanda */}
+      {expanded && (
+        <div className="pt-2 border-t border-border/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-2">
+            {checks.map((c) => (
+              <span
+                key={c.label}
+                title={c.detail}
+                className={cn(
+                  "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] text-xs font-medium",
+                  c.ok ? "bg-[#22C55E]/10 text-[#22C55E]" : "bg-secondary text-muted-foreground"
+                )}
+              >
+                {c.ok ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                <span>{c.label}</span>
+              </span>
+            ))}
+          </div>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleRetest}
+            disabled={retesting}
+            className="h-7 px-2.5 rounded-[6px] text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer shrink-0 gap-1.5"
+          >
+            <RefreshCw className={cn("w-3 h-3", retesting && "animate-spin")} />
+            <span>{retesting ? "Testando..." : "Testar conexões"}</span>
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

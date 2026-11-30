@@ -106,13 +106,13 @@ export function TopNav() {
               type="button"
               onClick={() => setIsCommandSearchOpen(true)}
               aria-label="Buscar ativos, robôs e comandos"
-              className="flex items-center justify-between gap-2 w-full max-w-[340px] h-10 px-3 rounded-[8px] bg-secondary border border-border text-xs text-muted-foreground hover:text-foreground transition-colors duration-150 cursor-pointer"
+              className="flex items-center justify-between gap-2 w-full max-w-[380px] h-10 px-3.5 rounded-[8px] bg-[#18181B] border border-[#3F3F46] hover:border-[#3B82F6]/60 text-[14px] text-[#E4E4E7] transition-colors duration-150 cursor-pointer shadow-sm"
             >
-              <span className="flex items-center gap-2 truncate">
-                <Search className="w-4 h-4 shrink-0" />
+              <span className="flex items-center gap-2.5 truncate">
+                <Search className="w-4 h-4 text-[#3B82F6] shrink-0" />
                 <span className="truncate">Buscar ativo, robô ou comando...</span>
               </span>
-              <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-[6px] bg-card border border-border text-[11px] font-mono text-muted-foreground">
+              <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#111113] border border-[#3F3F46] text-[12px] font-mono text-[#FAFAFA]">
                 ⌘K
               </kbd>
             </button>

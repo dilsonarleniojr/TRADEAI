@@ -51,7 +51,7 @@ function read(): StoredSettings {
     return {
       provider: primary,
       activeProviders: active.length > 0 ? active : [primary],
-      multiAiEnabled: typeof raw.multiAiEnabled === "boolean" ? raw.multiAiEnabled : false,
+      multiAiEnabled: typeof raw.multiAiEnabled === "boolean" ? raw.multiAiEnabled : true,
       models: typeof raw.models === "object" && raw.models ? raw.models : {},
       keys: typeof raw.keys === "object" && raw.keys ? raw.keys : {},
       vertex: typeof raw.vertex === "object" && raw.vertex ? raw.vertex : undefined,
@@ -61,7 +61,7 @@ function read(): StoredSettings {
     return {
       provider: DEFAULT_PROVIDER,
       activeProviders: [DEFAULT_PROVIDER],
-      multiAiEnabled: false,
+      multiAiEnabled: true,
       models: {},
       keys: {},
       vertex: undefined,
@@ -214,8 +214,11 @@ export function getActiveProvider(): AIProviderId {
 export function getActiveProvidersList(): AIProviderId[] {
   const s = read();
   if (!s.multiAiEnabled) return [s.provider];
-  const list = s.activeProviders && s.activeProviders.length > 0 ? s.activeProviders : [s.provider];
-  return list;
+  const configured = AI_PROVIDERS.filter((p) => isProviderReady(p.id)).map((p) => p.id);
+  const explicit = s.activeProviders && s.activeProviders.length > 0 ? s.activeProviders : [s.provider];
+  // Em modo Multi-IA, inclui os selecionados e quaisquer outros motores recém-configurados (ex: OpenRouter/Groq via .env)
+  const merged = Array.from(new Set([...explicit, ...configured]));
+  return merged.length > 0 ? merged : [s.provider];
 }
 
 export function getModel(id: AIProviderId): string {

@@ -122,9 +122,11 @@ IMPORTANTE: Responda APENAS com o array JSON, sem texto adicional.`;
       const sanitizedPicks = rawPicks
         .filter((p) => {
           const sym = String(p?.symbol || '').trim().toUpperCase();
+          const liveTicker = marketData[sym];
           return (
-            isTradableBinanceSpotSymbol(sym, marketData[sym], spotRegistry) &&
-            (allowedSymbolsSet.has(sym) || Boolean(marketData[sym]))
+            Boolean(liveTicker && Number(liveTicker.price) > 0) &&
+            isTradableBinanceSpotSymbol(sym, liveTicker, spotRegistry) &&
+            allowedSymbolsSet.has(sym)
           );
         })
         .map((p, index) => {

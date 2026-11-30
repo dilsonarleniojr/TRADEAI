@@ -464,10 +464,10 @@ export function AppBadge({
   children: React.ReactNode;
 }) {
   const variants = {
-    positive: "bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/25",
-    neutral: "bg-secondary text-muted-foreground border border-border",
-    warning: "bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/25",
-    negative: "bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/25",
+    positive: "bg-[#22C55E]/15 text-[#22C55E]",
+    neutral: "bg-secondary text-muted-foreground",
+    warning: "bg-[#F59E0B]/15 text-[#F59E0B]",
+    negative: "bg-[#EF4444]/15 text-[#EF4444]",
   };
 
   return (
@@ -547,7 +547,7 @@ export function AppTable({
 
 export function AppTableHeaderRow({ children }: { children: React.ReactNode }) {
   return (
-    <tr className="h-[44px] border-b border-border bg-secondary/40 text-xs font-semibold text-muted-foreground">
+    <tr className="h-[40px] border-b border-border/60 bg-secondary/30 text-xs font-semibold text-muted-foreground">
       {children}
     </tr>
   );
@@ -566,7 +566,7 @@ export function AppTableRow({
     <tr
       onClick={onClick}
       className={cn(
-        "h-[44px] border-b border-border last:border-b-0 text-sm transition-colors duration-150 hover:bg-secondary/50",
+        "h-[40px] border-b border-border/40 last:border-b-0 text-sm transition-colors duration-150 hover:bg-secondary/50",
         onClick && "cursor-pointer",
         className
       )}
@@ -588,27 +588,27 @@ const STATUS_META: Record<
   online: {
     label: "Online",
     dot: "bg-[#22C55E]",
-    badge: "bg-[#22C55E]/15 text-[#22C55E] border-[#22C55E]/25",
+    badge: "bg-[#22C55E]/15 text-[#22C55E]",
   },
   offline: {
     label: "Offline",
     dot: "bg-[#A1A1AA]",
-    badge: "bg-secondary text-muted-foreground border-border",
+    badge: "bg-secondary text-muted-foreground",
   },
   error: {
     label: "Erro",
     dot: "bg-[#EF4444]",
-    badge: "bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/25",
+    badge: "bg-[#EF4444]/15 text-[#EF4444]",
   },
   syncing: {
     label: "Sincronizando",
     dot: "bg-[#3B82F6]",
-    badge: "bg-[#3B82F6]/15 text-[#3B82F6] border-[#3B82F6]/25",
+    badge: "bg-[#3B82F6]/15 text-[#3B82F6]",
   },
   waiting: {
     label: "Aguardando",
     dot: "bg-[#F59E0B]",
-    badge: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/25",
+    badge: "bg-[#F59E0B]/15 text-[#F59E0B]",
   },
 };
 
@@ -625,7 +625,7 @@ export function StatusIndicator({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] border text-xs font-medium select-none transition-colors duration-150",
+        "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] text-xs font-medium select-none transition-colors duration-150",
         meta.badge,
         className
       )}

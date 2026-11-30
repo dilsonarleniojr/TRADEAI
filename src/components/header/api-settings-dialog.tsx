@@ -40,6 +40,36 @@ interface ApiSettingsDialogProps {
   trigger?: React.ReactNode;
 }
 
+const TEST_KEYS_STORAGE = "tradeai_test_saved_keys_v1";
+
+function loadSavedTestKeys(): {
+  binanceKey?: string;
+  binanceSecret?: string;
+  binanceTestnet?: boolean;
+  okxKey?: string;
+  okxSecret?: string;
+  okxPassphrase?: string;
+  okxSimulated?: boolean;
+} {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(TEST_KEYS_STORAGE);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveTestKeys(patch: Record<string, unknown>) {
+  if (typeof window === "undefined") return;
+  try {
+    const current = loadSavedTestKeys();
+    localStorage.setItem(TEST_KEYS_STORAGE, JSON.stringify({ ...current, ...patch }));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function ApiSettingsDialog({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
@@ -115,17 +145,18 @@ export function ApiSettingsDialog({
 
   useEffect(() => {
     if (open) {
-      setApiKey("");
-      setApiSecret("");
+      const saved = loadSavedTestKeys();
+      setApiKey(saved.binanceKey || "");
+      setApiSecret(saved.binanceSecret || "");
       setShowSecret(false);
-      setTestnet(binanceTestnet);
+      setTestnet(saved.binanceTestnet ?? binanceTestnet);
 
-      setOkxKey("");
-      setOkxSecret("");
-      setOkxPassphrase("");
+      setOkxKey(saved.okxKey || "");
+      setOkxSecret(saved.okxSecret || "");
+      setOkxPassphrase(saved.okxPassphrase || "");
       setShowOkxSecret(false);
       setShowOkxPassphrase(false);
-      setSimulatedOkx(okxSimulated);
+      setSimulatedOkx(saved.okxSimulated ?? okxSimulated);
 
       setRiskAck(false);
 
@@ -166,6 +197,12 @@ export function ApiSettingsDialog({
       return;
     }
 
+    saveTestKeys({
+      binanceKey: cleanKey,
+      binanceSecret: cleanSecret,
+      binanceTestnet: testnet,
+    });
+
     setIsLoading(true);
     try {
       const res = await fetch("/api/binance/login", {
@@ -199,12 +236,10 @@ export function ApiSettingsDialog({
         }
 
         toast({
-          title: "🎉 Conectado à Binance com Sucesso!",
-          description: `Chaves validadas em modo ${testnet ? "Testnet (Sandbox)" : "Produção Spot Real"}. Saldo atualizado.`,
+          title: "Conectado à Binance com Sucesso!",
+          description: `Chaves validadas em modo ${testnet ? "Testnet (Sandbox)" : "Produção Spot Real"}. Chaves salvas para esta fase de testes.`,
         });
 
-        setApiKey("");
-        setApiSecret("");
         setOpen(false);
       } else {
         if (res.status === 401) {
@@ -250,6 +285,28 @@ export function ApiSettingsDialog({
       return;
     }
 
+    if (cleanKey === cleanSecret) {
+      toast({
+        title: "Secret Key igual à API Key",
+        description: "Você colou a mesma chave nos dois campos. Insira a Secret Key de 32 caracteres gerada pela OKX no campo Segredo.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    saveTestKeys({
+      okxKey: cleanKey,
+      okxSecret: cleanSecret,
+      okxPassphrase: cleanPassphrase,
+      okxSimulated: simulatedOkx,
+    });
+
+    saveTestKeys({
+      binanceKey: cleanKey,
+      binanceSecret: cleanSecret,
+      binanceTestnet: testnet,
+    });
+
     setIsLoading(true);
     try {
       const res = await fetch("/api/okx/login", {
@@ -284,13 +341,10 @@ export function ApiSettingsDialog({
         }
 
         toast({
-          title: "🎉 Conectado à OKX com Sucesso!",
-          description: `Login realizado em modo ${simulatedOkx ? "Demo Trading (x-simulated: 1)" : "Produção Real (V5 Unified)"}.`,
+          title: "Conectado à OKX com Sucesso!",
+          description: `Login realizado em modo ${simulatedOkx ? "Demo Trading (x-simulated: 1)" : "Produção Real (V5 Unified)"}. Chaves salvas para esta fase de testes.`,
         });
 
-        setOkxKey("");
-        setOkxSecret("");
-        setOkxPassphrase("");
         setOpen(false);
       } else {
         if (res.status === 401) {
@@ -410,15 +464,15 @@ export function ApiSettingsDialog({
                 setRiskAck(false);
               }}
               className={cn(
-                "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold border transition-all cursor-pointer",
+                "flex items-center justify-center gap-2 py-2 px-3 rounded-[8px] text-xs font-semibold border transition-all cursor-pointer",
                 !isOkxTab
-                  ? "bg-[#3B82F6] text-white border-[#3B82F6] dark:bg-white dark:text-foreground shadow-xs"
-                  : "bg-secondary/40 text-muted-foreground border-border/50 hover:text-foreground"
+                  ? "bg-[#3B82F6] text-white border-[#3B82F6] shadow-sm"
+                  : "bg-secondary/40 text-muted-foreground border-border hover:text-foreground"
               )}
             >
               <span>Binance Spot</span>
               {binanceConnected && (
-                <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-[#22C55E] inline-block" />
               )}
             </button>
             <button
@@ -428,10 +482,10 @@ export function ApiSettingsDialog({
                 setRiskAck(false);
               }}
               className={cn(
-                "flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold border transition-all cursor-pointer",
+                "flex items-center justify-center gap-2 py-2 px-3 rounded-[8px] text-xs font-semibold border transition-all cursor-pointer",
                 isOkxTab
-                  ? "bg-[#3B82F6] text-white border-[#3B82F6] dark:bg-white dark:text-foreground shadow-xs"
-                  : "bg-secondary/40 text-muted-foreground border-border/50 hover:text-foreground"
+                  ? "bg-[#3B82F6] text-white border-[#3B82F6] shadow-sm"
+                  : "bg-secondary/40 text-muted-foreground border-border hover:text-foreground"
               )}
             >
               <span>OKX (V5 Unified)</span>

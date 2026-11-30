@@ -1,6 +1,6 @@
 // Catálogo dos motores de IA (só metadados: pode ser importado no navegador).
 
-export type AIProviderId = "claude" | "openai" | "gemini" | "qwen";
+export type AIProviderId = "claude" | "openai" | "gemini" | "qwen" | "openrouter" | "groq";
 
 export interface AIProviderInfo {
   id: AIProviderId;
@@ -75,6 +75,36 @@ export const AI_PROVIDERS: AIProviderInfo[] = [
       "qwen-long",
     ],
     keyUrl: "https://modelstudio.console.alibabacloud.com/",
+  },
+  {
+    id: "openrouter",
+    name: "OpenRouter",
+    vendor: "OpenRouter (Gratuitos & Pro)",
+    envKeys: ["OPENROUTER_API_KEY"],
+    defaultModel: "openrouter/free",
+    suggestedModels: [
+      "openrouter/free",
+      "nvidia/nemotron-3.5-lightning:free",
+      "google/gemma-4-31b-it:free",
+      "google/gemma-4-26b-a4b-it:free",
+      "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "baidu/ernie-5.5-flash-preview:free",
+    ],
+    keyUrl: "https://openrouter.ai/keys",
+  },
+  {
+    id: "groq",
+    name: "Groq",
+    vendor: "Groq LPU (Gratuito & Ultra-Rápido)",
+    envKeys: ["GROQ_API_KEY"],
+    defaultModel: "qwen/qwen3.8-27b",
+    suggestedModels: [
+      "qwen/qwen3.8-27b",
+      "openai/gpt-oss-20b",
+      "openai/gpt-oss-120b",
+      "allam-2-7b",
+    ],
+    keyUrl: "https://console.groq.com/keys",
   },
 ];
 

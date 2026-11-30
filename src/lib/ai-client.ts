@@ -91,6 +91,16 @@ const CASCADE_MODEL_MAP: Record<AIProviderId, Record<ModelCascadeTier, string>> 
     balanced: "qwen-plus",
     frontier: "qwen-max",
   },
+  openrouter: {
+    fast: "nvidia/nemotron-3.5-lightning:free",
+    balanced: "google/gemma-4-31b-it:free",
+    frontier: "nvidia/nemotron-3-ultra-550b-a55b:free",
+  },
+  groq: {
+    fast: "openai/gpt-oss-20b",
+    balanced: "qwen/qwen3.8-27b",
+    frontier: "openai/gpt-oss-120b",
+  },
 };
 
 export function selectCascadedModel(provider: AIProviderId, tier?: ModelCascadeTier): string {
@@ -165,6 +175,8 @@ function storeSemanticCache(
 const OPENAI_COMPATIBLE_BASE: Partial<Record<AIProviderId, string>> = {
   gemini: "https://generativelanguage.googleapis.com/v1beta/openai/",
   qwen: process.env.QWEN_BASE_URL || "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+  openrouter: "https://openrouter.ai/api/v1",
+  groq: "https://api.groq.com/openai/v1",
 };
 
 const anthropicClients = new Map<string, Anthropic>();
@@ -326,15 +338,16 @@ export function buildOpenAICompatibleParams(
     { role: "system", content: o.system },
     ...o.messages.map((m) => ({ role: m.role, content: contentToText(m.content) })),
   ];
-  // Modelos Gemini 2.5+ consomem thinking tokens de max_tokens; piso de 1024 evita truncamento.
-  const limit = provider === "gemini" ? Math.max(o.maxTokens ?? 4096, 1024) : (o.maxTokens ?? 4096);
+  // Modelos com reasoning tokens (Gemini 2.5+, Groq gpt-oss, OpenRouter) consomem parte de max_tokens; piso de 1024 evita truncamento.
+  const needsReasoningFloor = provider === "gemini" || provider === "groq" || provider === "openrouter";
+  const limit = needsReasoningFloor ? Math.max(o.maxTokens ?? 4096, 1024) : (o.maxTokens ?? 4096);
 
   return {
     model,
     messages,
     ...(o.jsonMode ? { response_format: { type: "json_object" as const } } : {}),
-    ...(provider === "gemini" && o.effort === "low" ? { reasoning_effort: "low" as const } : {}),
-    // A OpenAI exige max_completion_tokens nos modelos novos; Gemini e Qwen aceitam max_tokens.
+    ...(needsReasoningFloor && o.effort === "low" ? { reasoning_effort: "low" as const } : {}),
+    // A OpenAI exige max_completion_tokens nos modelos novos; Gemini, Groq, OpenRouter e Qwen aceitam max_tokens.
     ...(provider === "openai" ? { max_completion_tokens: limit } : { max_tokens: limit }),
   };
 }
@@ -352,41 +365,59 @@ export async function invokeGeminiNativeOAuth(
         ? "gemini-3.8-flash"
         : model;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(timeoutMs),
-    cache: "no-store",
-  });
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
+  let lastRes: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(timeoutMs),
+      cache: "no-store",
+    });
+    lastRes = res;
+
+    if (res.ok) {
+      const data = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        modelVersion?: string;
+      };
+      const text = (data.candidates?.[0]?.content?.parts || [])
+        .map((p) => p.text || "")
+        .join("")
+        .trim();
+
+      return { text, model: data.modelVersion || cleanModel, raw: data };
+    }
+
     if (res.status === 401 || res.status === 403) {
       throw new AIUnavailableError(
         `Sessão Google OAuth expirada ou sem permissão (${res.status}). Reconecte sua conta Google em Motor de IA.`,
         res.status
       );
     }
+
+    // Retry com backoff + jitter em 429 (rate limit) ou 5xx transitório
+    if ((res.status === 429 || res.status >= 500) && attempt < 2) {
+      const delayMs = (attempt + 1) * 700 + Math.floor(Math.random() * 250);
+      await new Promise((r) => setTimeout(r, delayMs));
+      continue;
+    }
+
+    const errText = await res.text().catch(() => "");
     throw new AIUnavailableError(
       `Erro Gemini OAuth (HTTP ${res.status}): ${errText.slice(0, 240)}`,
       res.status
     );
   }
 
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    modelVersion?: string;
-  };
-  const text = (data.candidates?.[0]?.content?.parts || [])
-    .map((p) => p.text || "")
-    .join("")
-    .trim();
-
-  return { text, model: data.modelVersion || cleanModel, raw: data };
+  throw new AIUnavailableError(
+    `Erro Gemini OAuth (HTTP ${lastRes?.status ?? 503}) após tentativas.`,
+    lastRes?.status ?? 503
+  );
 }
 
 async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, model: string): Promise<AIReply> {
@@ -424,21 +455,46 @@ async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, mode
     : getOpenAICompatible(provider, requireKey(provider));
   const effectiveModel = vertexCfg ? toVertexGeminiModel(model) : model;
 
-  let completion: OpenAI.Chat.ChatCompletion;
-  try {
-    completion = await client.chat.completions.create(
-      buildOpenAICompatibleParams(o, provider, effectiveModel),
-      { timeout: 25_000 }
-    );
-  } catch (error) {
-    if (error instanceof OpenAI.AuthenticationError) {
-      throw new AIUnavailableError(`Chave do ${info.name} inválida.`, 401);
-    } else if (error instanceof OpenAI.RateLimitError) {
-      throw new AIUnavailableError(`Limite de requisições do ${info.name} atingido. Tente novamente em instantes.`, 429);
-    } else if (error instanceof OpenAI.APIError) {
-      throw new AIUnavailableError(`Erro da API do ${info.name} (${error.status ?? "rede"}): ${error.message}`, error.status);
+  const candidateModels =
+    provider === "gemini" && !vertexCfg
+      ? Array.from(new Set([effectiveModel, "gemini-flash-latest", "gemini-3.8-flash"]))
+      : [effectiveModel];
+
+  let completion: OpenAI.Chat.ChatCompletion | null = null;
+  let lastError: unknown = null;
+
+  for (const candidateModel of candidateModels) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        completion = await client.chat.completions.create(
+          buildOpenAICompatibleParams(o, provider, candidateModel),
+          { timeout: 25_000 }
+        );
+        break;
+      } catch (error) {
+        lastError = error;
+        if (error instanceof OpenAI.AuthenticationError) {
+          throw new AIUnavailableError(`Chave do ${info.name} inválida.`, 401);
+        }
+        const status = (error as { status?: number })?.status;
+        const isTransient = error instanceof OpenAI.RateLimitError || status === 429 || status === 503 || status === 502;
+        if (isTransient && attempt === 0) {
+          await new Promise((r) => setTimeout(r, 600 + Math.floor(Math.random() * 250)));
+          continue;
+        }
+        break;
+      }
     }
-    throw new AIUnavailableError(`Falha ao contatar o ${info.name}: ${(error as Error)?.message ?? error}`);
+    if (completion) break;
+  }
+
+  if (!completion) {
+    if (lastError instanceof OpenAI.RateLimitError) {
+      throw new AIUnavailableError(`Limite de requisições do ${info.name} atingido. Tente novamente em instantes.`, 429);
+    } else if (lastError instanceof OpenAI.APIError) {
+      throw new AIUnavailableError(`Erro da API do ${info.name} (${lastError.status ?? "rede"}): ${lastError.message}`, lastError.status);
+    }
+    throw new AIUnavailableError(`Falha ao contatar o ${info.name}: ${(lastError as Error)?.message ?? lastError}`);
   }
 
   const choice = completion.choices[0];
@@ -449,7 +505,7 @@ async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, mode
   return { text, provider, model: completion.model || model, assistantContent: text };
 }
 
-const ALL_AI_PROVIDERS: AIProviderId[] = ["gemini", "openai", "claude", "qwen"];
+const ALL_AI_PROVIDERS: AIProviderId[] = ["gemini", "groq", "openrouter", "openai", "claude", "qwen"];
 
 /**
  * Chamada resiliente ao motor de IA ativo.
@@ -568,7 +624,7 @@ export async function listModels(provider: AIProviderId): Promise<string[]> {
   return Array.from(new Set(ids)).sort();
 }
 
-/** Testa conexão direta com um provedor específico (sem failover nem cache semântico). */
+/** Testa conexão direta com um provedor específico (com fallback leve via listModels em 429/503 para evitar falsos offline). */
 export async function testAIProvider(provider: AIProviderId): Promise<{ model: string; latencyMs: number }> {
   const model = getModel(provider);
   const startedAt = Date.now();
@@ -580,17 +636,32 @@ export async function testAIProvider(provider: AIProviderId): Promise<{ model: s
     effort: "low",
     enableSemanticCache: false,
   };
-  const reply =
-    provider === "claude"
-      ? await askClaude(opts, model)
-      : await askOpenAICompatible(opts, provider, model);
-  if (!reply.text) {
-    throw new AIUnavailableError(`O provedor ${provider} (${model}) retornou resposta vazia.`);
+
+  try {
+    const reply =
+      provider === "claude"
+        ? await askClaude(opts, model)
+        : await askOpenAICompatible(opts, provider, model);
+    if (!reply.text) {
+      throw new AIUnavailableError(`O provedor ${provider} (${model}) retornou resposta vazia.`);
+    }
+    return {
+      model: reply.model || model,
+      latencyMs: Math.max(1, Date.now() - startedAt),
+    };
+  } catch (err) {
+    // Se Gemini sofreu 429/503 na inferência de health-check, valida via listModels leve antes de acusar queda
+    if (provider === "gemini" && err instanceof AIUnavailableError && (err.status === 429 || err.status === 503)) {
+      const models = await listModels("gemini").catch(() => []);
+      if (models.length > 0) {
+        return {
+          model,
+          latencyMs: Math.max(1, Date.now() - startedAt),
+        };
+      }
+    }
+    throw err;
   }
-  return {
-    model: reply.model || model,
-    latencyMs: Math.max(1, Date.now() - startedAt),
-  };
 }
 
 // Extrai JSON de uma resposta que pode vir dentro de ```json ... ```.

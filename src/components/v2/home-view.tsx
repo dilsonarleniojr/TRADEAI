@@ -158,57 +158,62 @@ export function HomeView() {
           : "waiting";
 
   return (
-    <div className="space-y-6">
-      {/* Cabeçalho da página (H1 = 32px / 700) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-[32px] font-bold leading-tight tracking-tight text-foreground">
-              Dashboard
-            </h1>
-            <StatusIndicator status={deskStatus} />
-          </div>
-          <p className="text-[12px] font-normal text-muted-foreground mt-1">
-            {selectedExchange === "okx" ? "OKX Unified" : "Binance Spot"} · Modo{" "}
+    <div className="space-y-4">
+      {/* Cabeçalho compacto da Trading Desk */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <h1 className="text-[24px] font-semibold leading-none tracking-tight text-foreground">
+            Dashboard
+          </h1>
+          <StatusIndicator status={deskStatus} />
+          <span className="text-xs text-muted-foreground hidden sm:inline">
+            {selectedExchange === "okx" ? "OKX Unified" : "Binance Spot"} ·{" "}
             {tradingMode === "live" ? "Real" : "Simulado"}
-          </p>
+          </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <AppButton variant="secondary" onClick={() => setActiveSection("ai")}>
-            <Brain className="w-4 h-4" />
+          <AppButton variant="secondary" size="sm" onClick={() => setActiveSection("ai")}>
+            <Brain className="w-3.5 h-3.5" />
             <span>Consultar IA</span>
           </AppButton>
-          <AppButton variant="primary" onClick={() => setActiveSection("chart")}>
-            <Plus className="w-4 h-4" />
+          <AppButton variant="primary" size="sm" onClick={() => setActiveSection("chart")}>
+            <Plus className="w-3.5 h-3.5" />
             <span>Operar agora</span>
           </AppButton>
         </div>
       </div>
 
-      {/* LINHA 1: Saldo Total | PnL | Exposição ao Risco */}
-      <section aria-label="Indicadores principais" className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* LINHA 1: Faixa densa de KPIs sem bordas extras (Saldo Total | PnL | Exposição) */}
+      <section
+        aria-label="Indicadores principais"
+        className="bg-card rounded-[12px] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border/50"
+      >
         {/* KPI 1: Saldo Total */}
-        <div className="bg-card border border-border rounded-[12px] shadow-sm p-6 space-y-2">
+        <div className="p-4 space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium text-muted-foreground">Saldo Total</span>
+            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Saldo Total
+            </span>
             <AppBadge variant={tradingMode === "live" ? "negative" : "neutral"}>
               {tradingMode === "live" ? "Real" : "Simulado"}
             </AppBadge>
           </div>
-          <div className="text-[24px] font-semibold tracking-tight text-foreground tabular-nums">
+          <div className="text-[22px] font-semibold tracking-tight text-foreground tabular-nums">
             {formatCurrency(totalBalance)}
           </div>
-          <div className="flex items-center justify-between text-[12px] text-muted-foreground pt-2 border-t border-border">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Caixa: <strong className="text-foreground tabular-nums">{formatCurrency(inCash)}</strong></span>
             <span>Alocado: <strong className="text-foreground tabular-nums">{formatCurrency(invested)}</strong></span>
           </div>
         </div>
 
         {/* KPI 2: PnL */}
-        <div className="bg-card border border-border rounded-[12px] shadow-sm p-6 space-y-2">
+        <div className="p-4 space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium text-muted-foreground">PnL Líquido</span>
+            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              PnL Líquido
+            </span>
             <AppBadge variant={isGain ? "positive" : "negative"}>
               <span className="inline-flex items-center gap-1">
                 {isGain ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
@@ -219,14 +224,14 @@ export function HomeView() {
           </div>
           <div
             className={cn(
-              "text-[24px] font-semibold tracking-tight tabular-nums",
+              "text-[22px] font-semibold tracking-tight tabular-nums",
               isGain ? "text-[#22C55E]" : "text-[#EF4444]"
             )}
           >
             {isGain ? "+" : ""}
             {formatCurrency(pnlUsd)}
           </div>
-          <div className="flex items-center justify-between text-[12px] text-muted-foreground pt-2 border-t border-border">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Ordens: <strong className="text-foreground tabular-nums">{metrics.totalOrders}</strong></span>
             <span>
               Win Rate:{" "}
@@ -238,17 +243,19 @@ export function HomeView() {
         </div>
 
         {/* KPI 3: Exposição ao Risco */}
-        <div className="bg-card border border-border rounded-[12px] shadow-sm p-6 space-y-2">
+        <div className="p-4 space-y-1.5">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium text-muted-foreground">Exposição ao Risco</span>
-            <span className="text-[12px] font-medium text-muted-foreground tabular-nums">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+              Exposição ao Risco
+            </span>
+            <span className="text-xs font-medium text-muted-foreground tabular-nums">
               {activeBotsCount}/{bots.length} robôs
             </span>
           </div>
-          <div className="text-[24px] font-semibold tracking-tight text-foreground tabular-nums">
+          <div className="text-[22px] font-semibold tracking-tight text-foreground tabular-nums">
             {exposurePct.toFixed(1)}%
           </div>
-          <div className="space-y-2 pt-2">
+          <div className="space-y-1">
             <div className="w-full h-1.5 bg-secondary rounded-[6px] overflow-hidden">
               <div
                 className={cn(
@@ -258,8 +265,8 @@ export function HomeView() {
                 style={{ width: `${exposurePct.toFixed(1)}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[12px] text-muted-foreground">
-              <span>{positions.length} posições abertas</span>
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>{positions.length} posições</span>
               <span>{(100 - exposurePct).toFixed(1)}% livre</span>
             </div>
           </div>

@@ -97,7 +97,7 @@ export async function GET(request: Request) {
       // 1. Filtra apenas pares em USDT 100% válidos e operáveis na Binance Spot
       // (exclui ações tokenizadas *BUSDT TRD_GRP_261, stablecoins, non-ASCII e pares em BREAK)
       const usdtPairs = rawTickers.filter((t) => {
-        if (!t?.symbol || !isTradableBinanceSpotSymbol(t.symbol, t, spotRegistry)) {
+        if (!t?.symbol || !t.symbol.endsWith('USDT') || !isTradableBinanceSpotSymbol(t.symbol, t, spotRegistry)) {
           return false;
         }
 

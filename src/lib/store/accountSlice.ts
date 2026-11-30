@@ -336,7 +336,7 @@ export const createAccountSlice: StateCreator<AccountSlice, [], [], AccountSlice
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ provider: activeProvider }),
-          signal: AbortSignal.timeout(14000),
+          signal: AbortSignal.timeout(20000),
         });
         const testJson = await safeParseJson(testRes);
         const latencyMs = testJson?.latencyMs ?? Math.round(performance.now() - t0);

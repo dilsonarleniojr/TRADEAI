@@ -922,10 +922,13 @@ export function syncCustodyPositionsWithBots(force: boolean = false) {
   const positions = store.portfolio.positions || [];
   if (positions.length === 0) return;
 
+  const NON_CRYPTO_CUSTODY_ASSETS = new Set(["BRL", "EUR", "TRY", "ARS", "USDT", "USDC", "FDUSD", "BUSD", "DAI", "TUSD", "USDP"]);
+
   // 1. Sincroniza posições reais de custódia com robôs existentes
   for (const pos of positions) {
     if (pos.quantity <= 0) continue;
     const posClean = pos.symbol.trim().toUpperCase().replace("USDT", "");
+    if (NON_CRYPTO_CUSTODY_ASSETS.has(posClean)) continue;
     const posFull = `${posClean}USDT`;
     const tickerPrice = store.tickers[posFull]?.price || store.tickers[pos.symbol]?.price || pos.marketPrice || pos.avgPrice || 0;
     const notionalUsd = pos.marketValue > 0 ? pos.marketValue : pos.quantity * tickerPrice;

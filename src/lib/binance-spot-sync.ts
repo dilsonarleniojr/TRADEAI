@@ -365,6 +365,9 @@ export function isTradableBinanceSpotSymbol(
   const { base, quote } = splitSymbolPair(upper, explicitQuote);
   if (!base || base.length < 1 || !quote) return false;
 
+  // Bloqueia pares envolvendo Lira Turca (TRY) — não operável como criptoativo na estratégia Spot
+  if (base === "TRY" || quote === "TRY") return false;
+
   // 3. Bloqueia stablecoins/fiat como base apenas em pares cotados em USDT (permite USDTBRL, USDCBRL, etc.)
   if (quote === "USDT" && STABLE_PEGGED_AND_WRAPPED_BASES.has(base)) return false;
 

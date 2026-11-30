@@ -238,9 +238,11 @@ Responda APENAS com um array JSON com 6 objetos no formato:
 
           const parsed = parseJsonLoose<any[]>(res.text);
           if (Array.isArray(parsed) && parsed.length >= 2) {
-            const validRecs = parsed.filter((rec) =>
-              rec?.symbol && isTradableBinanceSpotSymbol(String(rec.symbol), marketData[String(rec.symbol).toUpperCase()], spotRegistry)
-            );
+            const validRecs = parsed.filter((rec) => {
+              const sym = String(rec?.symbol || '').trim().toUpperCase();
+              const liveTicker = marketData[sym];
+              return Boolean(sym && liveTicker && Number(liveTicker.price) > 0 && isTradableBinanceSpotSymbol(sym, liveTicker, spotRegistry));
+            });
             if (validRecs.length > 0) {
               const enriched: AIBotRecommendation[] = validRecs.map((item, idx) => {
                 const normalizedSymbol = String(item.symbol).trim().toUpperCase();
