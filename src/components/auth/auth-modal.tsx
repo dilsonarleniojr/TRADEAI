@@ -24,6 +24,7 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
+  ExternalLink,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -151,7 +152,7 @@ export const AuthModal: React.FC = () => {
           setGoogleClientConfigured(Boolean(json.data.googleOAuth.clientConfigured));
         }
       })
-      .catch(() => { });
+      .catch(() => {});
   }, [isAuthModalOpen]);
 
   useEffect(() => {
@@ -319,28 +320,43 @@ export const AuthModal: React.FC = () => {
               )}
 
               {showGoogleSetup && (
-                <form onSubmit={handleSaveAndConnectGoogle} className="p-3 rounded-xl bg-slate-900/90 border border-cyan-500/30 space-y-2.5">
-                  <div className="text-[11px] text-slate-300 leading-relaxed">
-                    Para ativar o login Google + Gemini, informe seu <strong>OAuth Client ID (Web)</strong> com Redirect URI:{" "}
-                    <code className="text-cyan-300 select-all">
-                      {typeof window !== 'undefined' ? `${window.location.origin}/api/ai/oauth/google/callback` : '/api/ai/oauth/google/callback'}
-                    </code>
+                <form onSubmit={handleSaveAndConnectGoogle} autoComplete="off" className="p-3 rounded-xl bg-slate-900/90 border border-cyan-500/30 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="text-[11px] text-slate-300 leading-relaxed">
+                      Para ativar o login Google + Gemini, crie um <strong>OAuth Client ID (Aplicativo da Web)</strong> com Redirect URI:{" "}
+                      <code className="text-cyan-300 select-all break-all">
+                        {typeof window !== 'undefined' ? `${window.location.origin}/api/ai/oauth/google/callback` : '/api/ai/oauth/google/callback'}
+                      </code>
+                    </div>
+                    <a
+                      href="https://console.cloud.google.com/apis/credentials/oauthclient"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 text-[11px] font-medium shrink-0 transition-colors"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      Criar no Google
+                    </a>
                   </div>
                   <Input
                     type="text"
+                    name="google_oauth_client_id"
+                    autoComplete="off"
                     required
                     placeholder="Google Client ID (...apps.googleusercontent.com)"
                     value={googleClientId}
                     onChange={(e) => setGoogleClientId(e.target.value)}
-                    className="h-8 text-xs bg-slate-950 border-slate-800 text-white"
+                    className="h-8 text-xs font-mono bg-slate-950 border-slate-800 text-white"
                   />
                   <Input
                     type="password"
+                    name="google_oauth_client_secret"
+                    autoComplete="new-password"
                     required
                     placeholder="Google Client Secret"
                     value={googleClientSecret}
                     onChange={(e) => setGoogleClientSecret(e.target.value)}
-                    className="h-8 text-xs bg-slate-950 border-slate-800 text-white"
+                    className="h-8 text-xs font-mono bg-slate-950 border-slate-800 text-white"
                   />
                   <div className="flex items-center gap-2">
                     <Button

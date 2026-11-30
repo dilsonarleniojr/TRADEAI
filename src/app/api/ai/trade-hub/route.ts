@@ -178,6 +178,9 @@ export async function POST(request: Request) {
         const excludeSymbols: string[] = Array.isArray(params.excludeSymbols)
           ? params.excludeSymbols.map((s: any) => String(s).toUpperCase())
           : [];
+        const minLiquidityVol = targetExchange === 'okx'
+          ? INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_OKX_USDC
+          : INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_USDT;
         const hasLiveTickers = Object.keys(tickers).length > 0;
         const isExcluded = (sym: string) => {
           const upper = String(sym || '').toUpperCase();
@@ -187,6 +190,10 @@ export async function POST(request: Request) {
           } else {
             if (hasLiveTickers && !(Number(tickers[upper]?.price) > 0)) return true;
             if (!isTradableBinanceSpotSymbol(upper, tickers[upper], spotRegistry)) return true;
+          }
+          if (hasLiveTickers) {
+            const qv = Number(tickers[upper]?.quoteVolume || 0);
+            if (qv > 0 && qv < minLiquidityVol) return true;
           }
           if (excludeSymbols.length === 0) return false;
           const base = upper.replace(/(USDT|USDC)$/, '');
@@ -245,9 +252,11 @@ export async function POST(request: Request) {
 
         let candidateSymbols: string[] = [];
         if (category === 'gainers') {
-          candidateSymbols = topGainers.length >= 5 ? shuffle(topGainers) : shuffle(SECTOR_POOLS.memes);
+          const sortedByGain = [...liquidUSDT].sort((a, b) => b.change - a.change).map((i) => i.symbol);
+          candidateSymbols = topGainers.length >= 5 ? shuffle(topGainers) : sortedByGain.slice(0, 8);
         } else if (category === 'reversal') {
-          candidateSymbols = topReversals.length >= 5 ? shuffle(topReversals) : shuffle(SECTOR_POOLS.layer1);
+          const sortedByDip = [...liquidUSDT].sort((a, b) => a.change - b.change).map((i) => i.symbol);
+          candidateSymbols = topReversals.length >= 5 ? shuffle(topReversals) : sortedByDip.slice(0, 8);
         } else if (category === 'defi') {
           candidateSymbols = shuffle(SECTOR_POOLS.defi);
         } else if (category === 'layer1') {

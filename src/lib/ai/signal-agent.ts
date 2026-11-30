@@ -796,20 +796,28 @@ export async function runSignalAgent(
   let lastErrorMsg = "";
   for (const p of candidateProviders) {
     const k = resolveApiKey(p).key || "__VERTEX_OAUTH__";
-    const m = getModel(p);
-    try {
-      if (p !== provider) {
-        console.warn(`[SignalAgent Failover] Migrando operação de análise de "${provider}" para "${p}"...`);
+    const configuredModel = getModel(p);
+    const modelsToTry =
+      p === "groq" && configuredModel !== "openai/gpt-oss-20b"
+        ? [configuredModel, "openai/gpt-oss-20b"]
+        : [configuredModel];
+
+    for (const m of modelsToTry) {
+      try {
+        if (p !== provider || m !== configuredModel) {
+          console.warn(`[SignalAgent Failover] Usando motor "${p}" (${m})...`);
+        }
+        loop = p === "claude"
+          ? await runClaudeLoop(k, m, user, runTool)
+          : await runOpenAICompatibleLoop(p, k, m, user, runTool);
+        activeModelUsed = m;
+        break;
+      } catch (e: any) {
+        lastErrorMsg = e instanceof Error ? e.message : String(e);
+        console.warn(`[SignalAgent Failover] Falha no motor "${p}" (${m}): ${lastErrorMsg}`);
       }
-      loop = p === "claude"
-        ? await runClaudeLoop(k, m, user, runTool)
-        : await runOpenAICompatibleLoop(p, k, m, user, runTool);
-      activeModelUsed = m;
-      break;
-    } catch (e: any) {
-      lastErrorMsg = e instanceof Error ? e.message : String(e);
-      console.warn(`[SignalAgent Failover] Falha no motor "${p}": ${lastErrorMsg}`);
     }
+    if (loop) break;
   }
 
   if (!loop) {
