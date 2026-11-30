@@ -12,6 +12,22 @@
     "details": {
       "minRr": 2.2
     },
+    "id": "mem-1796018408470-huwf6",
+    "timestamp": "2026-11-30T06:00:08.470Z"
+  },
+  {
+    "category": "QUANT_STRATEGY",
+    "title": "Calibragem Trailing Stop ATR e Order Flow L2",
+    "summary": "Redução de devolução de MFE usando parcial TP1 em +1.6% e filtro RVOL > 3 sigma.",
+    "tags": [
+      "mfe",
+      "trailing-stop",
+      "order-flow",
+      "atr"
+    ],
+    "details": {
+      "minRr": 2.2
+    },
     "id": "mem-1796017619524-9ro5b",
     "timestamp": "2026-11-30T05:46:59.524Z"
   },
