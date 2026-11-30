@@ -169,9 +169,9 @@ export class AuthService {
       throw new Error('Credenciais inválidas.');
     }
 
-    // 2FA TOTP temporariamente desabilitado por padrão até configuração explícita do QR Code
-    const enforceTwoFactor = process.env.TRADEAI_ENFORCE_2FA === 'true';
-    if (enforceTwoFactor && user.twoFactorEnabled) {
+    // 2FA TOTP: ativo quando habilitado na conta, podendo ser bypassado em dev/local via TRADEAI_DISABLE_2FA=true
+    const disableTwoFactor = process.env.TRADEAI_DISABLE_2FA === 'true';
+    if (!disableTwoFactor && user.twoFactorEnabled) {
       if (!params.twoFactorCode) {
         return {
           user: this.toPublicProfile(user),

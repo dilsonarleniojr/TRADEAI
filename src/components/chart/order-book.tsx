@@ -138,11 +138,13 @@ export function OrderBook({
 
   // Armazena callbacks externos em refs para isolar o ciclo de renderização e evitar loops React #185
   const onDepthDataRef = useRef(onDepthData);
-  onDepthDataRef.current = onDepthData;
   const onImbalanceUpdateRef = useRef(onImbalanceUpdate);
-  onImbalanceUpdateRef.current = onImbalanceUpdate;
   const onSpoofingAlertRef = useRef(onSpoofingAlert);
-  onSpoofingAlertRef.current = onSpoofingAlert;
+  useEffect(() => {
+    onDepthDataRef.current = onDepthData;
+    onImbalanceUpdateRef.current = onImbalanceUpdate;
+    onSpoofingAlertRef.current = onSpoofingAlert;
+  }, [onDepthData, onImbalanceUpdate, onSpoofingAlert]);
   const lastOrderBookWarnTimeRef = useRef<number>(0);
 
   // Expande a profundidade para 22 níveis no modo analítico exclusivo L2

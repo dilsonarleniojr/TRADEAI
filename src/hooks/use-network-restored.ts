@@ -22,7 +22,9 @@ export function useNetworkRestored({
   enabled = true,
 }: UseNetworkRestoredOptions) {
   const onRestoreRef = useRef(onRestore);
-  onRestoreRef.current = onRestore;
+  useEffect(() => {
+    onRestoreRef.current = onRestore;
+  }, [onRestore]);
 
   const lastRunAtRef = useRef<number>(0);
   const inFlightRef = useRef<boolean>(false);

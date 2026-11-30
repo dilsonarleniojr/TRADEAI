@@ -68,7 +68,7 @@ export function CryptoSelector() {
   const selectedTicker = tickers[selectedSymbol];
   const selectedColor = CRYPTO_COLORS[selectedSymbol] || "#06b6d4";
   const selectedShort =
-    CRYPTO_SHORTS[selectedSymbol] || splitSymbolPair(selectedSymbol).base;
+    CRYPTO_SHORTS[selectedSymbol] || splitSymbolPair(selectedSymbol).base || selectedSymbol;
 
   const categories = [
     "all",

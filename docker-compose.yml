@@ -83,6 +83,7 @@ services:
         required: false
     environment:
       - NODE_ENV=production
+      - TRADEAI_DISABLE_2FA=true
       - PORT=3000
       - DATABASE_URL=file:/app/db/custom.db
       - QUANT_AI_SERVICE_URL=http://tradeai-quant-ai:8001

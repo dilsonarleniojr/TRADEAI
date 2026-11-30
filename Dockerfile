@@ -49,5 +49,8 @@ RUN chmod +x /app/start.sh
 
 EXPOSE 3000 3001 3002
 
+HEALTHCHECK --interval=20s --timeout=5s --start-period=25s --retries=3 \
+  CMD curl -sf http://127.0.0.1:3000/api/live || exit 1
+
 ENTRYPOINT ["/bin/bash"]
 CMD ["/app/start.sh"]

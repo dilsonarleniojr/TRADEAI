@@ -495,7 +495,7 @@ export function ApiSettingsDialog({
                     <a
                       href="https://www.binance.com/pt-BR/my/settings/api-management"
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="text-[10px] text-crypto-cyan hover:underline flex items-center gap-1"
                     >
                       Gerenciar na Binance <ExternalLink className="w-2.5 h-2.5" />
@@ -641,7 +641,7 @@ export function ApiSettingsDialog({
                     <a
                       href="https://www.okx.com/account/my-api"
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="text-[10px] text-crypto-cyan hover:underline flex items-center gap-1"
                     >
                       Gerenciar na OKX <ExternalLink className="w-2.5 h-2.5" />

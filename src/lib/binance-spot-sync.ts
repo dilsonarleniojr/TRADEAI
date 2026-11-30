@@ -320,7 +320,7 @@ export function splitSymbolPair(
     }
   }
 
-  return { base: upper, quote: "USDT" };
+  return { base: "", quote: "" };
 }
 
 /**

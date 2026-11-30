@@ -1,0 +1,29 @@
+services:
+  tradeai-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tradeai_app_prod
+    mem_limit: 2g
+    cpus: 2.0
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "3000:3000"
+      - "3001:3001"
+      - "3002:3002"
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=file:/app/db/custom.db
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:3000/api/ready"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    volumes:
+      - ./db:/app/db

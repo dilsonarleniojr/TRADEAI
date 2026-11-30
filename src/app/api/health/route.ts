@@ -1,26 +1,10 @@
-import { NextResponse } from 'next/server';
-import { fetchFromBinanceService } from '@/lib/binance-service';
+import { NextResponse } from "next/server";
+import { collectSystemHealth } from "@/lib/health/health-check";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  try {
-    const res = await fetchFromBinanceService('/health', 400);
-    if (res && res.ok) {
-      const data = await res.json();
-      return NextResponse.json(data);
-    }
-    return NextResponse.json({
-      status: 'ok',
-      engine: 'tradeai-internal',
-      service: 'degraded',
-      message: 'Direct Binance fallback active',
-      timestamp: Date.now(),
-    });
-  } catch (error) {
-    return NextResponse.json({
-      status: 'ok',
-      engine: 'tradeai-internal',
-      service: 'degraded',
-      timestamp: Date.now(),
-    });
-  }
+  const report = await collectSystemHealth(true);
+  const httpStatus = report.status === "unhealthy" ? 503 : 200;
+  return NextResponse.json(report, { status: httpStatus });
 }

@@ -165,7 +165,7 @@ export function formatSymbolPair(symbol: string, explicitQuote?: string): string
 
 export function getCryptoIcon(baseOrSymbol: string): string {
   const { base } = splitSymbolPair(baseOrSymbol);
-  return base.slice(0, 4);
+  return (base || String(baseOrSymbol || "").toUpperCase()).slice(0, 4);
 }
 
 export function getAssetCategory(baseOrSymbol: string): CryptoCategory {

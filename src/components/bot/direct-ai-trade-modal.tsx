@@ -312,6 +312,8 @@ export function DirectAiTradeModal({ open, onOpenChange }: DirectAiTradeModalPro
     };
   }, []);
 
+  const handleCloseSessionRef = useRef<(reason?: string) => Promise<void>>(async () => {});
+
   // Polling e Timer reativos
   useEffect(() => {
     if (!session?.id) return;
@@ -352,7 +354,7 @@ export function DirectAiTradeModal({ open, onOpenChange }: DirectAiTradeModalPro
         const remaining = Math.max(0, Math.floor((session.endTime - Date.now()) / 1000));
         setTimeRemainingSec(remaining);
         if (remaining <= 0) {
-          handleCloseSession("TIME_EXPIRED");
+          void handleCloseSessionRef.current("TIME_EXPIRED");
         }
       };
 
@@ -559,6 +561,10 @@ export function DirectAiTradeModal({ open, onOpenChange }: DirectAiTradeModalPro
       setIsClosing(false);
     }
   };
+
+  useEffect(() => {
+    handleCloseSessionRef.current = handleCloseSession;
+  });
 
   const formatCountdown = (seconds: number) => {
     const mins = Math.floor(seconds / 60);

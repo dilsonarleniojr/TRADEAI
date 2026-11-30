@@ -9,9 +9,8 @@ import {
   LayoutDashboard,
   CandlestickChart,
   Bot,
-  Activity,
   Wallet,
-  GraduationCap,
+  Brain,
 } from "lucide-react";
 
 export function MobileNavBar() {
@@ -22,24 +21,20 @@ export function MobileNavBar() {
     }))
   );
 
-  const getActiveArea = (): V2NavigationArea => {
+  const getActiveArea = (): V2NavigationArea | "ia" => {
     switch (activeSection) {
       case "dashboard":
         return "inicio";
       case "chart":
-      case "trade-hub":
-      case "ai":
         return "mercado";
       case "bot":
         return "robos";
-      case "institutional":
-        return "cockpit";
       case "history":
       case "journal":
         return "carteira";
-      case "education":
-      case "backtest":
-        return "aprender";
+      case "ai":
+      case "trade-hub":
+        return "ia";
       default:
         return "inicio";
     }
@@ -49,72 +44,62 @@ export function MobileNavBar() {
 
   const navItems = [
     {
-      id: "inicio" as V2NavigationArea,
+      id: "inicio" as const,
       label: "Início",
       section: "dashboard" as const,
       icon: LayoutDashboard,
     },
     {
-      id: "mercado" as V2NavigationArea,
+      id: "mercado" as const,
       label: "Mercado",
       section: "chart" as const,
       icon: CandlestickChart,
     },
     {
-      id: "robos" as V2NavigationArea,
+      id: "robos" as const,
       label: "Robôs",
       section: "bot" as const,
       icon: Bot,
     },
     {
-      id: "cockpit" as V2NavigationArea,
-      label: "Cockpit",
-      section: "institutional" as const,
-      icon: Activity,
-    },
-    {
-      id: "carteira" as V2NavigationArea,
+      id: "carteira" as const,
       label: "Carteira",
       section: "history" as const,
       icon: Wallet,
     },
     {
-      id: "aprender" as V2NavigationArea,
-      label: "Aprender",
-      section: "education" as const,
-      icon: GraduationCap,
+      id: "ia" as const,
+      label: "IA",
+      section: "ai" as const,
+      icon: Brain,
     },
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0f1622]/95 backdrop-blur-md border-t border-[#E7EBF0] dark:border-white/10 safe-bottom">
-      <div className="flex items-center justify-between h-16 w-full max-w-[540px] mx-auto px-1 overflow-x-auto no-scrollbar">
+    <nav
+      aria-label="Navegação mobile"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border safe-bottom"
+    >
+      <div className="grid grid-cols-5 h-16 w-full max-w-[540px] mx-auto px-1">
         {navItems.map((item) => {
           const isActive = currentArea === item.id;
           const Icon = item.icon;
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => setActiveSection(item.section)}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
-                "relative flex flex-col items-center justify-center flex-1 h-full font-instrument-sans select-none transition-all py-1 min-h-[48px]",
-                isActive
-                  ? "text-[#0E1B2C] dark:text-[#5BE3A8] font-bold"
-                  : "text-[#64748B] dark:text-[#94a3b8] hover:text-[#0E1B2C] dark:hover:text-white"
+                "relative flex flex-col items-center justify-center gap-1 h-full min-h-[48px] select-none transition-colors cursor-pointer",
+                isActive ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground"
               )}
             >
               {isActive && (
-                <span className="absolute top-0 w-8 h-[3px] bg-[#0E1B2C] dark:bg-[#5BE3A8] rounded-full" />
+                <span className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-0.5 rounded-full bg-primary" />
               )}
-              <Icon
-                className={cn(
-                  "w-5 h-5 mb-0.5 transition-transform",
-                  isActive ? "scale-110" : "scale-100 opacity-80"
-                )}
-              />
-              <span className="text-[11px] leading-tight tracking-tight">
-                {item.label}
-              </span>
+              <Icon className="w-5 h-5" />
+              <span className="text-[11px] leading-none">{item.label}</span>
             </button>
           );
         })}

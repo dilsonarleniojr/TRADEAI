@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { TopNav } from "./top-nav";
+import { AppSidebar } from "./app-sidebar";
 import { MobileNavBar } from "./mobile-nav";
 import { AlertNotification } from "@/components/dashboard/alert-notification";
 import { DataFreshnessBanner } from "@/components/dashboard/data-freshness-banner";
@@ -67,7 +68,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F4F7] dark:bg-[#090d14] text-[#0E1B2C] dark:text-[#f8fafc] font-sans flex flex-col antialiased selection:bg-[#E7EEFC] selection:text-[#1F4FB0]">
+    <div className="min-h-screen bg-background text-foreground font-sans flex antialiased selection:bg-accent selection:text-accent-foreground">
       {/* Background Services & Dialogs essenciais mantidos */}
       <AlertNotification />
       <BotBackgroundRunner />
@@ -82,34 +83,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
       <QuantCopilotInstantModal />
 
-      {/* TopNav Institucional V2 */}
-      <TopNav />
+      {/* Sidebar Institucional Desktop */}
+      <AppSidebar />
 
-      {/* Main Content Area - Max width 1240px centralizada, padding lateral 40px (16px no mobile) */}
-      <main className="flex-1 w-full max-w-[1240px] mx-auto px-4 sm:px-8 md:px-10 py-6 sm:py-8 pb-24 md:pb-12 space-y-4">
-        <DataFreshnessBanner />
-        {children}
-      </main>
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Header Simplificado */}
+        <TopNav />
 
-      {/* Barra Inferior Mobile (390px) */}
+        {/* Main Content Area (otimizado para 1440p / 4K / Ultrawide) */}
+        <main className="flex-1 w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-10 space-y-6">
+          <DataFreshnessBanner />
+          {children}
+        </main>
+      </div>
+
+      {/* Barra Inferior Mobile */}
       <MobileNavBar />
 
       {/* Confirmação explícita ao alternar de Paper para Modo Real via atalho */}
       <AlertDialog open={confirmLiveModalOpen} onOpenChange={setConfirmLiveModalOpen}>
-        <AlertDialogContent className="rounded-[24px] max-w-md bg-white dark:bg-[#0f1622] border border-[#F1C9C5]">
+        <AlertDialogContent className="rounded-[16px] max-w-[640px] p-6 bg-card border border-border">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl font-bold text-[#0E1B2C] dark:text-white">
+            <AlertDialogTitle className="text-[18px] font-semibold text-foreground">
               Ativar Modo Real (Capital Real)?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-sm text-[#4A586A] dark:text-[#94a3b8]">
+            <AlertDialogDescription className="text-sm text-muted-foreground">
               Você pressionou o atalho para sair do modo Simulado (Paper) e operar com saldo real na exchange. Confirme apenas se desejar enviar ordens reais.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full">Continuar em Simulado</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-[8px]">Continuar em Simulado</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmLiveMode}
-              className="rounded-full bg-[#B42318] text-white hover:bg-[#911a10]"
+              className="rounded-[8px] bg-[#EF4444] text-white hover:bg-[#DC2626]"
             >
               Confirmar Modo Real
             </AlertDialogAction>

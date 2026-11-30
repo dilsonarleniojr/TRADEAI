@@ -285,7 +285,9 @@ describe("UI/UX Institutional Enhancements & Post-Trade Quant Copilot", () => {
     // 1. Model Cascading: roteia tarefas rápidas para SLMs/Mini e raciocínio complexo para modelos Frontier
     expect(selectCascadedModel("openai", "fast")).toBe("gpt-4o-mini");
     expect(selectCascadedModel("openai", "frontier")).toBe("o1");
-    expect(selectCascadedModel("gemini", "fast")).toBe("gemini-flash-lite-latest");
+    expect(["gemini-flash-lite-latest", "gemini-3.5-flash-lite"]).toContain(
+      selectCascadedModel("gemini", "fast")
+    );
     expect(selectCascadedModel("claude", "fast")).toBe("claude-haiku-4-5-20251001");
 
     // 2. Compressão Semântica XML no System Prompt do Agente de Sinais

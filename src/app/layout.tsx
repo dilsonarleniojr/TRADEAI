@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans, Instrument_Serif } from "next/font/google";
+import { Inter, Instrument_Sans, Instrument_Serif } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
+import { FeatureFlagProvider } from "@/components/providers/feature-flag-provider";
+import { ObservabilityProvider } from "@/components/observability/observability-provider";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
@@ -10,8 +12,15 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#090d14",
+  themeColor: "#09090B",
 };
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
@@ -55,20 +64,24 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${instrumentSans.variable} ${instrumentSerif.variable}`}
+      className={`${inter.variable} ${instrumentSans.variable} ${instrumentSerif.variable}`}
       suppressHydrationWarning
     >
       <body
-        className="antialiased bg-background text-foreground font-sans selection:bg-slate-200 selection:text-slate-900"
+        className="antialiased bg-background text-foreground font-sans selection:bg-blue-500/20 selection:text-foreground"
       >
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
+          defaultTheme="dark"
           enableSystem={true}
           disableTransitionOnChange
         >
-          {children}
-          <Toaster />
+          <ObservabilityProvider>
+            <FeatureFlagProvider>
+              {children}
+              <Toaster />
+            </FeatureFlagProvider>
+          </ObservabilityProvider>
         </ThemeProvider>
       </body>
     </html>

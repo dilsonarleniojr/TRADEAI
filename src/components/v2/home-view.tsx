@@ -2,458 +2,608 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import { useCryptoStore } from "@/lib/store";
-import { useDataProvider } from "@/lib/data-provider";
-import { AppSwitch } from "./atoms";
-import { ExchangeBadge } from "@/components/bot/exchange-badge";
-import { formatCurrency, formatPercent } from "@/lib/format";
+import { formatCurrency, formatPercent, formatPrice, formatVolume } from "@/lib/format";
 import { useUnifiedPortfolioMetrics } from "@/hooks/use-unified-portfolio-metrics";
-import { ResponsiveContainer, AreaChart, Area, XAxis } from "recharts";
+import {
+  AppBadge,
+  AppButton,
+  AppInput,
+  AppTable,
+  AppTableHeaderRow,
+  AppTableRow,
+  StatusIndicator,
+  type SystemStatusType,
+} from "./atoms";
+import { cn } from "@/lib/utils";
 import { useShallow } from "zustand/react/shallow";
+import {
+  ArrowUpRight,
+  ArrowDownRight,
+  Brain,
+  Calendar,
+  ExternalLink,
+  Newspaper,
+  Plus,
+  Search,
+  Sparkles,
+  Star,
+} from "lucide-react";
+
+interface NewsItem {
+  id: string;
+  title: string;
+  source: string;
+  timeAgo?: string;
+  category: string;
+  url?: string;
+}
+
+const ECONOMIC_EVENTS = [
+  { date: "Qua · 15:00", event: "Decisão de Juros FOMC (Fed)", impact: "Alto" as const, asset: "BTC / DXY" },
+  { date: "Qui · 09:30", event: "Pedidos de Seguro-Desemprego (EUA)", impact: "Médio" as const, asset: "BTC / S&P" },
+  { date: "Sex · 05:00", event: "Vencimento Semanal de Opções Deribit", impact: "Alto" as const, asset: "BTC / ETH" },
+  { date: "Ter · 09:30", event: "Índice de Preços ao Consumidor (CPI EUA)", impact: "Alto" as const, asset: "Macro / USDT" },
+];
 
 export function HomeView() {
-  const { syncBinanceCoins } = useDataProvider();
   const {
     portfolio,
     bots,
     toggleBotActive,
     setActiveSection,
-    trades,
+    setSelectedSymbol,
     tickers,
-    connectionStatus,
-    lastSyncAt,
+    watchlist,
+    toggleWatchlist,
+    tradingMode,
     selectedExchange,
-    setSelectedExchange,
-    binanceConnected,
-    okxConnected,
-    okxSimulated,
-    setOpenApiSettingsModal,
+    connectionStatus,
+    setTradePrefill,
   } = useCryptoStore(
     useShallow((s) => ({
       portfolio: s.portfolio,
       bots: s.bots,
       toggleBotActive: s.toggleBotActive,
       setActiveSection: s.setActiveSection,
-      trades: s.trades,
+      setSelectedSymbol: s.setSelectedSymbol,
       tickers: s.tickers,
-      connectionStatus: s.connectionStatus,
-      lastSyncAt: s.lastSyncAt,
+      watchlist: s.watchlist,
+      toggleWatchlist: s.toggleWatchlist,
+      tradingMode: s.tradingMode,
       selectedExchange: s.selectedExchange,
-      setSelectedExchange: s.setSelectedExchange,
-      binanceConnected: s.binanceConnected,
-      okxConnected: s.okxConnected,
-      okxSimulated: s.okxSimulated,
-      setOpenApiSettingsModal: s.setOpenApiSettingsModal,
+      connectionStatus: s.connectionStatus,
+      setTradePrefill: s.setTradePrefill,
     }))
   );
 
-  const [period, setPeriod] = useState<"24h" | "7d" | "30d">("24h");
-  const [aiFilter, setAiFilter] = useState<"todas" | "altas" | "quedas" | "favoritas">("todas");
-  const [bannerDismissed, setBannerDismissed] = useState(false);
-  const [nowMs, setNowMs] = useState<number>(0);
-
-  useEffect(() => {
-    const init = setTimeout(() => setNowMs(Date.now()), 0);
-    const id = setInterval(() => setNowMs(Date.now()), 30_000);
-    return () => {
-      clearTimeout(init);
-      clearInterval(id);
-    };
-  }, []);
-
-  // Métricas canônicas unificadas
   const metrics = useUnifiedPortfolioMetrics();
   const totalBalance = metrics.totalBalance;
   const inCash = metrics.cashBalance;
   const invested = metrics.allocatedBalance;
-  const executedTrades = metrics.totalOrders;
-
-  const dailyGainPct = metrics.netPnlPercent;
-  const dailyGainUsd = metrics.netPnl;
-  const isGain = dailyGainUsd >= 0;
-  const cashPct = totalBalance > 0 ? Math.min(100, Math.max(0, (inCash / totalBalance) * 100)) : 100;
-
-  // Curva de patrimônio derivada dos trades reais + patrimônio atual
-  const chartData = useMemo(() => {
-    if (trades.length === 0) {
-      return [
-        { time: "Início", value: totalBalance },
-        { time: "Agora", value: totalBalance },
-      ];
-    }
-    const baseEquity = Math.max(0, totalBalance - dailyGainUsd);
-    let running = baseEquity;
-    const points = [{ time: "Início", value: Number(running.toFixed(2)) }];
-    for (const t of trades.slice(-20)) {
-      running += Number(t.netPnl ?? t.pnl ?? 0);
-      const label = t.timestamp
-        ? new Date(t.timestamp).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
-        : "";
-      points.push({ time: label || "•", value: Number(running.toFixed(2)) });
-    }
-    points.push({ time: "Agora", value: Number(totalBalance.toFixed(2)) });
-    return points;
-  }, [trades, totalBalance, dailyGainUsd]);
-
-  // Amplitude real do mercado a partir dos tickers recebidos da Binance
-  const marketMood = useMemo(() => {
-    const list = Object.values(tickers);
-    if (list.length === 0) {
-      return { score: 50, label: "Carregando", monitored: 0, movers: 0 };
-    }
-    let gainers = 0;
-    let movers = 0;
-    for (const t of list) {
-      if (t.priceChangePercent > 0) gainers++;
-      if (Math.abs(t.priceChangePercent) >= 3) movers++;
-    }
-    const score = Math.round((gainers / list.length) * 100);
-    const label =
-      score >= 65 ? "Ganância" : score >= 55 ? "Otimista" : score >= 45 ? "Neutro" : score >= 30 ? "Cautela" : "Medo";
-    return { score, label, monitored: list.length, movers };
-  }, [tickers]);
-
-  const isStaleData =
-    connectionStatus === "disconnected" ||
-    (lastSyncAt > 0 && nowMs > 0 && nowMs - lastSyncAt > 180_000);
-  const showFreshnessBanner = !bannerDismissed && isStaleData;
-
+  const pnlUsd = metrics.netPnl;
+  const pnlPct = metrics.netPnlPercent;
+  const isGain = pnlUsd >= 0;
+  const exposurePct = totalBalance > 0 ? Math.min(100, Math.max(0, (invested / totalBalance) * 100)) : 0;
   const activeBotsCount = bots.filter((b) => b.active).length;
 
+  const [positionsTab, setPositionsTab] = useState<"positions" | "bots">("positions");
+  const [watchlistQuery, setWatchlistQuery] = useState("");
+  const [news, setNews] = useState<NewsItem[]>([]);
+  const [newsLoading, setNewsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/news?limit=4")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (active && res?.success && Array.isArray(res.data)) {
+          setNews(res.data.slice(0, 4));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setNewsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const positions = useMemo(() => portfolio?.positions ?? [], [portfolio]);
+
+  const watchlistTickers = useMemo(() => {
+    const q = watchlistQuery.trim().toUpperCase();
+    return watchlist
+      .map((sym) => tickers[sym])
+      .filter(Boolean)
+      .filter((t) => (!q ? true : t.symbol.includes(q)))
+      .sort((a, b) => b.quoteVolume - a.quoteVolume)
+      .slice(0, 8);
+  }, [watchlist, tickers, watchlistQuery]);
+
+  const aiInsights = useMemo(() => {
+    const list = Object.values(tickers).filter((t) => t.quoteVolume > 0);
+    const sorted = [...list].sort((a, b) => Math.abs(b.priceChangePercent) - Math.abs(a.priceChangePercent));
+    return sorted.slice(0, 3).map((t) => ({
+      symbol: t.symbol,
+      price: t.price,
+      change: t.priceChangePercent,
+      bias: t.priceChangePercent >= 0 ? "Continuação de Alta" : "Monitorar Reversão",
+      isPositive: t.priceChangePercent >= 0,
+    }));
+  }, [tickers]);
+
+  const openSymbolChart = (symbol: string) => {
+    setSelectedSymbol(symbol);
+    setActiveSection("chart");
+  };
+
+  const quickClosePosition = (symbol: string) => {
+    setTradePrefill({
+      symbol,
+      side: "SELL",
+      reason: "Fechamento rápido via Trading Desk",
+    });
+    setSelectedSymbol(symbol);
+    setActiveSection("chart");
+  };
+
+  const deskStatus: SystemStatusType =
+    connectionStatus === "connected"
+      ? "online"
+      : connectionStatus === "connecting"
+        ? "syncing"
+        : connectionStatus === "disconnected"
+          ? "offline"
+          : "waiting";
+
   return (
-    <div className="space-y-6 sm:space-y-8 animate-fadeIn font-instrument-sans">
-      {/* 1. AVISO CONDICIONAL DE DADOS ATRASADOS / SEM CONEXÃO */}
-      {showFreshnessBanner && (
-        <div className="flex items-center justify-between px-5 py-3 rounded-[16px] bg-[#FFF4DC] border border-[#FFE7A8] text-[#6B4300] text-[14px]">
-          <span>
-            {connectionStatus === "disconnected"
-              ? "Sem conexão com o feed em tempo real da Binance. Tentando reconectar."
-              : "As cotações estão sem atualização há mais de 3 minutos. Espere normalizar para operar."}
-          </span>
-          <button
-            onClick={() => {
-              syncBinanceCoins();
-              setBannerDismissed(true);
-            }}
-            className="font-semibold underline hover:opacity-80 transition-opacity ml-4 cursor-pointer"
-          >
-            Atualizar
-          </button>
-        </div>
-      )}
-
-      {/* 2. LINHA DE FOCO: CARTÃO ESCURO DE PATRIMÔNIO + SEUS ROBÔS */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Cartão Escuro Focal (8 colunas em desktop) */}
-        <div className="lg:col-span-7 xl:col-span-8 flex flex-col justify-between bg-[#0E1B2C] text-white p-5 sm:p-7 md:p-9 rounded-[24px] sm:rounded-[28px] shadow-[0_4px_20px_rgba(14,27,44,0.08)]">
-          <div>
-            {/* Topo do Card: Rótulo + Seletor de Exchange + Seletor de Período */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
-              <div className="flex items-center gap-2.5">
-                <span className="text-[14px] text-[#A9B7C8] font-medium">Patrimônio</span>
-                {/* Seletor Rápido de Exchange Binance | OKX */}
-                <div className="inline-flex p-0.5 bg-[#17273d] rounded-full border border-white/10 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedExchange("binance")}
-                    className={`px-2.5 py-0.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer select-none ${
-                      selectedExchange === "binance"
-                        ? "bg-white text-[#0E1B2C] font-bold shadow-xs"
-                        : "text-[#A9B7C8] hover:text-white"
-                    }`}
-                  >
-                    <span className={`w-1.5 h-1.5 rounded-full ${binanceConnected ? "bg-emerald-400" : "bg-amber-400"}`} />
-                    <span>Binance</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedExchange("okx")}
-                    className={`px-2.5 py-0.5 rounded-full transition-all flex items-center gap-1.5 cursor-pointer select-none ${
-                      selectedExchange === "okx"
-                        ? "bg-white text-[#0E1B2C] font-bold shadow-xs"
-                        : "text-[#A9B7C8] hover:text-white"
-                    }`}
-                  >
-                    <span className={`w-1.5 h-1.5 rounded-full ${okxConnected ? "bg-emerald-400" : "bg-sky-400"}`} />
-                    <span>OKX</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="inline-flex p-0.5 bg-[#17273d] rounded-full border border-white/10 text-[13px]">
-                {(["24h", "7d", "30d"] as const).map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => setPeriod(p)}
-                    className={`px-3 py-1 rounded-full transition-all ${
-                      period === p
-                        ? "bg-white text-[#0E1B2C] font-semibold shadow-xs"
-                        : "text-[#A9B7C8] hover:text-white"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Número Heroico em Serifa */}
-            <div className="pt-1">
-              <span className="font-instrument-serif text-[40px] xs:text-[48px] sm:text-[64px] md:text-[76px] tracking-[-0.02em] leading-none text-white tabular-nums">
-                {formatCurrency(totalBalance)}
-              </span>
-            </div>
-
-            {/* Pílula de Variação */}
-            <div className="flex items-center space-x-2 pt-2 pb-4">
-              <span
-                className={`px-2.5 py-0.5 rounded-full text-[13px] font-semibold tabular-nums border ${
-                  isGain
-                    ? "bg-[rgba(91,227,168,0.16)] text-[#5BE3A8] border-[rgba(91,227,168,0.3)]"
-                    : "bg-[rgba(255,138,128,0.16)] text-[#FF8A80] border-[rgba(255,138,128,0.3)]"
-                }`}
-              >
-                {isGain ? "+" : ""}
-                {formatPercent(dailyGainPct)}
-              </span>
-              <span className="text-[13px] text-[#A9B7C8]">
-                {isGain ? "+" : ""}
-                {formatCurrency(dailyGainUsd)} acumulado
-              </span>
-            </div>
-
-            {/* Gráfico de Área Suave */}
-            <div className="w-full h-32 sm:h-36 pt-2">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="neonGreen" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#5BE3A8" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="#5BE3A8" stopOpacity={0.0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis
-                    dataKey="time"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: "#6A7B92", fontSize: 11 }}
-                    interval="preserveStartEnd"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="value"
-                    stroke="#5BE3A8"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#neonGreen)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+    <div className="space-y-6">
+      {/* Cabeçalho da página (H1 = 32px / 700) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-[32px] font-bold leading-tight tracking-tight text-foreground">
+              Dashboard
+            </h1>
+            <StatusIndicator status={deskStatus} />
           </div>
-
-          {/* Rodapé do Card Escuro: MetricStrip Separado por Linhas */}
-          <div className="pt-5 mt-4 border-t border-[#223652] grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-0 sm:divide-x divide-[#223652]">
-            <div className="sm:pr-4">
-              <span className="text-[11px] sm:text-[12px] text-[#A9B7C8] block">Em caixa</span>
-              <span className="font-instrument-serif text-[20px] sm:text-[26px] text-white font-bold tabular-nums">
-                {formatCurrency(inCash)}
-              </span>
-            </div>
-            <div className="sm:px-4">
-              <span className="text-[11px] sm:text-[12px] text-[#A9B7C8] block">Investido</span>
-              <span className="font-instrument-serif text-[20px] sm:text-[26px] text-white font-bold tabular-nums">
-                {formatCurrency(invested)}
-              </span>
-            </div>
-            <div className="col-span-2 sm:col-span-1 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#223652]/60 sm:pl-4">
-              <span className="text-[11px] sm:text-[12px] text-[#A9B7C8] block">Ordens executadas</span>
-              <span className="font-instrument-serif text-[20px] sm:text-[26px] text-white font-bold tabular-nums">
-                {executedTrades}
-              </span>
-            </div>
-          </div>
+          <p className="text-[12px] font-normal text-muted-foreground mt-1">
+            {selectedExchange === "okx" ? "OKX Unified" : "Binance Spot"} · Modo{" "}
+            {tradingMode === "live" ? "Real" : "Simulado"}
+          </p>
         </div>
 
-        {/* Card Branco: Seus Robôs (5 colunas em desktop) */}
-        <div className="lg:col-span-5 xl:col-span-4 bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 sm:p-7 flex flex-col justify-between shadow-xs">
-          <div>
-            <div className="flex items-center justify-between pb-4 border-b border-[#E7EBF0] dark:border-white/10">
-              <h3 className="font-bold text-[18px] text-[#0E1B2C] dark:text-white">
-                Seus robôs
-              </h3>
-              <span className="text-[13px] text-[#4A586A] dark:text-[#94a3b8]">
-                {activeBotsCount} de {bots.length} ligados
-              </span>
-            </div>
-
-            {/* Lista dos 5 Robôs */}
-            <div className="divide-y divide-[#E7EBF0] dark:divide-white/5">
-              {bots.slice(0, 5).map((bot) => (
-                <div key={bot.id} className="py-3 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <h4 className="font-semibold text-[15px] text-[#0E1B2C] dark:text-white truncate">
-                        {bot.name}
-                      </h4>
-                      <ExchangeBadge exchange={bot.exchange} />
-                    </div>
-                    <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
-                      {bot.symbol} · {bot.strategy}
-                    </p>
-                  </div>
-                  <AppSwitch
-                    checked={bot.active}
-                    onCheckedChange={() => toggleBotActive(bot.id)}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Botão Largo Inferior */}
-          <button
-            onClick={() => setActiveSection("bot")}
-            className="w-full mt-4 py-2.5 rounded-full bg-[#EEF1F5] dark:bg-white/10 hover:bg-[#E4E8ED] text-[#0E1B2C] dark:text-white text-[14px] font-semibold transition-colors cursor-pointer"
-          >
-            Gerenciar robôs
-          </button>
+        <div className="flex items-center gap-2">
+          <AppButton variant="secondary" onClick={() => setActiveSection("ai")}>
+            <Brain className="w-4 h-4" />
+            <span>Consultar IA</span>
+          </AppButton>
+          <AppButton variant="primary" onClick={() => setActiveSection("chart")}>
+            <Plus className="w-4 h-4" />
+            <span>Operar agora</span>
+          </AppButton>
         </div>
       </div>
 
-      {/* 3. LINHA DE CONTEXTO: 3 COLUNAS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Humor do Mercado */}
-        <div className="bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 space-y-3 shadow-xs">
-          <span className="text-[14px] font-medium text-[#4A586A] dark:text-[#94a3b8] block">
-            Humor do mercado
-          </span>
-          <div className="flex items-baseline space-x-2">
-            <span className="font-instrument-serif text-[44px] leading-none text-[#0E1B2C] dark:text-white tabular-nums">
-              {marketMood.score}
-            </span>
-            <span className="text-[15px] font-medium text-[#0E1B2C] dark:text-white">
-              {marketMood.label}
+      {/* LINHA 1: Saldo Total | PnL | Exposição ao Risco */}
+      <section aria-label="Indicadores principais" className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* KPI 1: Saldo Total */}
+        <div className="bg-card border border-border rounded-[12px] shadow-sm p-6 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-medium text-muted-foreground">Saldo Total</span>
+            <AppBadge variant={tradingMode === "live" ? "negative" : "neutral"}>
+              {tradingMode === "live" ? "Real" : "Simulado"}
+            </AppBadge>
+          </div>
+          <div className="text-[24px] font-semibold tracking-tight text-foreground tabular-nums">
+            {formatCurrency(totalBalance)}
+          </div>
+          <div className="flex items-center justify-between text-[12px] text-muted-foreground pt-2 border-t border-border">
+            <span>Caixa: <strong className="text-foreground tabular-nums">{formatCurrency(inCash)}</strong></span>
+            <span>Alocado: <strong className="text-foreground tabular-nums">{formatCurrency(invested)}</strong></span>
+          </div>
+        </div>
+
+        {/* KPI 2: PnL */}
+        <div className="bg-card border border-border rounded-[12px] shadow-sm p-6 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-medium text-muted-foreground">PnL Líquido</span>
+            <AppBadge variant={isGain ? "positive" : "negative"}>
+              <span className="inline-flex items-center gap-1">
+                {isGain ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                {isGain ? "+" : ""}
+                {formatPercent(pnlPct)}
+              </span>
+            </AppBadge>
+          </div>
+          <div
+            className={cn(
+              "text-[24px] font-semibold tracking-tight tabular-nums",
+              isGain ? "text-[#22C55E]" : "text-[#EF4444]"
+            )}
+          >
+            {isGain ? "+" : ""}
+            {formatCurrency(pnlUsd)}
+          </div>
+          <div className="flex items-center justify-between text-[12px] text-muted-foreground pt-2 border-t border-border">
+            <span>Ordens: <strong className="text-foreground tabular-nums">{metrics.totalOrders}</strong></span>
+            <span>
+              Win Rate:{" "}
+              <strong className="text-foreground tabular-nums">
+                {metrics.winRate !== null ? `${metrics.winRate.toFixed(0)}%` : "—"}
+              </strong>
             </span>
           </div>
+        </div>
 
-          {/* Barra com bolinha marcadora */}
-          <div className="pt-2">
-            <div className="relative w-full h-1.5 bg-[#E4E8ED] dark:bg-white/10 rounded-full">
+        {/* KPI 3: Exposição ao Risco */}
+        <div className="bg-card border border-border rounded-[12px] shadow-sm p-6 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-medium text-muted-foreground">Exposição ao Risco</span>
+            <span className="text-[12px] font-medium text-muted-foreground tabular-nums">
+              {activeBotsCount}/{bots.length} robôs
+            </span>
+          </div>
+          <div className="text-[24px] font-semibold tracking-tight text-foreground tabular-nums">
+            {exposurePct.toFixed(1)}%
+          </div>
+          <div className="space-y-2 pt-2">
+            <div className="w-full h-1.5 bg-secondary rounded-[6px] overflow-hidden">
               <div
-                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#0E1B2C] dark:bg-white border-2 border-white shadow-xs"
-                style={{ left: `${marketMood.score}%` }}
+                className={cn(
+                  "h-full rounded-[6px] transition-all duration-150",
+                  exposurePct > 70 ? "bg-[#F59E0B]" : "bg-[#3B82F6]"
+                )}
+                style={{ width: `${exposurePct.toFixed(1)}%` }}
               />
             </div>
-            <div className="flex justify-between text-[11px] text-[#4A586A] dark:text-[#94a3b8] pt-1.5">
-              <span>Medo</span>
-              <span>Ganância</span>
+            <div className="flex items-center justify-between text-[12px] text-muted-foreground">
+              <span>{positions.length} posições abertas</span>
+              <span>{(100 - exposurePct).toFixed(1)}% livre</span>
             </div>
           </div>
-
-          <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] pt-2">
-            {marketMood.monitored > 0
-              ? `${marketMood.movers} de ${marketMood.monitored} moedas monitoradas variaram ±3% ou mais em 24h.`
-              : "Aguardando sincronização das cotações da Binance."}
-          </p>
         </div>
+      </section>
 
-        {/* Exposição */}
-        <div className="bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 space-y-3 shadow-xs">
-          <span className="text-[14px] font-medium text-[#4A586A] dark:text-[#94a3b8] block">
-            Exposição
-          </span>
-          <div className="flex items-baseline space-x-2">
-            <span className="font-instrument-serif text-[44px] leading-none text-[#0E1B2C] dark:text-white tabular-nums">
-              {cashPct.toFixed(1).replace(".", ",")}%
-            </span>
-            <span className="text-[15px] font-medium text-[#0E1B2C] dark:text-white">
-              em caixa
-            </span>
-          </div>
-
-          {/* Barra de Progresso em Caixa */}
-          <div className="pt-2">
-            <div className="w-full h-2 bg-[#E4E8ED] dark:bg-white/10 rounded-full overflow-hidden">
-              <div className="h-full bg-[#7C99B6] rounded-full" style={{ width: `${cashPct.toFixed(1)}%` }} />
+      {/* LINHA 2: Posições Abertas (1 Surface -> Tabela 44px) */}
+      <section className="bg-card border border-border rounded-[12px] shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <h3 className="text-[18px] font-semibold text-foreground">Posições Abertas</h3>
+            <div className="inline-flex p-0.5 bg-secondary rounded-[8px] border border-border text-xs">
+              <button
+                type="button"
+                onClick={() => setPositionsTab("positions")}
+                className={cn(
+                  "px-3 py-1 rounded-[6px] font-medium transition-colors duration-150 cursor-pointer",
+                  positionsTab === "positions"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                Carteira ({positions.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPositionsTab("bots")}
+                className={cn(
+                  "px-3 py-1 rounded-[6px] font-medium transition-colors duration-150 cursor-pointer",
+                  positionsTab === "bots"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                Robôs ({activeBotsCount})
+              </button>
             </div>
-          </div>
-
-          <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] pt-2">
-            Pouca exposição a quedas, mas também pouco retorno possível. Sharpe e Sortino aparecem depois de mais operações.
-          </p>
-        </div>
-
-        {/* Ordens Abertas */}
-        <div className="bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 flex flex-col justify-between shadow-xs">
-          <div className="space-y-1">
-            <span className="text-[14px] font-medium text-[#4A586A] dark:text-[#94a3b8] block">
-              Ordens abertas
-            </span>
-            <h4 className="font-bold text-[15px] text-[#0E1B2C] dark:text-white pt-1">
-              Nenhuma ordem pendente
-            </h4>
-            <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
-              Ordens Limit, Stop Loss e OCO ficam aqui até serem executadas.
-            </p>
           </div>
 
           <button
-            onClick={() => setActiveSection("chart")}
-            className="w-fit px-5 py-2 rounded-full border border-[#D3DAE3] dark:border-white/20 text-[13px] font-semibold text-[#0E1B2C] dark:text-white hover:bg-[#EEF1F5] dark:hover:bg-white/5 transition-colors cursor-pointer mt-4"
+            type="button"
+            onClick={() => setActiveSection(positionsTab === "bots" ? "bot" : "history")}
+            className="text-xs font-medium text-[#3B82F6] hover:underline cursor-pointer"
           >
-            Criar ordem
+            {positionsTab === "bots" ? "Gerenciar robôs →" : "Ver carteira completa →"}
           </button>
         </div>
-      </div>
 
-      {/* 4. SEÇÃO: SUGESTÕES DA IA */}
-      <div className="bg-white dark:bg-[#0f1622] border border-[#E7EBF0] dark:border-white/10 rounded-[24px] p-6 sm:p-7 shadow-xs space-y-4">
-        {/* Cabeçalho com Pílulas de Filtro */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h3 className="font-bold text-[18px] text-[#0E1B2C] dark:text-white">
-            Sugestões da IA
-          </h3>
-
-          <div className="inline-flex p-1 bg-[#EEF1F5] dark:bg-[#162032] rounded-full border border-[#E7EBF0] dark:border-white/10 text-[13px]">
-            {[
-              { id: "todas", label: "Todas" },
-              { id: "altas", label: "Em alta" },
-              { id: "quedas", label: "Quedas" },
-              { id: "favoritas", label: "Favoritas" },
-            ].map((f) => (
-              <button
-                key={f.id}
-                onClick={() => setAiFilter(f.id as any)}
-                className={`px-3.5 py-1 rounded-full transition-all ${
-                  aiFilter === f.id
-                    ? "bg-[#0E1B2C] text-white font-semibold shadow-xs"
-                    : "text-[#4A586A] dark:text-[#94a3b8] hover:text-[#0E1B2C]"
-                }`}
+        {positionsTab === "positions" ? (
+          positions.length === 0 ? (
+            <div className="p-8 text-center space-y-3">
+              <p className="text-sm font-medium text-foreground">Nenhuma posição aberta</p>
+              <p className="text-xs text-muted-foreground">
+                Abra uma operação no Smart Trading ou ative um robô automatizado.
+              </p>
+              <div>
+                <AppButton variant="primary" size="sm" onClick={() => setActiveSection("chart")}>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Abrir posição</span>
+                </AppButton>
+              </div>
+            </div>
+          ) : (
+            <AppTable>
+              <thead>
+                <AppTableHeaderRow>
+                  <th className="px-6">Ativo</th>
+                  <th className="px-4 text-right">Quantidade</th>
+                  <th className="px-4 text-right">Entrada</th>
+                  <th className="px-4 text-right">Valor</th>
+                  <th className="px-4 text-right">PnL</th>
+                  <th className="px-6 text-right">Ação</th>
+                </AppTableHeaderRow>
+              </thead>
+              <tbody>
+                {positions.map((pos) => {
+                  const sym = pos.symbol.endsWith("USDT") || pos.symbol.endsWith("BRL") ? pos.symbol : `${pos.symbol}USDT`;
+                  const uPnl = pos.unrealizedPnl ?? 0;
+                  const uGain = uPnl >= 0;
+                  return (
+                    <AppTableRow key={pos.symbol}>
+                      <td className="px-6 font-semibold text-foreground">{pos.symbol}</td>
+                      <td className="px-4 text-right text-muted-foreground">
+                        {Number(pos.quantity ?? 0).toFixed(4)}
+                      </td>
+                      <td className="px-4 text-right text-muted-foreground">
+                        {pos.avgPrice ? formatPrice(pos.avgPrice) : "—"}
+                      </td>
+                      <td className="px-4 text-right font-medium text-foreground">
+                        {formatCurrency(pos.marketValue ?? 0)}
+                      </td>
+                      <td
+                        className={cn(
+                          "px-4 text-right font-medium",
+                          uGain ? "text-[#22C55E]" : "text-[#EF4444]"
+                        )}
+                      >
+                        {uGain ? "+" : ""}
+                        {formatCurrency(uPnl)}
+                      </td>
+                      <td className="px-6 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <AppButton variant="secondary" size="sm" onClick={() => openSymbolChart(sym)}>
+                            Operar
+                          </AppButton>
+                          <AppButton variant="danger" size="sm" onClick={() => quickClosePosition(sym)}>
+                            Fechar
+                          </AppButton>
+                        </div>
+                      </td>
+                    </AppTableRow>
+                  );
+                })}
+              </tbody>
+            </AppTable>
+          )
+        ) : (
+          <div className="divide-y divide-border">
+            {bots.slice(0, 5).map((bot) => (
+              <div
+                key={bot.id}
+                className="h-[44px] px-6 flex items-center justify-between gap-3 hover:bg-secondary/40 transition-colors duration-150"
               >
-                {f.label}
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    className={cn(
+                      "w-2 h-2 rounded-full shrink-0",
+                      bot.active ? "bg-[#22C55E]" : "bg-muted-foreground/40"
+                    )}
+                  />
+                  <span className="text-sm font-medium text-foreground truncate">{bot.name}</span>
+                  <span className="text-xs text-muted-foreground hidden sm:inline">
+                    {bot.symbol} · {bot.strategy}
+                  </span>
+                </div>
+                <AppButton
+                  variant={bot.active ? "success" : "secondary"}
+                  size="sm"
+                  onClick={() => toggleBotActive(bot.id)}
+                >
+                  {bot.active ? "Ativo" : "Pausado"}
+                </AppButton>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* LINHA 3: Watchlist (1 Surface -> Tabela 44px) */}
+      <section className="bg-card border border-border rounded-[12px] shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Star className="w-4 h-4 text-[#F59E0B]" />
+            <h3 className="text-[18px] font-semibold text-foreground">Watchlist</h3>
+            <span className="text-xs text-muted-foreground tabular-nums">({watchlistTickers.length})</span>
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <AppInput
+              type="text"
+              value={watchlistQuery}
+              onChange={(e) => setWatchlistQuery(e.target.value)}
+              placeholder="Filtrar par..."
+              aria-label="Filtrar watchlist"
+              className="pl-9"
+            />
+          </div>
+        </div>
+
+        {watchlistTickers.length === 0 ? (
+          <div className="p-6 text-center text-xs text-muted-foreground">
+            Nenhum ativo encontrado na watchlist.
+          </div>
+        ) : (
+          <AppTable>
+            <thead>
+              <AppTableHeaderRow>
+                <th className="px-6">Par</th>
+                <th className="px-4 text-right">Preço</th>
+                <th className="px-4 text-right">24h</th>
+                <th className="px-4 text-right hidden sm:table-cell">Volume 24h</th>
+                <th className="px-6 text-right">Ação</th>
+              </AppTableHeaderRow>
+            </thead>
+            <tbody>
+              {watchlistTickers.map((t) => {
+                const pos = t.priceChangePercent >= 0;
+                return (
+                  <AppTableRow key={t.symbol} onClick={() => openSymbolChart(t.symbol)}>
+                    <td className="px-6 font-semibold text-foreground">{t.symbol}</td>
+                    <td className="px-4 text-right font-medium text-foreground">
+                      {formatPrice(t.price)}
+                    </td>
+                    <td className="px-4 text-right">
+                      <AppBadge variant={pos ? "positive" : "negative"}>
+                        {pos ? "+" : ""}
+                        {formatPercent(t.priceChangePercent)}
+                      </AppBadge>
+                    </td>
+                    <td className="px-4 text-right text-muted-foreground hidden sm:table-cell">
+                      {formatVolume(t.quoteVolume)}
+                    </td>
+                    <td className="px-6 text-right" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-2">
+                        <AppButton variant="primary" size="sm" onClick={() => openSymbolChart(t.symbol)}>
+                          Trade
+                        </AppButton>
+                        <button
+                          type="button"
+                          onClick={() => toggleWatchlist(t.symbol)}
+                          title="Remover da watchlist"
+                          className="p-1.5 rounded-[8px] text-[#F59E0B] hover:bg-secondary transition-colors duration-150 cursor-pointer"
+                        >
+                          <Star className="w-4 h-4 fill-current" />
+                        </button>
+                      </div>
+                    </td>
+                  </AppTableRow>
+                );
+              })}
+            </tbody>
+          </AppTable>
+        )}
+      </section>
+
+      {/* LINHA 4: Insights IA (1 Surface, sem nesting de cards) */}
+      <section className="bg-card border border-border rounded-[12px] shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#3B82F6]" />
+            <h3 className="text-[18px] font-semibold text-foreground">Insights IA</h3>
+          </div>
+          <div className="flex items-center gap-2">
+            <AppButton variant="secondary" size="sm" onClick={() => setActiveSection("trade-hub")}>
+              Estúdio Quant
+            </AppButton>
+            <AppButton variant="primary" size="sm" onClick={() => setActiveSection("ai")}>
+              Escanear mercado
+            </AppButton>
+          </div>
+        </div>
+
+        {aiInsights.length === 0 ? (
+          <p className="px-6 py-6 text-xs text-muted-foreground">
+            Aguardando ticks em tempo real para calcular destaques de momentum.
+          </p>
+        ) : (
+          <div className="divide-y divide-border">
+            {aiInsights.map((item) => (
+              <button
+                key={item.symbol}
+                type="button"
+                onClick={() => openSymbolChart(item.symbol)}
+                className="w-full h-[44px] px-6 flex items-center justify-between gap-4 text-left hover:bg-secondary/40 transition-colors duration-150 cursor-pointer"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-sm font-semibold text-foreground">{item.symbol}</span>
+                  <span className="text-xs text-muted-foreground truncate">{item.bias}</span>
+                </div>
+                <div className="flex items-center gap-3 shrink-0 tabular-nums">
+                  <span className="text-sm font-medium text-foreground">{formatPrice(item.price)}</span>
+                  <AppBadge variant={item.isPositive ? "positive" : "negative"}>
+                    {item.isPositive ? "+" : ""}
+                    {formatPercent(item.change)}
+                  </AppBadge>
+                </div>
               </button>
             ))}
           </div>
-        </div>
+        )}
+      </section>
 
-        {/* Caixa Interna Cinza com Ação */}
-        <div className="bg-[#F8FAFC] dark:bg-white/5 border border-[#E7EBF0] dark:border-white/10 rounded-[18px] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h4 className="font-bold text-[15px] text-[#0E1B2C] dark:text-white">
-              Escaneie o mercado para ver as melhores entradas e saídas
-            </h4>
-            <p className="text-[13px] text-[#4A586A] dark:text-[#94a3b8] max-w-xl">
-              A IA compara tendência, suporte e resistência de {marketMood.monitored > 0 ? marketMood.monitored : "centenas de"} moedas e lista só as que passam nos seus critérios.
-            </p>
+      {/* LINHA 5: Notícias + Calendário Econômico (2 Surfaces lado a lado, sem nesting) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Notícias */}
+        <section className="bg-card border border-border rounded-[12px] shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-border flex items-center gap-2">
+            <Newspaper className="w-4 h-4 text-muted-foreground" />
+            <h3 className="text-[18px] font-semibold text-foreground">Notícias</h3>
           </div>
 
-          <button
-            onClick={() => setActiveSection("ai")}
-            className="px-6 py-2.5 rounded-full bg-[#0E1B2C] dark:bg-white text-white dark:text-[#0E1B2C] text-[14px] font-semibold hover:opacity-90 transition-opacity shrink-0 cursor-pointer"
-          >
-            Escanear mercado
-          </button>
-        </div>
+          {newsLoading ? (
+            <div className="p-6 space-y-3">
+              <div className="h-8 rounded-[8px] bg-secondary animate-pulse" />
+              <div className="h-8 rounded-[8px] bg-secondary animate-pulse" />
+            </div>
+          ) : news.length === 0 ? (
+            <p className="p-6 text-xs text-muted-foreground">Nenhuma notícia recente disponível.</p>
+          ) : (
+            <div className="divide-y divide-border">
+              {news.map((item) => (
+                <a
+                  key={item.id}
+                  href={item.url || "#"}
+                  target={item.url ? "_blank" : undefined}
+                  rel={item.url ? "noopener noreferrer" : undefined}
+                  className="px-6 py-3 flex items-start justify-between gap-3 hover:bg-secondary/40 transition-colors duration-150"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2 text-[12px] text-muted-foreground">
+                      <AppBadge variant="neutral">{item.category}</AppBadge>
+                      <span className="truncate">{item.source}</span>
+                      {item.timeAgo && <span>· {item.timeAgo}</span>}
+                    </div>
+                    <p className="text-sm font-medium text-foreground line-clamp-1">{item.title}</p>
+                  </div>
+                  {item.url && <ExternalLink className="w-4 h-4 text-muted-foreground shrink-0 mt-1" />}
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Calendário Econômico */}
+        <section className="bg-card border border-border rounded-[12px] shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-border flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-muted-foreground" />
+              <h3 className="text-[18px] font-semibold text-foreground">Calendário Econômico</h3>
+            </div>
+            <span className="text-xs text-muted-foreground">Macro & Cripto</span>
+          </div>
+
+          <div className="divide-y divide-border">
+            {ECONOMIC_EVENTS.map((ev) => (
+              <div
+                key={ev.event}
+                className="h-[44px] px-6 flex items-center justify-between gap-3 text-xs hover:bg-secondary/40 transition-colors duration-150"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="font-mono text-muted-foreground w-24 shrink-0">{ev.date}</span>
+                  <span className="text-sm font-medium text-foreground truncate">{ev.event}</span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-muted-foreground hidden sm:inline">{ev.asset}</span>
+                  <AppBadge variant={ev.impact === "Alto" ? "negative" : "warning"}>
+                    {ev.impact}
+                  </AppBadge>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );
