@@ -30,13 +30,13 @@ export const useAuthStore = create<AuthState>((set) => ({
       if (res.ok) {
         const data = await res.json();
         if (data.authenticated && data.user) {
-          set({ user: data.user, isAuthenticated: true, isLoading: false });
+          set({ user: data.user, isAuthenticated: true, isLoading: false, isAuthModalOpen: false });
           return;
         }
       }
-      set({ user: null, isAuthenticated: false, isLoading: false });
+      set({ user: null, isAuthenticated: false, isLoading: false, isAuthModalOpen: true });
     } catch {
-      set({ user: null, isAuthenticated: false, isLoading: false });
+      set({ user: null, isAuthenticated: false, isLoading: false, isAuthModalOpen: true });
     }
   },
 

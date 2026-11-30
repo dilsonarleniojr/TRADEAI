@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { exchangeGoogleOAuthCode } from "@/lib/ai/google-oauth";
-import { saveGoogleOAuthCredentials } from "@/lib/ai/settings";
+import { resolveGoogleOAuthClientCredentials, saveGoogleOAuthCredentials } from "@/lib/ai/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const creds = await exchangeGoogleOAuthCode(code, origin);
+    const creds = await exchangeGoogleOAuthCode(code, origin, resolveGoogleOAuthClientCredentials());
     saveGoogleOAuthCredentials(creds);
     const res = NextResponse.redirect(`${origin}/?google_oauth=connected`);
     res.cookies.delete("tradeai_google_oauth_state");

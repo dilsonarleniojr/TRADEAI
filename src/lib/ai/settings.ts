@@ -20,9 +20,11 @@ interface StoredVertexSettings {
 }
 
 interface StoredGoogleOAuthSettings {
-  accessToken: string;   // cifrado com sealSecret
+  clientId?: string;     // cifrado com sealSecret
+  clientSecret?: string; // cifrado com sealSecret
+  accessToken?: string;  // cifrado com sealSecret
   refreshToken?: string; // cifrado com sealSecret
-  expiresAt: number;
+  expiresAt?: number;
   email?: string;
 }
 
@@ -75,6 +77,19 @@ function write(s: StoredSettings) {
 
 export type KeySource = "app" | "env" | "vertex" | "google_oauth" | null;
 
+export function resolveGoogleOAuthClientCredentials(): {
+  clientId: string;
+  clientSecret: string;
+} | null {
+  const s = read();
+  const appId = s.googleOAuth?.clientId ? openSecret(s.googleOAuth.clientId) : null;
+  const appSecret = s.googleOAuth?.clientSecret ? openSecret(s.googleOAuth.clientSecret) : null;
+  if (appId && appSecret) {
+    return { clientId: appId, clientSecret: appSecret };
+  }
+  return getGoogleOAuthClientConfig();
+}
+
 export function hasGoogleOAuthConfigured(): boolean {
   const s = read();
   return Boolean(s.googleOAuth?.accessToken && (openSecret(s.googleOAuth.accessToken) || s.googleOAuth.refreshToken));
@@ -82,12 +97,13 @@ export function hasGoogleOAuthConfigured(): boolean {
 
 export function saveGoogleOAuthCredentials(creds: GoogleOAuthCredentials): void {
   const s = read();
-  const prevRefresh = s.googleOAuth?.refreshToken;
+  const prev = s.googleOAuth;
   s.googleOAuth = {
+    ...prev,
     accessToken: sealSecret(creds.accessToken),
-    refreshToken: creds.refreshToken ? sealSecret(creds.refreshToken) : prevRefresh,
+    refreshToken: creds.refreshToken ? sealSecret(creds.refreshToken) : prev?.refreshToken,
     expiresAt: creds.expiresAt,
-    email: creds.email || s.googleOAuth?.email,
+    email: creds.email || prev?.email,
   };
   write(s);
 }
@@ -107,7 +123,7 @@ export async function getGoogleOAuthAccessToken(): Promise<string | null> {
     return accessToken || null;
   }
 
-  const refreshed = await refreshGoogleOAuthToken(refreshToken);
+  const refreshed = await refreshGoogleOAuthToken(refreshToken, resolveGoogleOAuthClientCredentials());
   s.googleOAuth = {
     ...s.googleOAuth,
     accessToken: sealSecret(refreshed.accessToken),
@@ -268,7 +284,7 @@ export function getPublicSettings(): PublicSettings {
     }),
     googleOAuth: {
       configured: googleOAuthReady,
-      clientConfigured: Boolean(getGoogleOAuthClientConfig()),
+      clientConfigured: Boolean(resolveGoogleOAuthClientCredentials()),
       email: s.googleOAuth?.email ?? null,
     },
     vertex: {
@@ -295,6 +311,8 @@ export interface SettingsUpdate {
   vertexServiceAccountJson?: string;
   clearVertex?: boolean;
   clearGoogleOAuth?: boolean;
+  googleOAuthClientId?: string;
+  googleOAuthClientSecret?: string;
 }
 
 export function updateSettings(u: SettingsUpdate): void {
@@ -328,7 +346,25 @@ export function updateSettings(u: SettingsUpdate): void {
   }
 
   if (u.clearGoogleOAuth) {
-    delete s.googleOAuth;
+    if (s.googleOAuth) {
+      delete s.googleOAuth.accessToken;
+      delete s.googleOAuth.refreshToken;
+      delete s.googleOAuth.expiresAt;
+      delete s.googleOAuth.email;
+    }
+  }
+
+  if (typeof u.googleOAuthClientId === "string" && u.googleOAuthClientId.trim()) {
+    s.googleOAuth = {
+      ...(s.googleOAuth || {}),
+      clientId: sealSecret(u.googleOAuthClientId.trim()),
+    };
+  }
+  if (typeof u.googleOAuthClientSecret === "string" && u.googleOAuthClientSecret.trim()) {
+    s.googleOAuth = {
+      ...(s.googleOAuth || {}),
+      clientSecret: sealSecret(u.googleOAuthClientSecret.trim()),
+    };
   }
 
   if (u.clearVertex) {

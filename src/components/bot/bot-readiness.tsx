@@ -368,11 +368,17 @@ export function BotReadinessBar() {
             Conexões:
           </span>
           {probes.map((p) => (
-            <span
+            <button
+              type="button"
               key={p.key}
-              title={p.result.detail}
+              onClick={() => {
+                const store = useCryptoStore.getState();
+                if (p.key === "ai") store.setOpenAiSettingsModal(true);
+                else store.setOpenApiSettingsModal(true);
+              }}
+              title={`${p.result.detail} — Clique para configurar ${p.name}`}
               className={cn(
-                "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium",
+                "inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium cursor-pointer hover:opacity-85 transition-opacity",
                 probePillClasses(p.result.status)
               )}
             >
@@ -381,7 +387,7 @@ export function BotReadinessBar() {
               {p.result.status !== "checking" && (
                 <span className="opacity-75 hidden sm:inline">· {p.result.detail}</span>
               )}
-            </span>
+            </button>
           ))}
         </div>
 

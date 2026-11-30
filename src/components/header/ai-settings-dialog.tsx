@@ -113,6 +113,8 @@ export function AiSettingsDialog({ open, onOpenChange }: AiSettingsDialogProps) 
   const [vertexProjectId, setVertexProjectId] = useState("");
   const [vertexLocation, setVertexLocation] = useState("us-central1");
   const [vertexJson, setVertexJson] = useState("");
+  const [googleClientId, setGoogleClientId] = useState("");
+  const [googleClientSecret, setGoogleClientSecret] = useState("");
   const [models, setModels] = useState<string[]>([]);
   const [busy, setBusy] = useState<"save" | "test" | "models" | "activate" | null>(null);
   const [test, setTest] = useState<TestResult | null>(null);
@@ -301,6 +303,30 @@ export function AiSettingsDialog({ open, onOpenChange }: AiSettingsDialogProps) 
     } catch (e: any) {
       toast({ title: "Erro ao ativar", description: e.message, variant: "destructive" });
     } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleSaveAndConnectGoogle = async () => {
+    if (!googleClientId.trim() || !googleClientSecret.trim()) {
+      toast({
+        title: "Preencha Client ID e Client Secret",
+        description: "Clique em 'Abrir Google Cloud' para criar/copiar o OAuth Client ID.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setBusy("save");
+    try {
+      await put({
+        googleOAuthClientId: googleClientId.trim(),
+        googleOAuthClientSecret: googleClientSecret.trim(),
+      });
+      setGoogleClientId("");
+      setGoogleClientSecret("");
+      window.location.href = "/api/ai/oauth/google/start";
+    } catch (e: any) {
+      toast({ title: "Erro ao salvar OAuth", description: e.message, variant: "destructive" });
       setBusy(null);
     }
   };
@@ -878,14 +904,50 @@ export function AiSettingsDialog({ open, onOpenChange }: AiSettingsDialogProps) 
                       </Button>
                     </div>
                   ) : (
-                    <div className="text-[11px] text-muted-foreground leading-relaxed">
-                      Para habilitar o botão <strong>Conectar com Google</strong> sem faturamento, defina{" "}
-                      <code className="text-cyan-300">GOOGLE_OAUTH_CLIENT_ID</code> e{" "}
-                      <code className="text-cyan-300">GOOGLE_OAUTH_CLIENT_SECRET</code> no <code className="text-cyan-300">.env</code>{" "}
-                      com redirect URI{" "}
-                      <code className="text-cyan-300">
-                        {typeof window !== "undefined" ? `${window.location.origin}/api/ai/oauth/google/callback` : "/api/ai/oauth/google/callback"}
-                      </code>.
+                    <div className="space-y-2 pt-0.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          1. Crie um <strong>OAuth Client ID (Web)</strong> no Google Cloud (sem faturamento) com Redirect URI:{" "}
+                          <code className="text-cyan-300">
+                            {typeof window !== "undefined" ? `${window.location.origin}/api/ai/oauth/google/callback` : "/api/ai/oauth/google/callback"}
+                          </code>
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => window.open("https://console.cloud.google.com/apis/credentials", "_blank", "noopener,noreferrer")}
+                          className="h-7 px-2.5 text-[11px] border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10 cursor-pointer shrink-0"
+                        >
+                          <ExternalLink className="w-3 h-3 mr-1" /> Abrir Google Cloud
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <Input
+                          value={googleClientId}
+                          onChange={(e) => setGoogleClientId(e.target.value)}
+                          placeholder="Google Client ID (...apps.googleusercontent.com)"
+                          className="h-8 text-xs font-mono bg-background/80"
+                        />
+                        <Input
+                          type="password"
+                          value={googleClientSecret}
+                          onChange={(e) => setGoogleClientSecret(e.target.value)}
+                          placeholder="Google Client Secret"
+                          className="h-8 text-xs font-mono bg-background/80"
+                        />
+                      </div>
+                      <div className="flex justify-end">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={handleSaveAndConnectGoogle}
+                          disabled={busy !== null}
+                          className="h-8 px-3 text-xs bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer"
+                        >
+                          2. Salvar e Conectar com Google
+                        </Button>
+                      </div>
                     </div>
                   )}
                 </div>

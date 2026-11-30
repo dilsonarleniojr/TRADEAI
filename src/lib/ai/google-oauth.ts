@@ -15,11 +15,15 @@ export function getGoogleOAuthClientConfig(): {
   return { clientId, clientSecret };
 }
 
-export function buildGoogleOAuthAuthorizeUrl(origin: string, state: string): string {
-  const cfg = getGoogleOAuthClientConfig();
+export function buildGoogleOAuthAuthorizeUrl(
+  origin: string,
+  state: string,
+  overrideCfg?: { clientId: string; clientSecret: string } | null
+): string {
+  const cfg = overrideCfg ?? getGoogleOAuthClientConfig();
   if (!cfg) {
     throw new Error(
-      "GOOGLE_OAUTH_CLIENT_ID e GOOGLE_OAUTH_CLIENT_SECRET não configurados no .env."
+      "GOOGLE_OAUTH_CLIENT_ID e GOOGLE_OAUTH_CLIENT_SECRET não configurados."
     );
   }
   const redirectUri = `${origin}/api/ai/oauth/google/callback`;
@@ -41,12 +45,13 @@ export function buildGoogleOAuthAuthorizeUrl(origin: string, state: string): str
 
 export async function exchangeGoogleOAuthCode(
   code: string,
-  origin: string
+  origin: string,
+  overrideCfg?: { clientId: string; clientSecret: string } | null
 ): Promise<GoogleOAuthCredentials> {
-  const cfg = getGoogleOAuthClientConfig();
+  const cfg = overrideCfg ?? getGoogleOAuthClientConfig();
   if (!cfg) {
     throw new Error(
-      "GOOGLE_OAUTH_CLIENT_ID e GOOGLE_OAUTH_CLIENT_SECRET não configurados no .env."
+      "GOOGLE_OAUTH_CLIENT_ID e GOOGLE_OAUTH_CLIENT_SECRET não configurados."
     );
   }
   const redirectUri = `${origin}/api/ai/oauth/google/callback`;
@@ -103,12 +108,13 @@ export async function exchangeGoogleOAuthCode(
 }
 
 export async function refreshGoogleOAuthToken(
-  refreshToken: string
+  refreshToken: string,
+  overrideCfg?: { clientId: string; clientSecret: string } | null
 ): Promise<{ accessToken: string; expiresAt: number }> {
-  const cfg = getGoogleOAuthClientConfig();
+  const cfg = overrideCfg ?? getGoogleOAuthClientConfig();
   if (!cfg) {
     throw new Error(
-      "GOOGLE_OAUTH_CLIENT_ID e GOOGLE_OAUTH_CLIENT_SECRET não configurados no .env."
+      "GOOGLE_OAUTH_CLIENT_ID e GOOGLE_OAUTH_CLIENT_SECRET não configurados."
     );
   }
   const body = new URLSearchParams({

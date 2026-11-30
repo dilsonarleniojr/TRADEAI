@@ -62,6 +62,7 @@ export function SystemStatusPopover() {
 
   const [latencyMs, setLatencyMs] = useState<number>(24);
   const [retesting, setRetesting] = useState(false);
+  const [popoverOpen, setPopoverOpen] = useState(false);
   const activeBots = bots.filter((b) => b.active).length;
 
   useEffect(() => {
@@ -105,8 +106,18 @@ export function SystemStatusPopover() {
     }
   };
 
+  const handleProbeClick = (key: string) => {
+    setPopoverOpen(false);
+    const store = useCryptoStore.getState();
+    if (key === "ai") {
+      store.setOpenAiSettingsModal(true);
+    } else if (key === "binance" || key === "okx") {
+      store.setOpenApiSettingsModal(true);
+    }
+  };
+
   return (
-    <Popover>
+    <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
@@ -205,9 +216,12 @@ export function SystemStatusPopover() {
 
             <div className="space-y-1.5">
               {probes.map((p) => (
-                <div
+                <button
+                  type="button"
                   key={p.key}
-                  className="p-2 rounded-lg bg-secondary/35 border border-border/40 flex items-start gap-2"
+                  onClick={() => handleProbeClick(p.key)}
+                  title={`Clique para configurar ${p.title}`}
+                  className="w-full text-left p-2 rounded-lg bg-secondary/35 hover:bg-secondary/70 border border-border/40 hover:border-primary/40 transition-colors flex items-start gap-2 cursor-pointer"
                 >
                   <span className={cn("w-2 h-2 rounded-full mt-1 shrink-0", statusDotClass(p.result.status))} />
                   <div className="min-w-0 flex-1">
@@ -221,7 +235,7 @@ export function SystemStatusPopover() {
                       {p.result.detail}
                     </p>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>

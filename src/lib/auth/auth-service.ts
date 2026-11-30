@@ -121,7 +121,7 @@ export class AuthService {
       email: emailKey,
       passwordHash,
       twoFactorSecret,
-      twoFactorEnabled: params.enableTwoFactor ?? true,
+      twoFactorEnabled: params.enableTwoFactor ?? false,
       createdAt: new Date().toISOString(),
       lastLoginAt: new Date().toISOString(),
     };
@@ -169,8 +169,9 @@ export class AuthService {
       throw new Error('Credenciais inválidas.');
     }
 
-    // Check 2FA
-    if (user.twoFactorEnabled) {
+    // 2FA TOTP temporariamente desabilitado por padrão até configuração explícita do QR Code
+    const enforceTwoFactor = process.env.TRADEAI_ENFORCE_2FA === 'true';
+    if (enforceTwoFactor && user.twoFactorEnabled) {
       if (!params.twoFactorCode) {
         return {
           user: this.toPublicProfile(user),

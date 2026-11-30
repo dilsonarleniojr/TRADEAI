@@ -58,6 +58,8 @@ export async function PUT(request: NextRequest) {
   }
   if (body.clearVertex === true) update.clearVertex = true;
   if (body.clearGoogleOAuth === true) update.clearGoogleOAuth = true;
+  if (typeof body.googleOAuthClientId === "string") update.googleOAuthClientId = body.googleOAuthClientId;
+  if (typeof body.googleOAuthClientSecret === "string") update.googleOAuthClientSecret = body.googleOAuthClientSecret;
 
   try {
     updateSettings(update);

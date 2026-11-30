@@ -56,6 +56,24 @@ export function TopNav() {
     void checkSession();
   }, [checkSession]);
 
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const mode = useCryptoStore.getState().tradingMode;
+    const exchange = useCryptoStore.getState().selectedExchange || "binance";
+    void Promise.allSettled([
+      fetch(`/api/account?mode=${mode}&exchange=${exchange}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j?.success && j?.data) useCryptoStore.getState().setAccount(j.data);
+        }),
+      fetch(`/api/trades?mode=${mode}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j?.success && Array.isArray(j?.data)) useCryptoStore.getState().setTrades(j.data);
+        }),
+    ]);
+  }, [isAuthenticated]);
+
   const {
     activeSection,
     setActiveSection,
