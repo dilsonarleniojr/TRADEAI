@@ -580,8 +580,8 @@ export const createBotSlice: StateCreator<
   activeExecutionReport: null,
   protectionSettings: riskManager.getProtectionSettings(),
   fleetAutoRotationEnabled: typeof window !== "undefined"
-    ? window.localStorage.getItem("tradeai_fleet_auto_rotation") !== "false"
-    : true,
+    ? window.localStorage.getItem("tradeai_fleet_auto_rotation") === "true"
+    : false,
 
   setFleetAutoRotationEnabled: (enabled) => {
     if (typeof window !== "undefined") {

@@ -1165,18 +1165,9 @@ async function tickMultiBotFleetLocked(callbacks?: MultiBotEngineCallbacks) {
   const activeBots = bots.filter((b) => b.active);
   if (activeBots.length === 0) return;
 
-  // 🔄 AUTO-ROTAÇÃO AUTÔNOMA DA FROTA (Pilar 3):
-  // Se a rotação contínua estiver ativada e o intervalo de 4h tiver expirado,
-  // busca os novos líderes da Binance e atualiza robôs ociosos sem afetar trades abertos.
-  if (
-    store.fleetAutoRotationEnabled &&
-    Date.now() - lastFleetRotationCheck >= FLEET_ROTATION_INTERVAL_MS
-  ) {
-    lastFleetRotationCheck = Date.now();
-    rotateFleetWithTopScanner().catch((e) =>
-      console.warn("[MultiBotFleet] Falha na auto-rotação em background:", e.message)
-    );
-  }
+  // 🔄 ROTAÇÃO DA FROTA:
+  // Desativada no loop automático para garantir que nenhum robô seja criado ou alterado
+  // pela IA/scanner sem consentimento explícito do usuário (acionamento apenas manual).
 
   // Sempre sincroniza o saldo real da conta (Binance Spot ou OKX V5) periodicamente para que o portfólio esteja sempre atualizado
   if (tradingMode === "live" && Date.now() - lastFleetAccountSync >= 4000) {
@@ -4228,21 +4219,12 @@ export function adoptOrphanPositionWithBot(symbol: string, callbacks?: MultiBotE
   };
 
   if (!targetId) {
-    targetId = store.addBot({
-      name: `Bot ${cleanSym} — Gestor de Saída`,
-      symbol: fullPair,
-      strategy: "QUANT_ENSEMBLE",
-      active: true,
-      takeProfit: 2.0,
-      stopLoss: 1.5,
-      trailingStop: true,
-      trailingStopDistance: 0.45,
-      trailingTakeProfit: true,
-      trailingTakeProfitDistance: 0.40,
-      autoBreakEven: true,
-      usePartialTp: true,
-      position: initialPosition,
+    // Nunca criar novos robôs automaticamente sem consentimento explícito do usuário
+    store.addBotLog({
+      message: `🛡️ [Governança] Ativo ${cleanSym} sem robô associado. Criação automática bloqueada — crie ou associe um robô manualmente se desejar gerenciá-lo.`,
+      type: "warning",
     });
+    return null;
   } else {
     store.updateBotPosition(targetId, initialPosition);
     store.updateBot(targetId, {

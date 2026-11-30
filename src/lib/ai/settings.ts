@@ -40,19 +40,30 @@ interface StoredSettings {
 
 const FILE = path.join(process.cwd(), ".data", "ai-settings.json");
 
+const DEFAULT_ACTIVE_PROVIDERS: AIProviderId[] = ["gemini", "openrouter", "groq"];
+
+const DEFAULT_MODELS: Partial<Record<AIProviderId, string>> = {
+  gemini: "gemini-3.5-flash-lite",
+  openrouter: "nvidia/nemotron-3-ultra-550b-a55b:free",
+  groq: "openai/gpt-oss-120b",
+};
+
 function read(): StoredSettings {
   try {
     const raw = JSON.parse(fs.readFileSync(FILE, "utf8"));
     const primary = isProviderId(raw.provider) ? raw.provider : DEFAULT_PROVIDER;
     const active = Array.isArray(raw.activeProviders)
       ? (raw.activeProviders.filter(isProviderId) as AIProviderId[])
-      : [primary];
+      : DEFAULT_ACTIVE_PROVIDERS;
 
     return {
       provider: primary,
-      activeProviders: active.length > 0 ? active : [primary],
+      activeProviders: active.length > 0 ? active : DEFAULT_ACTIVE_PROVIDERS,
       multiAiEnabled: typeof raw.multiAiEnabled === "boolean" ? raw.multiAiEnabled : true,
-      models: typeof raw.models === "object" && raw.models ? raw.models : {},
+      models: {
+        ...DEFAULT_MODELS,
+        ...(typeof raw.models === "object" && raw.models ? raw.models : {}),
+      },
       keys: typeof raw.keys === "object" && raw.keys ? raw.keys : {},
       vertex: typeof raw.vertex === "object" && raw.vertex ? raw.vertex : undefined,
       googleOAuth: typeof raw.googleOAuth === "object" && raw.googleOAuth ? raw.googleOAuth : undefined,
@@ -60,9 +71,9 @@ function read(): StoredSettings {
   } catch {
     return {
       provider: DEFAULT_PROVIDER,
-      activeProviders: [DEFAULT_PROVIDER],
+      activeProviders: DEFAULT_ACTIVE_PROVIDERS,
       multiAiEnabled: true,
-      models: {},
+      models: { ...DEFAULT_MODELS },
       keys: {},
       vertex: undefined,
       googleOAuth: undefined,

@@ -81,7 +81,7 @@ export const AI_PROVIDERS: AIProviderInfo[] = [
     name: "OpenRouter",
     vendor: "OpenRouter (Gratuitos & Pro)",
     envKeys: ["OPENROUTER_API_KEY"],
-    defaultModel: "openrouter/free",
+    defaultModel: "nvidia/nemotron-3-ultra-550b-a55b:free",
     suggestedModels: [
       "openrouter/free",
       "nvidia/nemotron-3.5-lightning:free",
@@ -97,7 +97,7 @@ export const AI_PROVIDERS: AIProviderInfo[] = [
     name: "Groq",
     vendor: "Groq LPU (Gratuito & Ultra-Rápido)",
     envKeys: ["GROQ_API_KEY"],
-    defaultModel: "qwen/qwen3.8-27b",
+    defaultModel: "openai/gpt-oss-120b",
     suggestedModels: [
       "qwen/qwen3.8-27b",
       "openai/gpt-oss-20b",
