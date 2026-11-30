@@ -550,6 +550,11 @@ export function BotPortfolio() {
                       </div>
 
                       {/* Ações Inteligentes para a Posição */}
+                      {["BRL", "EUR", "TRY", "USDC", "FDUSD"].includes(pos.symbol.toUpperCase()) ? (
+                        <div className="pt-1 border-t border-border/30 text-[10px] text-muted-foreground">
+                          Saldo em caixa ({pos.symbol.toUpperCase()}) — use na aba Mercado para comprar criptos
+                        </div>
+                      ) : (
                       <div className="flex items-center gap-1.5 pt-1 border-t border-border/30">
                         {isAiManaging ? (
                           <>
@@ -604,6 +609,7 @@ export function BotPortfolio() {
                           </>
                         )}
                       </div>
+                      )}
                     </div>
                   );
                 })}
