@@ -221,6 +221,10 @@ function startWorkerStream() {
           structuredLogger.log("MARKET_DATA", "WARN", `Erro na thread de worker Binance: ${err.message}`, {
             symbol: err.symbol,
           });
+          if (globalSocket && globalSocket.connected) {
+            activeMarketSource = "socket";
+            syncSocketSubscriptions(globalSocket);
+          }
         }
       }
     );
@@ -457,8 +461,50 @@ export function useBinanceStream() {
     startWorkerStream();
     connectSocket();
 
+    // Watchdog de fallback: se nenhum tick atualizar lastMarketUpdate em > 8s com aba visível,
+    // ativa Socket.IO como fallback e faz refresh leve REST para evitar "Dados atrasados" falso.
+    const staleFallbackInterval = setInterval(() => {
+      if (isDocumentHidden) return;
+      const store = useCryptoStore.getState();
+      if (store.lastMarketUpdate <= 0) return;
+      const age = Date.now() - store.lastMarketUpdate;
+      if (age <= 8000) return;
+
+      if (activeMarketSource === "worker" && globalSocket && globalSocket.connected) {
+        activeMarketSource = "socket";
+        syncSocketSubscriptions(globalSocket);
+      }
+
+      if (age > 9000) {
+        fetch("/api/market/ticker", { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((arr) => {
+            if (!Array.isArray(arr) || arr.length === 0) return;
+            const patch: Record<string, TickerData> = {};
+            for (const item of arr) {
+              if (!item?.symbol) continue;
+              patch[item.symbol] = {
+                symbol: item.symbol,
+                price: parseFloat(item.lastPrice),
+                priceChange: parseFloat(item.priceChange),
+                priceChangePercent: parseFloat(item.priceChangePercent),
+                high: parseFloat(item.highPrice),
+                low: parseFloat(item.lowPrice),
+                volume: parseFloat(item.volume),
+                quoteVolume: parseFloat(item.quoteVolume),
+              };
+            }
+            if (Object.keys(patch).length > 0) {
+              useCryptoStore.getState().applyRealtimeFrameBatch(patch);
+            }
+          })
+          .catch(() => {});
+      }
+    }, 5000);
+
     return () => {
       mounted = false;
+      clearInterval(staleFallbackInterval);
       activeHookCount--;
       if (activeHookCount <= 0) {
         console.log("[BinanceStream] No active hooks left, cleaning up connections & worker");

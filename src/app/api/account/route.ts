@@ -78,13 +78,15 @@ async function fetchAllPrices(testnet: boolean): Promise<Record<string, number>>
   } catch (err: any) {
     // circuit breaker já absorve
   }
-  if (Object.keys(prices).length === 0) {
+  if (Object.keys(prices).length === 0 || !prices['USDTBRL']) {
     try {
       const base = testnet ? 'https://testnet.binance.vision' : 'https://api.binance.com';
       const res = await fetch(`${base}/api/v3/ticker/price`, { signal: AbortSignal.timeout(5000), cache: 'no-store' });
       if (res.ok) {
         const list: { symbol: string; price: string }[] = await res.json();
-        for (const item of list) prices[item.symbol] = parseFloat(item.price);
+        for (const item of list) {
+          if (!prices[item.symbol]) prices[item.symbol] = parseFloat(item.price);
+        }
       }
     } catch (err: any) {
       console.warn('[Account API] Ticker direto da Binance falhou:', err.message);
@@ -294,7 +296,7 @@ async function buildLiveAccount(apiKey: string, apiSecret: string, testnet: bool
     const costKnown = !!cost && cost.avgPrice > 0;
     const avgPrice = costKnown ? cost.avgPrice : priced.price;
     const pos: PositionOut = {
-      symbol: priced.symbol === 'USDT' ? `${b.asset}` : priced.symbol,
+      symbol: priced.symbol === 'USDT' ? `${b.asset}` : b.asset === 'BRL' ? 'BRL' : priced.symbol,
       quantity,
       avgPrice,
       marketPrice: priced.price,

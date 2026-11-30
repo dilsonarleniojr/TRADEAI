@@ -156,12 +156,23 @@ export const useCryptoStore = create<CryptoStore>()((...a) => ({
         };
       });
 
-      if (!tickersChanged && !activeBotsChanged && !botsChanged) {
+      const now = Date.now();
+      const shouldRefreshHeartbeat =
+        !tickersChanged &&
+        Object.keys(batch).length > 0 &&
+        state.lastMarketUpdate > 0 &&
+        now - state.lastMarketUpdate > 3000;
+
+      if (!tickersChanged && !activeBotsChanged && !botsChanged && !shouldRefreshHeartbeat) {
         return state;
       }
 
       return {
-        ...(tickersChanged ? { tickers: nextTickers, lastMarketUpdate: Date.now() } : {}),
+        ...(tickersChanged
+          ? { tickers: nextTickers, lastMarketUpdate: now }
+          : shouldRefreshHeartbeat
+            ? { lastMarketUpdate: now }
+            : {}),
         ...(activeBotsChanged ? { activeBots: nextActiveBots, marginLedger: nextMarginLedger } : {}),
         ...(botsChanged ? { bots: nextBots } : {}),
       };

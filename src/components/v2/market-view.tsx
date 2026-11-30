@@ -6,6 +6,7 @@ import { useDataProvider } from "@/lib/data-provider";
 import { AppSwitch } from "./atoms";
 import { formatCurrency, formatPercent, formatPrice } from "@/lib/format";
 import { validateQuickTradeExecution, stripQuoteAsset } from "@/components/chart/quick-trade-guard";
+import { splitSymbolPair } from "@/lib/binance-spot-sync";
 import { ChartSection } from "@/components/chart/chart-section";
 import { OrderBook } from "@/components/chart/order-book";
 import { ChatSection } from "@/components/ai/chat-section";
@@ -249,10 +250,21 @@ export function MarketView() {
   }, [activeSection]);
 
   const targetSymbol = (selectedSymbol || "BTCUSDT").toUpperCase();
-  const baseAsset = stripQuoteAsset(targetSymbol);
+  const { base: baseAsset, quote: quoteAsset } = splitSymbolPair(targetSymbol);
   const price = ticker?.price;
   const unifiedMetrics = useUnifiedPortfolioMetrics();
-  const availableBalance = unifiedMetrics.cashBalance;
+  const availableBalance = useMemo(() => {
+    if (quoteAsset === "USDT") return unifiedMetrics.cashBalance;
+    const quotePos = (portfolio?.positions || []).find((p) => {
+      const s = (p.symbol || "").toUpperCase();
+      return (
+        s === quoteAsset ||
+        (quoteAsset === "BRL" && s === "USDTBRL") ||
+        stripQuoteAsset(s) === quoteAsset
+      );
+    });
+    return quotePos?.quantity ?? 0;
+  }, [quoteAsset, unifiedMetrics.cashBalance, portfolio?.positions]);
   const heldPosition = useMemo(
     () =>
       (portfolio?.positions || []).find(
@@ -260,7 +272,7 @@ export function MarketView() {
       ),
     [portfolio?.positions, targetSymbol, baseAsset]
   );
-  const heldQty = heldPosition?.quantity ?? 0;
+  const heldQty = baseAsset === "USDT" ? unifiedMetrics.cashBalance : (heldPosition?.quantity ?? 0);
 
   // Limpa níveis de IA e feedback de ordem ao trocar de par (evita mostrar Stop/Alvo do BTC em outro ativo)
   useEffect(() => {
@@ -819,12 +831,12 @@ export function MarketView() {
               <span className="text-[#4A586A] dark:text-[#94a3b8]">Disponível</span>
               <span className="font-bold text-[#0E1B2C] dark:text-white tabular-nums">
                 {tradeSide === "buy"
-                  ? `${formatCurrency(availableBalance)} USDT`
+                  ? `${formatCurrency(availableBalance)} ${quoteAsset}`
                   : `${heldQty > 0 ? heldQty.toFixed(6).replace(/\.?0+$/, "") : "0"} ${baseAsset}`}
               </span>
             </div>
 
-            {/* Campo de Valor com USDT */}
+            {/* Campo de Valor com Quote Asset */}
             <div className="space-y-1.5">
               <label className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
                 {tradeSide === "buy" ? "Valor da compra" : "Valor da venda"}
@@ -841,7 +853,7 @@ export function MarketView() {
                   className="w-full h-12 px-4 pr-14 rounded-[14px] border border-[#D3DAE3] dark:border-white/20 bg-transparent text-[16px] font-bold font-instrument-sans text-[#0E1B2C] dark:text-white focus:outline-none focus:border-[#1F5FD6]"
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[13px] text-[#4A586A] font-semibold">
-                  USDT
+                  {quoteAsset}
                 </span>
               </div>
               {price && parseAmountInput(tradeAmount) > 0 && (
