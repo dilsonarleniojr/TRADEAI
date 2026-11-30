@@ -36,45 +36,45 @@ export async function POST(request: NextRequest) {
     const splits =
       normalizedExchange === "okx"
         ? [
-            {
-              exchange: "OKX Unified Spot (USDC)",
-              volume: Number((numericVolume * 0.6).toFixed(4)),
-              percentage: 60,
-              estSlippagePct: 0.018,
-            },
-            {
-              exchange: "OKX Smart Liquidity Pool",
-              volume: Number((numericVolume * 0.3).toFixed(4)),
-              percentage: 30,
-              estSlippagePct: 0.032,
-            },
-            {
-              exchange: "Cross-OTC Aggregator",
-              volume: Number((numericVolume * 0.1).toFixed(4)),
-              percentage: 10,
-              estSlippagePct: 0.01,
-            },
-          ]
+          {
+            exchange: "OKX Unified Spot (USDC)",
+            volume: Number((numericVolume * 0.6).toFixed(4)),
+            percentage: 60,
+            estSlippagePct: 0.018,
+          },
+          {
+            exchange: "OKX Smart Liquidity Pool",
+            volume: Number((numericVolume * 0.3).toFixed(4)),
+            percentage: 30,
+            estSlippagePct: 0.032,
+          },
+          {
+            exchange: "Cross-OTC Aggregator",
+            volume: Number((numericVolume * 0.1).toFixed(4)),
+            percentage: 10,
+            estSlippagePct: 0.01,
+          },
+        ]
         : [
-            {
-              exchange: "Binance Spot (USDT)",
-              volume: Number((numericVolume * 0.55).toFixed(4)),
-              percentage: 55,
-              estSlippagePct: 0.02,
-            },
-            {
-              exchange: "Binance Deep Liquidity Book",
-              volume: Number((numericVolume * 0.35).toFixed(4)),
-              percentage: 35,
-              estSlippagePct: 0.038,
-            },
-            {
-              exchange: "Cross-OTC Pool",
-              volume: Number((numericVolume * 0.1).toFixed(4)),
-              percentage: 10,
-              estSlippagePct: 0.01,
-            },
-          ];
+          {
+            exchange: "Binance Spot (USDT)",
+            volume: Number((numericVolume * 0.55).toFixed(4)),
+            percentage: 55,
+            estSlippagePct: 0.02,
+          },
+          {
+            exchange: "Binance Deep Liquidity Book",
+            volume: Number((numericVolume * 0.35).toFixed(4)),
+            percentage: 35,
+            estSlippagePct: 0.038,
+          },
+          {
+            exchange: "Cross-OTC Pool",
+            volume: Number((numericVolume * 0.1).toFixed(4)),
+            percentage: 10,
+            estSlippagePct: 0.01,
+          },
+        ];
 
     const weightedSlippagePct = splits.reduce(
       (acc, s) => acc + (s.percentage / 100) * s.estSlippagePct,

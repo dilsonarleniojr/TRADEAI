@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
 
     if (exchange === "okx") {
       const okxCreds = getOkxCredentials(req);
-      if (!okxCreds?.apiKey || !okxCreds?.secretKey || !okxCreds?.passphrase) {
+      if (!okxCreds?.apiKey || !okxCreds?.apiSecret || !okxCreds?.passphrase) {
         if (allowPaperFallback) {
           return NextResponse.json({
             success: true,

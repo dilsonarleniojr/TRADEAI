@@ -231,9 +231,8 @@ export function OrphanOrdersDialog({ open, onOpenChange }: OrphanOrdersDialogPro
             <span className="text-[11px] text-muted-foreground">Gerenciadas pela Frota</span>
             <span className="text-lg font-bold font-mono text-cyan-400 mt-1">{managedOrders.length} ordens</span>
           </div>
-          <div className={`p-2.5 rounded-lg border flex flex-col justify-between ${
-            orphanOrders.length > 0 ? "bg-amber-500/10 border-amber-500/30 text-amber-300" : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-          }`}>
+          <div className={`p-2.5 rounded-lg border flex flex-col justify-between ${orphanOrders.length > 0 ? "bg-amber-500/10 border-amber-500/30 text-amber-300" : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+            }`}>
             <span className="text-[11px] text-muted-foreground">Ordens Órfãs (Sobras)</span>
             <span className="text-lg font-bold font-mono mt-1 flex items-center gap-1.5">
               {orphanOrders.length > 0 ? (
@@ -274,11 +273,10 @@ export function OrphanOrdersDialog({ open, onOpenChange }: OrphanOrdersDialogPro
               return (
                 <div
                   key={o.orderId}
-                  className={`p-3 rounded-lg border transition-all flex items-center justify-between gap-3 text-xs ${
-                    isOrphan
-                      ? "bg-amber-500/[0.04] border-amber-500/30"
-                      : "bg-white/[0.02] border-white/[0.06]"
-                  }`}
+                  className={`p-3 rounded-lg border transition-all flex items-center justify-between gap-3 text-xs ${isOrphan
+                    ? "bg-amber-500/[0.04] border-amber-500/30"
+                    : "bg-white/[0.02] border-white/[0.06]"
+                    }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -287,11 +285,10 @@ export function OrphanOrdersDialog({ open, onOpenChange }: OrphanOrdersDialogPro
                       </span>
                       <Badge
                         variant="outline"
-                        className={`text-[9px] font-bold px-1.5 py-0 ${
-                          o.side === "BUY"
-                            ? "border-emerald-500/40 text-emerald-400 bg-emerald-500/10"
-                            : "border-red-500/40 text-red-400 bg-red-500/10"
-                        }`}
+                        className={`text-[9px] font-bold px-1.5 py-0 ${o.side === "BUY"
+                          ? "border-emerald-500/40 text-emerald-400 bg-emerald-500/10"
+                          : "border-red-500/40 text-red-400 bg-red-500/10"
+                          }`}
                       >
                         {o.side} ({o.type})
                       </Badge>
