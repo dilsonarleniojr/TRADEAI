@@ -63,6 +63,19 @@ export function SystemStatusPopover() {
   const [latencyMs, setLatencyMs] = useState<number>(24);
   const [retesting, setRetesting] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
+  const [healthScore, setHealthScore] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!popoverOpen) return;
+    fetch("/api/health/center")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && typeof d.globalScore === "number") {
+          setHealthScore(d.globalScore);
+        }
+      })
+      .catch(() => {});
+  }, [popoverOpen]);
   const activeBots = bots.filter((b) => b.active).length;
 
   useEffect(() => {
@@ -158,6 +171,7 @@ export function SystemStatusPopover() {
                   : "bg-amber-500/15 text-amber-400"
             )}>
               {hasError ? "Atenção" : connectionStatus === "connected" ? "Normal" : "Operando"}
+              {healthScore !== null ? ` · ${healthScore}/100` : ""}
             </span>
           </div>
 

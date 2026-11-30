@@ -23,10 +23,12 @@ const frontendFiles = walk(SRC_DIR).filter(
 );
 const frontendCorpus = frontendFiles.map((f) => fs.readFileSync(f, "utf8")).join("\n");
 
+const INFRA_PROBES = new Set(["/api/live", "/api/ready", "/api/health"]);
 const matched: string[] = [];
 const backendOnly: string[] = [];
 
 for (const route of apiRoutes.sort()) {
+  if (INFRA_PROBES.has(route)) continue;
   const base = route.replace(/\/\[.*$/, "");
   if (frontendCorpus.includes(base)) matched.push(route);
   else backendOnly.push(route);
