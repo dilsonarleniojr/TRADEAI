@@ -49,6 +49,7 @@ export function buildGoogleOAuthAuthorizeUrl(
     response_type: "code",
     scope: [
       "https://www.googleapis.com/auth/generative-language.retriever",
+      "https://www.googleapis.com/auth/cloud-platform",
       "openid",
       "email",
     ].join(" "),

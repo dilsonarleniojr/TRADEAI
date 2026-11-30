@@ -11,6 +11,7 @@ import {
   createVertexGeminiOpenAIClient,
   getAnthropic,
   getOpenAICompatible,
+  invokeGeminiNativeOAuth,
   invokeVertexClaudeMessages,
   parseJsonLoose,
 } from "@/lib/ai-client";
@@ -571,15 +572,27 @@ async function runOpenAICompatibleLoop(
   runTool: ToolRunner
 ): Promise<LoopResult> {
   const googleOAuthToken = provider === "gemini" ? await getGoogleOAuthAccessToken() : null;
-  const vertexCfg = !googleOAuthToken && provider === "gemini" ? resolveVertexConfig() : null;
-  const client = googleOAuthToken
-    ? new (await import("openai")).default({
-        apiKey: googleOAuthToken,
-        baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
-      })
-    : vertexCfg
-      ? await createVertexGeminiOpenAIClient(vertexCfg)
-      : getOpenAICompatible(provider, key);
+  if (googleOAuthToken && provider === "gemini") {
+    const res = await invokeGeminiNativeOAuth(
+      googleOAuthToken,
+      model,
+      {
+        systemInstruction: { parts: [{ text: AGENT_SYSTEM_PROMPT }] },
+        contents: [{ role: "user", parts: [{ text: user }] }],
+        generationConfig: {
+          maxOutputTokens: 2048,
+          responseMimeType: "application/json",
+        },
+      },
+      LLM_TIMEOUT_MS
+    );
+    return { text: res.text, iterations: 1, model: res.model };
+  }
+
+  const vertexCfg = provider === "gemini" ? resolveVertexConfig() : null;
+  const client = vertexCfg
+    ? await createVertexGeminiOpenAIClient(vertexCfg)
+    : getOpenAICompatible(provider, key);
   const effectiveModel = vertexCfg ? toVertexGeminiModel(model) : model;
   const tools: OpenAI.Chat.ChatCompletionTool[] = AGENT_TOOLS.map((t) => ({
     type: "function",

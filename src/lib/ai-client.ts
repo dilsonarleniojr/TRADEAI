@@ -339,15 +339,84 @@ export function buildOpenAICompatibleParams(
   };
 }
 
+export async function invokeGeminiNativeOAuth(
+  token: string,
+  model: string,
+  payload: Record<string, unknown>,
+  timeoutMs = 25_000
+): Promise<{ text: string; model: string; raw: any }> {
+  const cleanModel = model === "gemini-flash-lite-latest" ? "gemini-2.5-flash-lite" : model;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(timeoutMs),
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    if (res.status === 401 || res.status === 403) {
+      throw new AIUnavailableError(
+        `Sessão Google OAuth expirada ou sem permissão (${res.status}). Reconecte sua conta Google em Motor de IA.`,
+        res.status
+      );
+    }
+    throw new AIUnavailableError(
+      `Erro Gemini OAuth (HTTP ${res.status}): ${errText.slice(0, 240)}`,
+      res.status
+    );
+  }
+
+  const data = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    modelVersion?: string;
+  };
+  const text = (data.candidates?.[0]?.content?.parts || [])
+    .map((p) => p.text || "")
+    .join("")
+    .trim();
+
+  return { text, model: data.modelVersion || cleanModel, raw: data };
+}
+
 async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, model: string): Promise<AIReply> {
   const info = getProvider(provider);
   const googleOAuthToken = provider === "gemini" ? await getGoogleOAuthAccessToken() : null;
-  const vertexCfg = !googleOAuthToken && provider === "gemini" ? resolveVertexConfig() : null;
-  const client = googleOAuthToken
-    ? new OpenAI({ apiKey: googleOAuthToken, baseURL: OPENAI_COMPATIBLE_BASE.gemini })
-    : vertexCfg
-      ? await createVertexGeminiOpenAIClient(vertexCfg)
-      : getOpenAICompatible(provider, requireKey(provider));
+  if (googleOAuthToken && provider === "gemini") {
+    const contents = o.messages.map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: contentToText(m.content) }],
+    }));
+    const res = await invokeGeminiNativeOAuth(
+      googleOAuthToken,
+      model,
+      {
+        ...(o.system ? { systemInstruction: { parts: [{ text: o.system }] } } : {}),
+        contents,
+        generationConfig: {
+          maxOutputTokens: Math.max(o.maxTokens ?? 4096, 1024),
+          ...(o.jsonMode ? { responseMimeType: "application/json" } : {}),
+        },
+      },
+      25_000
+    );
+    return {
+      text: res.text,
+      provider: "gemini",
+      model: res.model,
+      assistantContent: res.text,
+    };
+  }
+
+  const vertexCfg = provider === "gemini" ? resolveVertexConfig() : null;
+  const client = vertexCfg
+    ? await createVertexGeminiOpenAIClient(vertexCfg)
+    : getOpenAICompatible(provider, requireKey(provider));
   const effectiveModel = vertexCfg ? toVertexGeminiModel(model) : model;
 
   let completion: OpenAI.Chat.ChatCompletion;

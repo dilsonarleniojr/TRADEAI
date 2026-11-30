@@ -872,20 +872,34 @@ export function AiSettingsDialog({ open, onOpenChange }: AiSettingsDialogProps) 
                   </div>
 
                   {data.googleOAuth?.configured ? (
-                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
                       <span className="text-[11px] text-cyan-300/90 font-mono truncate">
                         {data.googleOAuth.email ? `Conta: ${data.googleOAuth.email}` : "Sessão OAuth ativa para Gemini"}
                       </span>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={handleClearGoogleOAuth}
-                        disabled={busy !== null}
-                        className="h-7 px-2 text-[10px] text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
-                      >
-                        <Trash2 className="w-3 h-3 mr-1" /> Desconectar Google
-                      </Button>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            window.location.href = "/api/ai/oauth/google/start";
+                          }}
+                          disabled={busy !== null}
+                          className="h-7 px-2 text-[10px] border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10 cursor-pointer"
+                        >
+                          <RefreshCw className="w-3 h-3 mr-1" /> Reconectar
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={handleClearGoogleOAuth}
+                          disabled={busy !== null}
+                          className="h-7 px-2 text-[10px] text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3 mr-1" /> Desconectar
+                        </Button>
+                      </div>
                     </div>
                   ) : data.googleOAuth?.clientConfigured ? (
                     <div className="flex items-center justify-between gap-2 pt-0.5">
