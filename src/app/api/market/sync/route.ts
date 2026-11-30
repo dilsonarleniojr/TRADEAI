@@ -109,7 +109,7 @@ export async function POST(request: Request) {
   if (exchange === 'okx' || exchange === 'all') {
     try {
       const [okxReg, tickers] = await Promise.all([
-        getVerifiedOkxSpotRegistry(true),
+        getVerifiedOkxSpotRegistry(searchParams.get('refresh') === '1'),
         fetchOkxSpotTickers().catch(() => ({})),
       ]);
       okxCount = okxReg.size;

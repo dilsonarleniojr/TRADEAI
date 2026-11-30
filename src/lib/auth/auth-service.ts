@@ -202,6 +202,53 @@ export class AuthService {
   }
 
   /**
+   * Authenticates or provisions a user via Google OAuth (linking platform login with Gemini OAuth).
+   */
+  static loginWithGoogle(params: {
+    email: string;
+    name?: string;
+  }): {
+    user: UserPublicProfile;
+    sessionToken: string;
+  } {
+    this.loadUsers();
+    const emailKey = params.email.trim().toLowerCase();
+    if (!emailKey || !emailKey.includes('@')) {
+      throw new Error('Conta Google não retornou um email válido.');
+    }
+
+    let user = this.usersCache.get(emailKey);
+    if (!user) {
+      const randomSecret = randomBytes(32).toString('hex');
+      const twoFactorData = TwoFactorAuth.generateSecret(emailKey, 'TradeAI Pro');
+      user = {
+        id: `usr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        name: params.name?.trim() || emailKey.split('@')[0] || 'Trader',
+        email: emailKey,
+        passwordHash: PasswordHasher.hashPassword(randomSecret),
+        twoFactorSecret: twoFactorData.secret,
+        twoFactorEnabled: false,
+        createdAt: new Date().toISOString(),
+        lastLoginAt: new Date().toISOString(),
+      };
+      this.usersCache.set(emailKey, user);
+    } else {
+      user.lastLoginAt = new Date().toISOString();
+      if (!user.name && params.name?.trim()) {
+        user.name = params.name.trim();
+      }
+      this.usersCache.set(emailKey, user);
+    }
+    this.saveUsers();
+
+    const sessionToken = this.createSessionToken(user.id, user.email);
+    return {
+      user: this.toPublicProfile(user),
+      sessionToken,
+    };
+  }
+
+  /**
    * Validates a session token and returns the corresponding user profile.
    */
   static validateSession(token: string): UserPublicProfile | null {

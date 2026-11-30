@@ -31,6 +31,9 @@ export const INSTITUTIONAL_RULES = {
   MIN_WIN_PROBABILITY_PCT: 70, // Deve ser estritamente > 70%
   MAX_SPREAD_PCT: 0.35,
   MIN_QUOTE_VOLUME_24H_USDT: 3_000_000,
+  // Mercado Spot USDC da OKX é mais raso que USDT na Binance (apenas 3 pares >= US$ 3M/24h);
+  // piso próprio para não zerar as ideias na OKX. Ordens dos robôs são pequenas frente a esse volume.
+  MIN_QUOTE_VOLUME_24H_OKX_USDC: 500_000,
 } as const;
 
 export interface InstitutionalEntryInput {

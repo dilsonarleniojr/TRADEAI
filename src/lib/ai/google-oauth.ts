@@ -3,6 +3,7 @@ export interface GoogleOAuthCredentials {
   refreshToken: string;
   expiresAt: number;
   email?: string;
+  name?: string;
 }
 
 /**
@@ -102,6 +103,7 @@ export async function exchangeGoogleOAuthCode(
   }
 
   let email: string | undefined;
+  let name: string | undefined;
   try {
     const userRes = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
       headers: { Authorization: `Bearer ${json.access_token}` },
@@ -109,8 +111,9 @@ export async function exchangeGoogleOAuthCode(
       cache: "no-store",
     });
     if (userRes.ok) {
-      const userJson = (await userRes.json()) as { email?: string };
+      const userJson = (await userRes.json()) as { email?: string; name?: string };
       if (userJson.email) email = userJson.email;
+      if (userJson.name) name = userJson.name;
     }
   } catch {
     // opcional
@@ -121,6 +124,7 @@ export async function exchangeGoogleOAuthCode(
     refreshToken: json.refresh_token || "",
     expiresAt: Date.now() + Math.max(60, Number(json.expires_in ?? 3600)) * 1000,
     email,
+    name,
   };
 }
 

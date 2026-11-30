@@ -481,20 +481,20 @@ export function evaluateEntry(
 
   const checks: BotEntryCheck[] = [];
 
-  // 🛡️ PISO UNIVERSAL DE LIQUIDEZ E VOLUME 24H (Guardrail Institucional para TODOS os Robôs):
-  // Previne armadilhas de baixa liquidez e spreads largos que causam derrapagem e falsos stops
-  // (ex: pares de baixa liquidez onde qualquer ordem a mercado gera perda instantânea)
+  // 🛡️ PISO UNIVERSAL DE LIQUIDEZ E VOLUME 24H:
+  // Previne pares mortos/ilíquidos sem bloquear altcoins saudáveis ($1M USDT na Binance / $500k USDC na OKX)
   const vol24h = ticker.quoteVolume ?? 0;
-  const isMajorPair = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT"].includes(evalSymbol);
-  const minRequiredVol24h = isMajorPair ? 5_000_000 : 10_000_000;
+  const isUsdcPair = evalSymbol.endsWith("USDC");
+  const isMajorPair = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "BTCUSDC", "ETHUSDC", "SOLUSDC"].includes(evalSymbol);
+  const minRequiredVol24h = isUsdcPair ? 500_000 : isMajorPair ? 1_000_000 : 1_000_000;
   const isLiquiditySufficient = vol24h >= minRequiredVol24h;
 
   checks.push({
     label: "Liquidez 24h",
     ok: isLiquiditySufficient,
     detail: isLiquiditySufficient
-      ? `Volume 24h robusto ($${(vol24h / 1e6).toFixed(1)}M ≥ $${(minRequiredVol24h / 1e6).toFixed(0)}M)`
-      : `Volume 24h insuficiente ($${(vol24h / 1e6).toFixed(1)}M < $${(minRequiredVol24h / 1e6).toFixed(0)}M) — risco de spread tóxico e baixa liquidez`,
+      ? `Volume 24h robusto ($${(vol24h / 1e6).toFixed(1)}M ≥ $${(minRequiredVol24h / 1e6).toFixed(1)}M)`
+      : `Volume 24h insuficiente ($${(vol24h / 1e6).toFixed(1)}M < $${(minRequiredVol24h / 1e6).toFixed(1)}M) — risco de spread tóxico e baixa liquidez`,
   });
 
   // Filtro Auto-Screener: Se ativo (e sem override manual forçado pelo operador), exige momentum seguro e bloqueia exaustão
@@ -505,7 +505,7 @@ export function evaluateEntry(
     const isExhausted = change24h > 18.0;
     const isSubPenny = currentPrice > 0 && currentPrice < 0.005;
     const isMomentumValid = change24h >= 0.5 && !isExhausted;
-    const isVolumeValid = vol >= 10_000_000;
+    const isVolumeValid = vol >= minRequiredVol24h;
     const isHotCandidate = isMomentumValid && isVolumeValid && !isSubPenny;
     checks.push({
       label: "Auto-Screener Alta",
@@ -537,13 +537,14 @@ export function evaluateEntry(
 
   // Filtro de Spread e Livro de Ofertas: Veta entradas com spread alargado ou livro dominado por vendedores
   if (bot.useOrderBookFilter !== false && orderBook) {
-    const isSpreadTolerable = typeof orderBook.spreadPercent === "number" ? orderBook.spreadPercent <= 0.12 : true;
+    const maxAllowedSpread = bot.maxSpreadPercent ?? 0.35;
+    const isSpreadTolerable = typeof orderBook.spreadPercent === "number" ? orderBook.spreadPercent <= maxAllowedSpread : true;
     const isOrderBookOk = orderBook.ok && isSpreadTolerable;
     checks.push({
       label: "Livro & Spread",
       ok: isOrderBookOk,
       detail: !isSpreadTolerable
-        ? `Spread do livro muito aberto (${orderBook.spreadPercent.toFixed(2)}% > 0.12%) — risco severo de slippage`
+        ? `Spread do livro muito aberto (${orderBook.spreadPercent.toFixed(2)}% > ${maxAllowedSpread.toFixed(2)}%) — risco severo de slippage`
         : orderBook.detail,
     });
   }
@@ -619,7 +620,7 @@ export function evaluateEntry(
   const candleRange = lastCandle.high - lastCandle.low;
   const upperWick = lastCandle.high - Math.max(lastCandle.open, lastCandle.close);
   const distFromEma9Pct = lastFastEma > 0 ? ((lastCandle.close - lastFastEma) / lastFastEma) * 100 : 0;
-  const isExtendedFromEma = distFromEma9Pct > 0.85;
+  const isExtendedFromEma = distFromEma9Pct > 1.35;
 
   // Veta por rejeição de topo se o candle tiver pavio superior expressivo (≥ 35% da amplitude)
   const isWideCandle = candleRange > (lastCandle.close * 0.0015);

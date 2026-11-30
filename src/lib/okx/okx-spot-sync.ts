@@ -24,6 +24,11 @@ export interface OkxSpotSymbolMeta {
 const REGISTRY_TTL_MS = 15 * 60 * 1000;
 let cachedOkxRegistry: Map<string, OkxSpotSymbolMeta> | null = null;
 let cachedAt = 0;
+let registryInflight: Promise<Map<string, OkxSpotSymbolMeta>> | null = null;
+let cachedTickers: Record<string, TickerData> | null = null;
+let cachedTickersAt = 0;
+let tickersInflight: Promise<Record<string, TickerData>> | null = null;
+const TICKERS_TTL_MS = 3000;
 
 /**
  * Consulta GET /api/v5/public/instruments?instType=SPOT na OKX e constrói
@@ -36,6 +41,14 @@ export async function getVerifiedOkxSpotRegistry(
   if (!forceRefresh && cachedOkxRegistry && now - cachedAt < REGISTRY_TTL_MS) {
     return cachedOkxRegistry;
   }
+  if (registryInflight) return registryInflight;
+  registryInflight = loadOkxRegistry(now).finally(() => {
+    registryInflight = null;
+  });
+  return registryInflight;
+}
+
+async function loadOkxRegistry(now: number): Promise<Map<string, OkxSpotSymbolMeta>> {
 
   const res = await fetch("https://www.okx.com/api/v5/public/instruments?instType=SPOT", {
     headers: { Accept: "application/json" },
@@ -90,6 +103,21 @@ export async function getVerifiedOkxSpotRegistry(
  * normalizados para o formato canônico `TickerData` do TradeAI.
  */
 export async function fetchOkxSpotTickers(): Promise<Record<string, TickerData>> {
+  if (cachedTickers && Date.now() - cachedTickersAt < TICKERS_TTL_MS) return cachedTickers;
+  if (tickersInflight) return tickersInflight;
+  tickersInflight = loadOkxTickers()
+    .then((out) => {
+      cachedTickers = out;
+      cachedTickersAt = Date.now();
+      return out;
+    })
+    .finally(() => {
+      tickersInflight = null;
+    });
+  return tickersInflight;
+}
+
+async function loadOkxTickers(): Promise<Record<string, TickerData>> {
   const res = await fetch("https://www.okx.com/api/v5/market/tickers?instType=SPOT", {
     headers: { Accept: "application/json" },
     cache: "no-store",

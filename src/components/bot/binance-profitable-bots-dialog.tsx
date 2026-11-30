@@ -51,14 +51,18 @@ export function BinanceProfitableBotsDialog({
   open,
   onOpenChange,
 }: BinanceProfitableBotsDialogProps) {
-  const { bots, portfolio, addBot, toggleBotActive } = useCryptoStore(
+  const { bots, portfolio, addBot, toggleBotActive, selectedExchange } = useCryptoStore(
     useShallow((s) => ({
       bots: s.bots,
       portfolio: s.portfolio,
       addBot: s.addBot,
       toggleBotActive: s.toggleBotActive,
+      selectedExchange: s.selectedExchange,
     }))
   );
+  const exchangeId: "binance" | "okx" = selectedExchange === "okx" ? "okx" : "binance";
+  const exchangeLabel = exchangeId === "okx" ? "OKX" : "Binance";
+  const quoteLabel = exchangeId === "okx" ? "USDC" : "USDT";
 
   const { toast } = useToast();
   const [recommendations, setRecommendations] = useState<BinanceProfitableBotRecommendation[]>([]);
@@ -83,7 +87,7 @@ export function BinanceProfitableBotsDialog({
   const fetchProfitableBots = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch(`/api/bot/binance-profitable-scanner?limit=60`);
+      const res = await fetch(`/api/bot/binance-profitable-scanner?limit=60&exchange=${exchangeId}`);
       const data = await res.json();
       if (res.ok && data.success && Array.isArray(data.recommendations)) {
         setRecommendations(data.recommendations);
@@ -99,11 +103,11 @@ export function BinanceProfitableBotsDialog({
         });
         setEditedAllocations(allocs);
       } else {
-        throw new Error(data.error || "Falha ao escanear Binance");
+        throw new Error(data.error || `Falha ao escanear ${exchangeLabel}`);
       }
     } catch (err: any) {
       toast({
-        title: "Erro ao escanear pares Binance",
+        title: `Erro ao escanear pares ${exchangeLabel}`,
         description: err.message || "Não foi possível carregar as opções de binários.",
         variant: "destructive",
       });
@@ -116,7 +120,7 @@ export function BinanceProfitableBotsDialog({
     if (open) {
       fetchProfitableBots();
     }
-  }, [open]);
+  }, [open, exchangeId]);
 
   // Filtra as recomendações por categoria e busca
   const filtered = useMemo(() => {
@@ -160,7 +164,7 @@ export function BinanceProfitableBotsDialog({
         useEnsemble: rec.strategy === "QUANT_ENSEMBLE",
         useMarketRegime: true,
         useMultiTimeframe: true,
-        aiEngine: `Scanner Quantitativo Binance (${rec.strategyLabel})`,
+        aiEngine: `Scanner Quantitativo ${exchangeLabel} (${rec.strategyLabel})`,
       });
 
       if (activateImmediately) {
@@ -176,7 +180,7 @@ export function BinanceProfitableBotsDialog({
 
       toast({
         title: activateImmediately ? "🚀 Robô Criado e Ativado!" : "✅ Robô Adicionado à Frota",
-        description: `${rec.name} (${rec.symbol}) pronto para operar com $${alloc} USDT.`,
+        description: `${rec.name} (${rec.symbol}) pronto para operar com $${alloc} ${quoteLabel}.`,
       });
     } catch (err: any) {
       toast({
@@ -227,7 +231,7 @@ export function BinanceProfitableBotsDialog({
           useEnsemble: rec.strategy === "QUANT_ENSEMBLE",
           useMarketRegime: true,
           useMultiTimeframe: true,
-          aiEngine: `Scanner Quantitativo Binance (${rec.strategyLabel})`,
+          aiEngine: `Scanner Quantitativo ${exchangeLabel} (${rec.strategyLabel})`,
         });
 
         if (activateImmediately) {
@@ -245,7 +249,7 @@ export function BinanceProfitableBotsDialog({
         title: activateImmediately ? `🚀 ${createdCount} Robôs Criados e Ativados!` : `✅ ${createdCount} Robôs Adicionados`,
         description: skippedCount > 0
           ? `${createdCount} novos robôs adicionados à frota (${skippedCount} ignorados por já existirem).`
-          : `Os ${createdCount} robôs campeões da Binance foram integrados à sua frota com sucesso.`,
+          : `Os ${createdCount} robôs campeões da ${exchangeLabel} foram integrados à sua frota com sucesso.`,
       });
     } catch (err: any) {
       toast({
@@ -301,14 +305,14 @@ export function BinanceProfitableBotsDialog({
                   <Trophy className="w-5 h-5" />
                 </div>
                 <DialogTitle className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
-                  Robôs Mais Lucrativos · Scanner Binance 360°
+                  Robôs Mais Lucrativos · Scanner {exchangeLabel} 360°
                   <Badge className="bg-amber-500/15 text-amber-300 border-amber-500/30 font-mono text-[10px]">
                     {totalPairs}+ Pares Analisados
                   </Badge>
                 </DialogTitle>
               </div>
               <DialogDescription className="text-xs text-muted-foreground mt-1 w-[94vw] sm:max-w-3xl">
-                Algoritmo quantitativo varrendo todas as opções de binários USDT da Binance em tempo real.
+                Algoritmo quantitativo varrendo todas as opções de binários {quoteLabel} da {exchangeLabel} em tempo real.
                 Classifica os ativos pelo Score Institucional de Lucratividade (Momentum, Volume, Amplitude ATR e Relação Risco:Retorno) e permite criá-los na sua frota com 1 clique.
               </DialogDescription>
             </div>
@@ -338,7 +342,7 @@ export function BinanceProfitableBotsDialog({
               <span>•</span>
               <span className="text-foreground font-semibold">Anti-Martingale Ativo</span>
               <span>•</span>
-              <span className="text-muted-foreground">Saldo Disponível: <strong className="text-foreground">${portfolio.cashBalance.toFixed(2)} USDT</strong></span>
+              <span className="text-muted-foreground">Saldo Disponível: <strong className="text-foreground">${portfolio.cashBalance.toFixed(2)} {quoteLabel}</strong></span>
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
@@ -442,7 +446,7 @@ export function BinanceProfitableBotsDialog({
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Buscar moeda Binance (ex: SOL, NEAR)..."
+              placeholder={`Buscar moeda ${exchangeLabel} (ex: SOL, NEAR)...`}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="h-7 pl-8 text-xs bg-secondary/40 border-border/50"
@@ -457,7 +461,7 @@ export function BinanceProfitableBotsDialog({
           {isLoading && recommendations.length === 0 ? (
             <div className="py-20 flex flex-col items-center justify-center gap-3 text-muted-foreground">
               <Loader2 className="w-8 h-8 animate-spin text-amber-400" />
-              <p className="text-sm font-semibold text-foreground">Varrendo todas as opções de binários da Binance...</p>
+              <p className="text-sm font-semibold text-foreground">Varrendo todas as opções de binários da {exchangeLabel}...</p>
               <p className="text-xs text-muted-foreground">Calculando Score Quantitativo de Lucratividade, Momentum e ATR.</p>
             </div>
           ) : filtered.length === 0 ? (
@@ -588,7 +592,7 @@ export function BinanceProfitableBotsDialog({
                               setEditedAllocations((prev) => ({ ...prev, [rec.id]: val }));
                             }}
                             className="h-8 w-16 text-xs font-mono font-bold bg-secondary/50 border-border/50 text-foreground"
-                            title="Valor alocado para este robô em USDT"
+                            title={`Valor alocado para este robô em ${quoteLabel}`}
                           />
                         </div>
 

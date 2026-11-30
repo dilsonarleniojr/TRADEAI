@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchFromBinanceService } from '@/lib/binance-service';
+import { fetchOkxDepth, isUsdcQuoted } from '@/lib/okx/okx-market';
 
 interface CachedDepth {
   data: any;
@@ -14,12 +15,23 @@ export async function GET(request: NextRequest) {
   const rawSymbol = searchParams.get('symbol') || 'BTCUSDT';
   const symbol = rawSymbol.toUpperCase();
   const limit = searchParams.get('limit') || '20';
-  const cacheKey = `${symbol}_${limit}`;
+  const preferOkx = (searchParams.get('exchange') || '').toLowerCase() === 'okx';
+  const cacheKey = `${symbol}_${limit}_${preferOkx ? 'okx' : 'bn'}`;
   const now = Date.now();
 
   const cached = depthCache.get(cacheKey);
   if (cached && now - cached.timestamp < DEPTH_CACHE_TTL_MS) {
     return NextResponse.json(cached.data);
+  }
+
+  if (preferOkx) {
+    try {
+      const data = await fetchOkxDepth(symbol, parseInt(limit, 10) || 20);
+      depthCache.set(cacheKey, { data, timestamp: now });
+      return NextResponse.json(data);
+    } catch (err: any) {
+      console.warn('[API Proxy] OKX depth falhou:', err.message);
+    }
   }
 
   // 1. Try local microservice with circuit breaker
@@ -66,6 +78,16 @@ export async function GET(request: NextRequest) {
     }
   } catch (err: any) {
     console.error('[API Proxy] Depth fallback error:', err.message);
+  }
+
+  if (!preferOkx && isUsdcQuoted(symbol)) {
+    try {
+      const data = await fetchOkxDepth(symbol, parseInt(limit, 10) || 20);
+      depthCache.set(cacheKey, { data, timestamp: now });
+      return NextResponse.json(data);
+    } catch {
+      // segue para cache/erro
+    }
   }
 
   if (cached) {

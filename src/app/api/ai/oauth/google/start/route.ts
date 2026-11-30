@@ -10,8 +10,13 @@ export async function GET(request: NextRequest) {
   const blocked = guardApiRequest(request, { rateLimit: { limit: 15, windowMs: 60_000, scope: "ai-oauth-start" } });
   if (blocked) return blocked;
 
+  const origin = resolveGoogleOAuthOrigin(request);
   const clientCfg = resolveGoogleOAuthClientCredentials();
   if (!clientCfg) {
+    const source = new URL(request.url).searchParams.get("source");
+    if (source === "auth") {
+      return NextResponse.redirect(`${origin}/?google_oauth=error&reason=missing_client_config`);
+    }
     return NextResponse.json(
       {
         success: false,
@@ -22,7 +27,6 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const origin = resolveGoogleOAuthOrigin(request);
   const state = crypto.randomBytes(24).toString("hex");
   const authUrl = buildGoogleOAuthAuthorizeUrl(origin, state, clientCfg);
 

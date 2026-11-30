@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { fetchOkxKlines, isUsdcQuoted } from '@/lib/okx/okx-market';
 
 interface RawBinanceKline {
   0: number; // openTime
@@ -23,6 +24,22 @@ export async function GET(request: NextRequest) {
     const interval = searchParams.get('interval') || '1h';
     const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '100', 10), 10), 1000);
 
+    const exchangeParam = (searchParams.get('exchange') || '').toLowerCase();
+    const preferOkx = exchangeParam === 'okx';
+
+    const respondFormatted = (data: any[], source: string) =>
+      NextResponse.json({ success: true, symbol, interval, count: data.length, data, source });
+
+    // 1) OKX primeiro quando explicitamente solicitado
+    if (preferOkx) {
+      try {
+        const okxData = await fetchOkxKlines(symbol, interval, limit);
+        if (okxData.length > 0) return respondFormatted(okxData, 'okx');
+      } catch (err: any) {
+        console.warn(`[Klines API] OKX falhou para ${symbol}: ${err.message}`);
+      }
+    }
+
     const endpoints = [
       `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`,
       `https://data-api.binance.vision/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`,
@@ -36,7 +53,7 @@ export async function GET(request: NextRequest) {
     for (const url of endpoints) {
       try {
         const response = await fetch(url, {
-          signal: AbortSignal.timeout(6000),
+          signal: AbortSignal.timeout(4000),
           cache: 'no-store',
         });
 
@@ -48,54 +65,31 @@ export async function GET(request: NextRequest) {
           }
         } else {
           lastError = `Status ${response.status} from ${url}`;
+          // Símbolo inexistente na Binance: não adianta tentar espelhos
+          if (response.status === 400 || response.status === 404) break;
         }
       } catch (err: any) {
         lastError = err.message;
       }
     }
 
+    // 2) Fallback para a OKX (símbolos USDC existentes apenas na OKX)
+    if (!Array.isArray(rawData) && !preferOkx && isUsdcQuoted(symbol)) {
+      try {
+        const okxData = await fetchOkxKlines(symbol, interval, limit);
+        if (okxData.length > 0) return respondFormatted(okxData, 'okx');
+      } catch (err: any) {
+        lastError = `${lastError} | OKX: ${err.message}`;
+      }
+    }
+
     if (!Array.isArray(rawData)) {
-      // Fallback: Se a Binance estiver inacessível temporariamente, gera candles realistas para não deixar o gráfico vazio
-      console.warn(`[Klines API] Binance endpoints failed for ${symbol} (${lastError}), generating fallback candles`);
-      const now = Date.now();
-      const intervalMs = interval.includes('m')
-        ? parseInt(interval, 10) * 60_000
-        : interval.includes('h')
-        ? parseInt(interval, 10) * 3600_000
-        : 86400_000;
-
-      let basePrice = symbol.includes('BTC') ? 85000 : symbol.includes('ETH') ? 2300 : symbol.includes('SOL') ? 140 : 100;
-      const fallbackKlines = Array.from({ length: limit }).map((_, idx) => {
-        const time = now - (limit - idx) * intervalMs;
-        const change = (Math.random() - 0.49) * 0.015 * basePrice;
-        const open = basePrice;
-        const close = basePrice + change;
-        const high = Math.max(open, close) + Math.random() * 0.005 * basePrice;
-        const low = Math.min(open, close) - Math.random() * 0.005 * basePrice;
-        const volume = Math.random() * 100 + 10;
-        basePrice = close;
-
-        return {
-          openTime: time,
-          open: open.toFixed(2),
-          high: high.toFixed(2),
-          low: low.toFixed(2),
-          close: close.toFixed(2),
-          volume: volume.toFixed(2),
-          closeTime: time + intervalMs - 1,
-          quoteVolume: (volume * close).toFixed(2),
-          trades: Math.floor(Math.random() * 1000) + 100,
-        };
-      });
-
-      return NextResponse.json({
-        success: true,
-        symbol,
-        interval,
-        count: fallbackKlines.length,
-        data: fallbackKlines,
-        isFallback: true,
-      });
+      // Nunca fabrica candles: decisões de trading exigem dados reais (guardrail de Data Freshness)
+      console.warn(`[Klines API] Sem candles reais para ${symbol} (${lastError})`);
+      return NextResponse.json(
+        { success: false, error: 'Candles indisponíveis para este par no momento', symbol, details: lastError },
+        { status: 502 }
+      );
     }
 
     // Formata os candles da Binance para o padrão esperado pela interface

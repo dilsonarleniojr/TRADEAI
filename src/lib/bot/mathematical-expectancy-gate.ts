@@ -45,8 +45,8 @@ export interface MathematicalExpectancyResult {
 }
 
 export class MathematicalExpectancyGate {
-  /** Piso mínimo de Valor Esperado líquido exigido para aprovação pré-ordem (+0.40%) */
-  public static readonly MIN_EXPECTED_VALUE_PCT = 0.40;
+  /** Piso mínimo de Valor Esperado líquido exigido para aprovação pré-ordem (+0.15%) */
+  public static readonly MIN_EXPECTED_VALUE_PCT = 0.15;
 
   /** Taxa de corretagem estimada ida e volta (Roundtrip) */
   public static readonly MAKER_ROUNDTRIP_FEE_PCT = 0.10; // 0.05% entrada + 0.05% saída

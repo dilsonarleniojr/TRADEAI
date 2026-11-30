@@ -4,6 +4,7 @@ import {
   getVerifiedBinanceSpotRegistry,
   isTradableBinanceSpotSymbol,
 } from '@/lib/binance-spot-sync';
+import { getVerifiedOkxSpotRegistry } from '@/lib/okx/okx-spot-sync';
 
 export interface BinanceProfitableBotRecommendation {
   id: string;
@@ -50,7 +51,8 @@ interface CachedScannerResult {
   recommendations: BinanceProfitableBotRecommendation[];
 }
 
-let cachedResult: CachedScannerResult | null = null;
+type ScannerExchange = 'binance' | 'okx';
+const cachedResults: Partial<Record<ScannerExchange, CachedScannerResult>> = {};
 const CACHE_TTL_MS = 15000; // 15 segundos de cache para ultra-performance e proteção de rate limits
 
 async function fetchBinance24hTickers(): Promise<any[]> {
@@ -80,24 +82,69 @@ async function fetchBinance24hTickers(): Promise<any[]> {
   return await res.json();
 }
 
+/** Tickers 24h Spot da OKX normalizados no formato Binance (lastPrice, bidPrice, askPrice...). */
+async function fetchOkx24hTickers(): Promise<any[]> {
+  const res = await fetch('https://www.okx.com/api/v5/market/tickers?instType=SPOT', {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!res.ok) throw new Error(`OKX HTTP error: ${res.status}`);
+  const json = await res.json();
+  if (String(json?.code) !== '0' || !Array.isArray(json?.data)) {
+    throw new Error(`OKX tickers inválidos: ${json?.msg || 'formato inesperado'}`);
+  }
+  return json.data.map((t: any) => {
+    const last = parseFloat(t.last || '0');
+    const open = parseFloat(t.open24h || '0');
+    return {
+      symbol: String(t.instId || '').replace(/-/g, '').toUpperCase(),
+      lastPrice: t.last,
+      priceChangePercent: open > 0 ? String(((last - open) / open) * 100) : '0',
+      quoteVolume: t.volCcy24h,
+      highPrice: t.high24h,
+      lowPrice: t.low24h,
+      bidPrice: t.bidPx,
+      askPrice: t.askPx,
+    };
+  });
+}
+
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const categoryParam = url.searchParams.get('category') || 'ALL';
     const limit = Math.min(100, Math.max(10, parseInt(url.searchParams.get('limit') || '50', 10)));
     const search = (url.searchParams.get('search') || '').trim().toUpperCase();
+    const exchange: ScannerExchange = (url.searchParams.get('exchange') || 'binance').toLowerCase() === 'okx' ? 'okx' : 'binance';
+    const quote = exchange === 'okx' ? 'USDC' : 'USDT';
+    const exchangeLabel = exchange === 'okx' ? 'OKX' : 'Binance';
 
     const now = Date.now();
-    if (!cachedResult || now - cachedResult.timestamp > CACHE_TTL_MS) {
-      const [rawTickers, spotRegistry] = await Promise.all([
-        fetchBinance24hTickers(),
-        getVerifiedBinanceSpotRegistry().catch(() => null),
-      ]);
+    const existing = cachedResults[exchange];
+    if (!existing || now - existing.timestamp > CACHE_TTL_MS) {
+      let rawTickers: any[];
+      let isTradable: (t: any) => boolean;
+      if (exchange === 'okx') {
+        const [tickers, okxRegistry] = await Promise.all([
+          fetchOkx24hTickers(),
+          getVerifiedOkxSpotRegistry().catch(() => null),
+        ]);
+        rawTickers = tickers;
+        isTradable = (t) => !okxRegistry || okxRegistry.size === 0 || okxRegistry.has(t.symbol);
+      } else {
+        const [tickers, spotRegistry] = await Promise.all([
+          fetchBinance24hTickers(),
+          getVerifiedBinanceSpotRegistry().catch(() => null),
+        ]);
+        rawTickers = tickers;
+        isTradable = (t) => isTradableBinanceSpotSymbol(t.symbol, t, spotRegistry);
+      }
 
-      // 1. Filtra apenas pares em USDT 100% válidos e operáveis na Binance Spot
-      // (exclui ações tokenizadas *BUSDT TRD_GRP_261, stablecoins, non-ASCII e pares em BREAK)
+      // 1. Filtra apenas pares na moeda de cotação da corretora (USDT Binance / USDC OKX) 100% válidos e operáveis
+      // (exclui ações tokenizadas, stablecoins, non-ASCII e pares em BREAK)
       const usdtPairs = rawTickers.filter((t) => {
-        if (!t?.symbol || !t.symbol.endsWith('USDT') || !isTradableBinanceSpotSymbol(t.symbol, t, spotRegistry)) {
+        if (!t?.symbol || !t.symbol.endsWith(quote) || !isTradable(t)) {
           return false;
         }
 
@@ -113,7 +160,7 @@ export async function GET(request: Request) {
       // 2. Pontuação Quantitativa de Lucratividade para cada par da Binance
       const scored: BinanceProfitableBotRecommendation[] = usdtPairs.map((t) => {
         const symbol = t.symbol;
-        const base = symbol.slice(0, -4);
+        const base = symbol.slice(0, -quote.length);
         const price = parseFloat(t.lastPrice || '0');
         const change24h = parseFloat(t.priceChangePercent || '0');
         const volume24h = parseFloat(t.quoteVolume || '0');
@@ -217,11 +264,11 @@ export async function GET(request: Request) {
         const breakEvenTrigger = 1.6;
         const breakEvenBuffer = 0.45;
 
-        const technicalReasoning = `Alta liquidez (${(volume24h / 1e6).toFixed(1)}M USDT), amplitude 24h de ${rangePct.toFixed(1)}% e variação de ${change24h >= 0 ? '+' : ''}${change24h.toFixed(1)}%. Alinhamento ideal para ${strategyLabel}.`;
+        const technicalReasoning = `Alta liquidez (${(volume24h / 1e6).toFixed(1)}M ${quote}), amplitude 24h de ${rangePct.toFixed(1)}% e variação de ${change24h >= 0 ? '+' : ''}${change24h.toFixed(1)}%. Alinhamento ideal para ${strategyLabel}.`;
         const riskRewardRatio = `${(takeProfit / stopLoss).toFixed(1)}:1`;
 
         return {
-          id: `rec-binance-${symbol.toLowerCase()}`,
+          id: `rec-${exchange}-${symbol.toLowerCase()}`,
           rank: 0,
           symbol,
           baseAsset: base,
@@ -261,7 +308,7 @@ export async function GET(request: Request) {
         bot.rank = index + 1;
       });
 
-      cachedResult = {
+      cachedResults[exchange] = {
         timestamp: now,
         totalBinancePairs: rawTickers.length,
         qualifiedCount: scored.length,
@@ -269,6 +316,7 @@ export async function GET(request: Request) {
       };
     }
 
+    const cachedResult = cachedResults[exchange]!;
     let list = cachedResult.recommendations;
 
     // Filtros de busca e categoria
@@ -284,6 +332,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       success: true,
+      exchange,
+      quote,
       timestamp: cachedResult.timestamp,
       totalBinancePairs: cachedResult.totalBinancePairs,
       qualifiedCount: cachedResult.qualifiedCount,
@@ -303,7 +353,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         success: false,
-        error: error.message || 'Falha ao escanear pares da Binance',
+        error: error.message || 'Falha ao escanear pares da corretora',
       },
       { status: 500 }
     );

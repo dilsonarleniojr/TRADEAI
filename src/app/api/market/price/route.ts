@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { fetchFromBinanceService } from '@/lib/binance-service';
+import { fetchOkxPrice, isUsdcQuoted } from '@/lib/okx/okx-market';
 
 interface CachedPrice {
   price: string;
@@ -13,6 +14,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const rawSymbol = searchParams.get('symbol') || 'BTCUSDT';
   const symbol = rawSymbol.toUpperCase();
+  const preferOkx = (searchParams.get('exchange') || '').toLowerCase() === 'okx';
   const now = Date.now();
 
   const cached = priceCache.get(symbol);
@@ -22,6 +24,16 @@ export async function GET(request: NextRequest) {
       timestamp: cached.timestamp,
       cached: true,
     });
+  }
+
+  if (preferOkx) {
+    try {
+      const okx = await fetchOkxPrice(symbol);
+      priceCache.set(symbol, { price: okx.price, timestamp: now });
+      return NextResponse.json({ data: { symbol, price: okx.price }, timestamp: now, source: 'okx' });
+    } catch {
+      // cai para Binance
+    }
   }
 
   // 1. Try local microservice with circuit breaker
@@ -58,6 +70,16 @@ export async function GET(request: NextRequest) {
       }
     } catch {
       continue;
+    }
+  }
+
+  if (!preferOkx && isUsdcQuoted(symbol)) {
+    try {
+      const okx = await fetchOkxPrice(symbol);
+      priceCache.set(symbol, { price: okx.price, timestamp: now });
+      return NextResponse.json({ data: { symbol, price: okx.price }, timestamp: now, source: 'okx' });
+    } catch {
+      // segue para cache/erro
     }
   }
 

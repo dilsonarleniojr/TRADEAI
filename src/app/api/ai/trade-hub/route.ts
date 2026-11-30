@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { fetchOkxKlines } from '@/lib/okx/okx-market';
 import { askAIOnce, parseJsonLoose } from '@/lib/ai-client';
 import { db } from '@/lib/db';
 import {
@@ -78,7 +79,13 @@ async function fetchBinanceKlines(symbol: string, interval = '1d', limit = 50): 
       `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`,
       { signal: AbortSignal.timeout(6000), cache: 'no-store' }
     );
-    if (!res.ok) return [];
+    if (!res.ok) {
+      if (symbol.toUpperCase().endsWith('USDC')) {
+        const okx = await fetchOkxKlines(symbol, interval, limit).catch(() => []);
+        return okx.map((c) => parseFloat(c.close));
+      }
+      return [];
+    }
     const raw: any[] = await res.json();
     return raw.map((c) => parseFloat(c[4])); // close prices
   } catch (err) {
@@ -182,23 +189,26 @@ export async function POST(request: Request) {
             if (!isTradableBinanceSpotSymbol(upper, tickers[upper], spotRegistry)) return true;
           }
           if (excludeSymbols.length === 0) return false;
-          const base = upper.replace('USDT', '');
+          const base = upper.replace(/(USDT|USDC)$/, '');
           return excludeSymbols.includes(upper) || excludeSymbols.includes(base);
         };
 
+        const QUOTE = targetExchange === 'okx' ? 'USDC' : 'USDT';
+        const toQ = (sym: string) => sym.replace(/USDT$/, QUOTE);
+
         // Setores curados para alta diversidade setorial (filtrados contra canibalização)
         const SECTOR_POOLS: Record<string, string[]> = {
-          layer1: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'AVAXUSDT', 'NEARUSDT', 'SUIUSDT', 'APTUSDT', 'SEIUSDT', 'TIAUSDT', 'POLUSDT', 'ADAUSDT', 'DOTUSDT', 'ALGOUSDT'].filter(s => !isExcluded(s)),
-          defi: ['UNIUSDT', 'AAVEUSDT', 'LINKUSDT', 'COMPUSDT', 'CRVUSDT', 'INJUSDT', 'PENDLEUSDT', 'LDOUSDT', 'JUPUSDT', 'RAYUSDT', 'ENAUSDT', 'SUSHIUSDT', 'CAKEUSDT'].filter(s => !isExcluded(s)),
-          ai: ['RENDERUSDT', 'FETUSDT', 'TAOUSDT', 'NEARUSDT', 'GRTUSDT', 'WLDUSDT', 'PHAUSDT', 'ARUSDT', 'FILUSDT', 'THETAUSDT', 'IOUSDT', 'ARKMUSDT'].filter(s => !isExcluded(s)),
-          depin: ['RENDERUSDT', 'FILUSDT', 'ARUSDT', 'IOTXUSDT', 'THETAUSDT', 'IOUSDT', 'ANKRUSDT', 'JASMYUSDT'].filter(s => !isExcluded(s)),
-          rwa: ['ONDOUSDT', 'PENDLEUSDT', 'AVAXUSDT', 'LINKUSDT', 'SNXUSDT', 'MKRUSDT'].filter(s => !isExcluded(s)),
-          memes: ['DOGEUSDT', 'SHIBUSDT', 'PEPEUSDT', 'WIFUSDT', 'BONKUSDT', 'FLOKIUSDT', 'PEOPLEUSDT', 'BOMEUSDT', 'MEMEUSDT'].filter(s => !isExcluded(s)),
+          layer1: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'AVAXUSDT', 'NEARUSDT', 'SUIUSDT', 'APTUSDT', 'SEIUSDT', 'TIAUSDT', 'POLUSDT', 'ADAUSDT', 'DOTUSDT', 'ALGOUSDT'].map(toQ).filter(s => !isExcluded(s)),
+          defi: ['UNIUSDT', 'AAVEUSDT', 'LINKUSDT', 'COMPUSDT', 'CRVUSDT', 'INJUSDT', 'PENDLEUSDT', 'LDOUSDT', 'JUPUSDT', 'RAYUSDT', 'ENAUSDT', 'SUSHIUSDT', 'CAKEUSDT'].map(toQ).filter(s => !isExcluded(s)),
+          ai: ['RENDERUSDT', 'FETUSDT', 'TAOUSDT', 'NEARUSDT', 'GRTUSDT', 'WLDUSDT', 'PHAUSDT', 'ARUSDT', 'FILUSDT', 'THETAUSDT', 'IOUSDT', 'ARKMUSDT'].map(toQ).filter(s => !isExcluded(s)),
+          depin: ['RENDERUSDT', 'FILUSDT', 'ARUSDT', 'IOTXUSDT', 'THETAUSDT', 'IOUSDT', 'ANKRUSDT', 'JASMYUSDT'].map(toQ).filter(s => !isExcluded(s)),
+          rwa: ['ONDOUSDT', 'PENDLEUSDT', 'AVAXUSDT', 'LINKUSDT', 'SNXUSDT', 'MKRUSDT'].map(toQ).filter(s => !isExcluded(s)),
+          memes: ['DOGEUSDT', 'SHIBUSDT', 'PEPEUSDT', 'WIFUSDT', 'BONKUSDT', 'FLOKIUSDT', 'PEOPLEUSDT', 'BOMEUSDT', 'MEMEUSDT'].map(toQ).filter(s => !isExcluded(s)),
         };
 
         // Identificação dinâmica de líderes de mercado com volume > $3M excluindo pares sob custódia
         const liquidUSDT = Object.entries(tickers)
-          .filter(([sym, t]: [string, any]) => sym.endsWith('USDT') && t.price > 0 && (t.quoteVolume || 0) >= 3_000_000 && !isExcluded(sym))
+          .filter(([sym, t]: [string, any]) => sym.endsWith(QUOTE) && t.price > 0 && (t.quoteVolume || 0) >= (targetExchange === 'okx' ? INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_OKX_USDC : INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_USDT) && !isExcluded(sym))
           .map(([sym, t]: [string, any]) => ({
             symbol: sym,
             price: Number(t.price),
@@ -260,27 +270,27 @@ export async function POST(request: Request) {
             const rwaShuffled = shuffle(SECTOR_POOLS.rwa);
             const aiShuffled = shuffle(SECTOR_POOLS.ai);
             const defiShuffled = shuffle(SECTOR_POOLS.defi);
-            const gainerPick = topGainers.find((s) => !['USDCUSDT', 'FDUSDUSDT'].includes(s)) || 'RENDERUSDT';
+            const gainerPick = topGainers.find((s) => !['USDCUSDT', 'FDUSDUSDT', 'USDTUSDC'].includes(s)) || toQ('RENDERUSDT');
 
-            const p1 = depinShuffled[0] || 'RENDERUSDT';
-            const p2 = rwaShuffled[0] || 'ONDOUSDT';
-            const p3 = aiShuffled.find((s) => s !== p1 && s !== p2) || 'FETUSDT';
-            const p4 = defiShuffled.find((s) => s !== p1 && s !== p2 && s !== p3) || 'PENDLEUSDT';
-            const p5 = gainerPick !== p1 && gainerPick !== p2 ? gainerPick : (depinShuffled[1] || 'ARUSDT');
+            const p1 = depinShuffled[0] || toQ('RENDERUSDT');
+            const p2 = rwaShuffled[0] || toQ('ONDOUSDT');
+            const p3 = aiShuffled.find((s) => s !== p1 && s !== p2) || toQ('FETUSDT');
+            const p4 = defiShuffled.find((s) => s !== p1 && s !== p2 && s !== p3) || toQ('PENDLEUSDT');
+            const p5 = gainerPick !== p1 && gainerPick !== p2 ? gainerPick : (depinShuffled[1] || toQ('ARUSDT'));
 
             candidateSymbols = shuffle([p1, p2, p3, p4, p5]);
           } else {
             // 1 Top Gainer (Momentum) + 1 Top Reversal (Pullback) + 1 IA + 1 DeFi + 1 Layer1/Meme
-            const gainerPick = topGainers.find((s) => !['USDCUSDT', 'FDUSDUSDT'].includes(s)) || 'SOLUSDT';
-            const reversalPick = topReversals.find((s) => s !== gainerPick) || 'ETHUSDT';
+            const gainerPick = topGainers.find((s) => !['USDCUSDT', 'FDUSDUSDT', 'USDTUSDC'].includes(s)) || toQ('SOLUSDT');
+            const reversalPick = topReversals.find((s) => s !== gainerPick) || toQ('ETHUSDT');
             const aiShuffled = shuffle(SECTOR_POOLS.ai);
-            const aiPick = aiShuffled.find((s) => s !== gainerPick && s !== reversalPick) || 'RENDERUSDT';
+            const aiPick = aiShuffled.find((s) => s !== gainerPick && s !== reversalPick) || toQ('RENDERUSDT');
             const defiShuffled = shuffle(SECTOR_POOLS.defi);
-            const defiPick = defiShuffled.find((s) => s !== gainerPick && s !== reversalPick && s !== aiPick) || 'AAVEUSDT';
+            const defiPick = defiShuffled.find((s) => s !== gainerPick && s !== reversalPick && s !== aiPick) || toQ('AAVEUSDT');
             const l1Shuffled = shuffle(SECTOR_POOLS.layer1);
-            const l1Pick = l1Shuffled.find((s) => s !== gainerPick && s !== reversalPick && s !== aiPick && s !== defiPick) || 'NEARUSDT';
+            const l1Pick = l1Shuffled.find((s) => s !== gainerPick && s !== reversalPick && s !== aiPick && s !== defiPick) || toQ('NEARUSDT');
             const memeShuffled = shuffle(SECTOR_POOLS.memes);
-            const memePick = memeShuffled.find((s) => ![gainerPick, reversalPick, aiPick, defiPick, l1Pick].includes(s)) || 'PEPEUSDT';
+            const memePick = memeShuffled.find((s) => ![gainerPick, reversalPick, aiPick, defiPick, l1Pick].includes(s)) || toQ('PEPEUSDT');
 
             candidateSymbols = shuffle([gainerPick, reversalPick, aiPick, defiPick, l1Pick, memePick]);
           }
@@ -289,11 +299,24 @@ export async function POST(request: Request) {
         // Limitar para os melhores candidatos selecionados (garantindo exclusão)
         candidateSymbols = Array.from(new Set(candidateSymbols.filter((s) => !isExcluded(s)))).slice(0, 8);
 
+        // Completa com os pares mais líquidos ao vivo da corretora quando os setores curados têm poucos
+        // pares disponíveis (ex.: OKX em USDC tem catálogo menor que a Binance em USDT)
+        if (candidateSymbols.length < 5) {
+          const topUp = [...liquidUSDT]
+            .sort((a, b) => b.vol - a.vol)
+            .map((i) => i.symbol)
+            .filter((sym) => !candidateSymbols.includes(sym));
+          candidateSymbols = [...candidateSymbols, ...topUp].slice(0, 8);
+        }
+
         // ==========================================================
         // Medição em Tempo Real de Correlação Linear de Pearson (r)
         // Coleta série de fechamentos 1h do BTC e dos candidatos
         // ==========================================================
-        const btcCloses = await fetchBinanceKlines('BTCUSDT', '1h', 24);
+        const btcRefSym = targetExchange === 'okx' ? 'BTCUSDC' : 'BTCUSDT';
+        const btcCloses = targetExchange === 'okx'
+          ? (await fetchOkxKlines(btcRefSym, '1h', 24).catch(() => [])).map((c) => parseFloat(c.close))
+          : await fetchBinanceKlines(btcRefSym, '1h', 24);
         const btcReturns = calculateReturns(btcCloses);
 
         interface CandidateCorrelation {
@@ -309,7 +332,9 @@ export async function POST(request: Request) {
             const secInfo = getCryptoSector(sym);
             let rVal = secInfo.isAlternative ? 0.52 : 0.88;
             try {
-              const klines = await fetchBinanceKlines(sym, '1h', 24);
+              const klines = targetExchange === 'okx'
+                ? (await fetchOkxKlines(sym, '1h', 24).catch(() => [])).map((c) => parseFloat(c.close))
+                : await fetchBinanceKlines(sym, '1h', 24);
               if (klines.length >= 8 && btcReturns.length >= 8) {
                 const candReturns = calculateReturns(klines);
                 rVal = calculatePearsonCorrelation(candReturns, btcReturns);
@@ -338,14 +363,20 @@ export async function POST(request: Request) {
             return !corr || corr.r <= 0.85;
           });
 
-          // Se filtramos alguns, usamos a lista filtrada; se faltar, completamos com DePIN/RWA
+          // Se filtramos alguns, usamos a lista filtrada; se faltar, completamos com DePIN/RWA e pares líquidos não-BTC/ETH
           if (filteredByCorr.length >= 3) {
             candidateSymbols = filteredByCorr;
           } else {
             const backupDecorrelated = [...SECTOR_POOLS.depin, ...SECTOR_POOLS.rwa].filter(
               (s) => !candidateSymbols.includes(s) && !isExcluded(s)
             );
-            candidateSymbols = Array.from(new Set([...filteredByCorr, ...backupDecorrelated])).slice(0, 8);
+            const liquidNonMajor = liquidUSDT
+              .filter((i) => !['BTCUSDT', 'ETHUSDT', 'BTCUSDC', 'ETHUSDC'].includes(i.symbol))
+              .sort((a, b) => b.vol - a.vol)
+              .map((i) => i.symbol);
+            candidateSymbols = Array.from(
+              new Set([...filteredByCorr, ...backupDecorrelated, ...liquidNonMajor])
+            ).slice(0, 8);
           }
         }
 
@@ -430,7 +461,7 @@ REGRAS ESTRITAS:
           - timeframe("15m" | "1H" | "4H" | "1D")
         3. Responda APENAS com um JSON array de 5 objetos seguindo essas chaves, sem delimitadores ou texto introdutório.`;
 
-        const userPrompt = `DADOS DE MERCADO AO VIVO:\n${marketContext || 'Utilize dados médios da Binance para os pares fornecidos'}\n\nFiltro/Categoria: ${category}\nHorizonte Solicitado: ${horizon}${excludeSymbols.length > 0 ? `\nPARES EXCLUÍDOS (JÁ OPERANDO): ${excludeSymbols.join(', ')}` : ''}${decorrelateRisk ? '\nTRAVA CROSS-ASSET ATIVA: Excluir r > 0.85, priorizar DePIN/RWA e desacoplados' : ''}\nIdentifique as 5 melhores oportunidades agora com alta diversificação (100% oportunidades inexploradas):`;
+        const userPrompt = `DADOS DE MERCADO AO VIVO:\n${marketContext || 'Utilize dados médios da corretora para os pares fornecidos'}\n\nFiltro/Categoria: ${category}\nHorizonte Solicitado: ${horizon}${excludeSymbols.length > 0 ? `\nPARES EXCLUÍDOS (JÁ OPERANDO): ${excludeSymbols.join(', ')}` : ''}${decorrelateRisk ? '\nTRAVA CROSS-ASSET ATIVA: Excluir r > 0.85, priorizar DePIN/RWA e desacoplados' : ''}\nIdentifique as 5 melhores oportunidades agora com alta diversificação (100% oportunidades inexploradas):`;
 
         let rawAI = '';
         try {
@@ -481,7 +512,7 @@ REGRAS ESTRITAS:
         const buildQuantIdeaForSymbol = (sym: string, idx: number) => {
           const t = tickers[sym] || { price: 100, priceChangePercent: 1.5, high: 105, low: 95, quoteVolume: 50000000 };
           const p = Number(t?.price || 100);
-          const tickSize = spotRegistry?.get(sym)?.tickSize;
+          const tickSize = targetExchange === 'okx' ? okxRegistry?.get(sym)?.tickSz : spotRegistry?.get(sym)?.tickSize;
           const strat = STRATEGY_PRESETS[idx % STRATEGY_PRESETS.length];
           const isFast = horizon === 'fast' ? true : horizon === 'long' ? false : idx % 2 === 0;
 
@@ -504,7 +535,7 @@ REGRAS ESTRITAS:
 
           return {
             symbol: sym,
-            name: sym.replace('USDT', ''),
+            name: sym.replace(/(USDT|USDC)$/, ''),
             type: 'LONG',
             horizon: isFast ? 'RAPIDO' : 'MEDIO_LONGO',
             horizonLabel: isFast ? 'Aplicação Rápida (Day / Scalp)' : idx === 1 ? 'Médio Prazo (Swing Trade)' : 'Longo Prazo (Position / Estrutural)',
@@ -527,7 +558,7 @@ REGRAS ESTRITAS:
             sector: cInfo.sector,
             isDecorrelated: cInfo.isDecorrelated,
             sources: {
-              exchange: 'Binance Spot Live API v3',
+              exchange: targetExchange === 'okx' ? 'OKX Spot Live API v5 (USDC)' : 'Binance Spot Live API v3',
               pricing: 'Livro de Ofertas & Tickers 24h',
               indicators: isFast ? 'Pivots 15m/1h + Micro-Volume L2' : 'Pivots D1 + EMA 21/50 + RSI 14',
               aiModel: 'Motor Quantitativo TradeAI V3 (Algorítmico)',
@@ -549,7 +580,7 @@ REGRAS ESTRITAS:
           parsed = validAiItems.map((item, idx) => {
             const sym = String(item.symbol || '').trim().toUpperCase();
             const livePrice = Number(tickers[sym]?.price || item.entryPrice || 100);
-            const tickSize = spotRegistry?.get(sym)?.tickSize;
+            const tickSize = targetExchange === 'okx' ? okxRegistry?.get(sym)?.tickSz : spotRegistry?.get(sym)?.tickSize;
             const isFast = item.horizon === 'RAPIDO' || (item.timeframe && ['15m', '1h', '1H', '30m', '5m'].includes(item.timeframe));
             const cInfo = correlationMap[sym] || {
               r: 0.65,
@@ -603,7 +634,7 @@ REGRAS ESTRITAS:
               sector: cInfo.sector,
               isDecorrelated: cInfo.isDecorrelated,
               sources: {
-                exchange: 'Binance Spot Live API v3',
+                exchange: targetExchange === 'okx' ? 'OKX Spot Live API v5 (USDC)' : 'Binance Spot Live API v3',
                 pricing: 'Livro de Ofertas & Tickers 24h',
                 indicators: isFast ? 'Pivots Intraday + RSI 14 Rápido' : 'Pivots Clássicos D1 + Suportes/Resistências Macro',
                 aiModel: 'TradeAI Quant LLM Co-Pilot',
@@ -647,7 +678,10 @@ REGRAS ESTRITAS:
         parsed = parsed.filter((item) => {
           if (isExcluded(item.symbol)) return false;
           const vol24h = Number(tickers[item.symbol]?.quoteVolume || 0);
-          if (vol24h > 0 && vol24h < INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_USDT) return false;
+          const minVol = targetExchange === 'okx'
+            ? INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_OKX_USDC
+            : INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_USDT;
+          if (vol24h > 0 && vol24h < minVol) return false;
           if ((Number(item.riskReward) || 0) < INSTITUTIONAL_RULES.MIN_RISK_REWARD) return false;
           if ((Number(item.winProbability) || 0) <= INSTITUTIONAL_RULES.MIN_WIN_PROBABILITY_PCT) return false;
           return true;
@@ -660,7 +694,7 @@ REGRAS ESTRITAS:
           ...(parsed.length === 0 ? { noTradeMessage: MANDATORY_NO_TRADE_MESSAGE } : {}),
           disclaimer: NO_GUARANTEED_PROFIT_DISCLAIMER,
           sources: {
-            marketData: 'Binance Spot Live API v3 (REST / WebSocket)',
+            marketData: targetExchange === 'okx' ? 'OKX Spot Live API v5 (USDC)' : 'Binance Spot Live API v3 (REST / WebSocket)',
             quantMethodology: 'Pearson Cross-Asset Return Correlation (r) + Pivot Points + RSI 14 + EMAs',
             aiEngine: rawAI ? 'TradeAI LLM Co-Pilot' : 'TradeAI Quant Algorithmic Engine V3',
             decorrelateRiskApplied: decorrelateRisk,
@@ -1570,7 +1604,7 @@ Responda APENAS em JSON estruturado com o esquema:
           tool: 'daily_plan',
           data: parsed,
           sources: {
-            marketData: 'Binance Spot Live API v3 (REST / WebSocket)',
+            marketData: String(params.exchange || '').toLowerCase() === 'okx' ? 'OKX Spot Live API v5 (USDC)' : 'Binance Spot Live API v3 (REST / WebSocket)',
             quantMethodology: 'Pivot Points Floor Trader (D1) + Volatilidade ATR 24h',
             aiEngine: rawAI ? 'TradeAI LLM Co-Pilot' : 'TradeAI Checklist Algorítmico V3',
             updatedAt: new Date().toISOString(),

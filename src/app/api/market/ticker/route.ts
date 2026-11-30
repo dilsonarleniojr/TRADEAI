@@ -4,64 +4,87 @@ import { getVerifiedBinanceSpotRegistry, isTradableBinanceSpotSymbol } from '@/l
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-// In-memory cache to avoid hitting Binance rate limits
+// Cache em memória com stale-while-revalidate: responde na hora com o último dado e atualiza em segundo plano
 let cachedData: Record<string, unknown>[] | null = null;
 let lastFetchTime = 0;
-const CACHE_TTL = 4000; // 4 seconds
+let inflight: Promise<Record<string, unknown>[]> | null = null;
+const CACHE_TTL = 4000; // dado considerado fresco
+const STALE_MAX = 30000; // dado ainda utilizável enquanto atualiza em segundo plano
+
+const BINANCE_TICKER_URLS = [
+  'https://api.binance.com/api/v3/ticker/24hr',
+  'https://data-api.binance.vision/api/v3/ticker/24hr',
+];
+
+async function fetchTickers(): Promise<Record<string, unknown>[]> {
+  const registryPromise = getVerifiedBinanceSpotRegistry().catch(() => null);
+  let data: unknown = null;
+  let lastErr = 'sem resposta';
+  for (const url of BINANCE_TICKER_URLS) {
+    try {
+      const response = await fetch(url, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(6000),
+      });
+      if (response.ok) {
+        data = await response.json();
+        break;
+      }
+      lastErr = `status ${response.status}`;
+    } catch (e: unknown) {
+      lastErr = e instanceof Error ? e.message : 'falha de rede';
+    }
+  }
+  if (!Array.isArray(data)) throw new Error(`Binance API indisponível (${lastErr})`);
+  const spotRegistry = await registryPromise;
+
+  // Apenas pares Spot válidos (exclui ações tokenizadas, BREAK/delisted, non-ASCII e stablecoins)
+  const pairs = data.filter(
+    (item: Record<string, unknown>) =>
+      typeof item.symbol === 'string' &&
+      isTradableBinanceSpotSymbol(
+        item.symbol,
+        {
+          lastPrice: item.lastPrice as string,
+          bidPrice: item.bidPrice as string,
+          askPrice: item.askPrice as string,
+          highPrice: item.highPrice as string,
+          lowPrice: item.lowPrice as string,
+          quoteVolume: item.quoteVolume as string,
+        },
+        spotRegistry
+      )
+  );
+  cachedData = pairs;
+  lastFetchTime = Date.now();
+  return pairs;
+}
+
+function refresh(): Promise<Record<string, unknown>[]> {
+  if (!inflight) {
+    inflight = fetchTickers().finally(() => {
+      inflight = null;
+    });
+  }
+  return inflight;
+}
 
 export async function GET() {
   try {
-    const now = Date.now();
-    
-    // Return cached data if still fresh
-    if (cachedData && (now - lastFetchTime < CACHE_TTL)) {
+    const age = Date.now() - lastFetchTime;
+    if (cachedData && age < CACHE_TTL) {
       return NextResponse.json(cachedData);
     }
-
-    const [response, spotRegistry] = await Promise.all([
-      fetch('https://api.binance.com/api/v3/ticker/24hr', {
-        headers: { 'Accept': 'application/json' },
-        cache: 'no-store'
-      }),
-      getVerifiedBinanceSpotRegistry().catch(() => null),
-    ]);
-
-    if (!response.ok) {
-      throw new Error(`Binance API responded with status: ${response.status}`);
+    if (cachedData && age < STALE_MAX) {
+      void refresh().catch(() => undefined);
+      return NextResponse.json(cachedData);
     }
-
-    const data = await response.json();
-    
-    // Filter strictly for valid, Spot-tradable USDT crypto pairs
-    // (excludes *BUSDT tokenized stocks TRD_GRP_261, BREAK/delisted pairs, non-ASCII tickers, and stablecoins)
-    const usdtPairs = Array.isArray(data)
-      ? data.filter((item: Record<string, unknown>) =>
-          typeof item.symbol === 'string' &&
-          isTradableBinanceSpotSymbol(
-            item.symbol,
-            {
-              lastPrice: item.lastPrice as string,
-              bidPrice: item.bidPrice as string,
-              askPrice: item.askPrice as string,
-              highPrice: item.highPrice as string,
-              lowPrice: item.lowPrice as string,
-              quoteVolume: item.quoteVolume as string,
-            },
-            spotRegistry
-          )
-        )
-      : [];
-
-    // Update cache
-    cachedData = usdtPairs;
-    lastFetchTime = now;
-
-    return NextResponse.json(usdtPairs);
+    return NextResponse.json(await refresh());
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     console.error('[API Market Ticker] Error fetching from Binance:', message);
-    
-    // Return stale cache if available on error
+
     if (cachedData) {
       return NextResponse.json(cachedData);
     }

@@ -4426,7 +4426,7 @@ export async function rotateFleetWithTopScanner(topCount: number = 5): Promise<{
 }> {
   const store = useCryptoStore.getState();
   try {
-    const res = await fetch("/api/bot/binance-profitable-scanner?limit=20");
+    const res = await fetch(`/api/bot/binance-profitable-scanner?limit=20&exchange=${getActiveExchange()}`);
     if (!res.ok) {
       return { rotatedCount: 0, newPairs: [] };
     }

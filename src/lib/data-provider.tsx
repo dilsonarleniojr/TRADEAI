@@ -157,7 +157,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           const prev = useCryptoStore.getState().tickers;
           useCryptoStore.getState().setTickers({ ...prev, ...syncData.okxTickers });
         }
-        await fetchSymbolsMetadata("okx", true);
+        await fetchSymbolsMetadata("okx", false);
         return { success: true, count: syncData.okxCount || syncData.symbolsCount || 0 };
       }
     } catch (err: any) {
