@@ -457,8 +457,12 @@ async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, mode
 
   const candidateModels =
     provider === "gemini" && !vertexCfg
-      ? Array.from(new Set([effectiveModel, "gemini-flash-latest", "gemini-3.8-flash"]))
-      : [effectiveModel];
+      ? Array.from(new Set([effectiveModel, "gemini-flash-latest"]))
+      : provider === "openrouter"
+        ? Array.from(new Set([effectiveModel, "nvidia/nemotron-3.5-lightning:free", "openrouter/free"]))
+        : [effectiveModel];
+
+  const requestTimeoutMs = provider === "openrouter" ? 40_000 : 28_000;
 
   let completion: OpenAI.Chat.ChatCompletion | null = null;
   let lastError: unknown = null;
@@ -468,7 +472,7 @@ async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, mode
       try {
         completion = await client.chat.completions.create(
           buildOpenAICompatibleParams(o, provider, candidateModel),
-          { timeout: 25_000 }
+          { timeout: requestTimeoutMs }
         );
         break;
       } catch (error) {
@@ -477,7 +481,10 @@ async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, mode
           throw new AIUnavailableError(`Chave do ${info.name} inválida.`, 401);
         }
         const status = (error as { status?: number })?.status;
-        const isTransient = error instanceof OpenAI.RateLimitError || status === 429 || status === 503 || status === 502;
+        const isRateLimit = error instanceof OpenAI.RateLimitError || status === 429;
+        const isTransient = status === 503 || status === 502;
+        // Em 429 de cota, troca de modelo imediatamente sem gastar outra tentativa no mesmo modelo
+        if (isRateLimit) break;
         if (isTransient && attempt === 0) {
           await new Promise((r) => setTimeout(r, 600 + Math.floor(Math.random() * 250)));
           continue;
@@ -534,8 +541,8 @@ export async function askAI(o: AskAIOptions): Promise<AIReply> {
     }
     return reply;
   } catch (primaryError) {
-    // Se um provedor específico foi forçado explicitamente pelo chamador sem opção de failover, relança
-    if (o.provider && o.provider !== getActiveProvider()) {
+    // Se um provedor específico foi solicitado explicitamente (ex.: Multi-IA paralelo), não duplica chamadas em outro provedor
+    if (o.provider) {
       throw primaryError;
     }
 
