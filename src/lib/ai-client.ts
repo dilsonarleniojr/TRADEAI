@@ -72,8 +72,8 @@ export interface AIReply {
  */
 const CASCADE_MODEL_MAP: Record<AIProviderId, Record<ModelCascadeTier, string>> = {
   gemini: {
-    fast: "gemini-flash-lite-latest",
-    balanced: "gemini-2.5-flash",
+    fast: "gemini-3.5-flash-lite",
+    balanced: "gemini-3.8-flash",
     frontier: "gemini-2.5-pro",
   },
   openai: {
@@ -345,7 +345,12 @@ export async function invokeGeminiNativeOAuth(
   payload: Record<string, unknown>,
   timeoutMs = 25_000
 ): Promise<{ text: string; model: string; raw: any }> {
-  const cleanModel = model === "gemini-flash-lite-latest" ? "gemini-2.5-flash-lite" : model;
+  const cleanModel =
+    model === "gemini-flash-lite-latest" || model === "gemini-2.5-flash-lite"
+      ? "gemini-3.5-flash-lite"
+      : model === "gemini-2.5-flash" || model === "gemini-2.0-flash"
+        ? "gemini-3.8-flash"
+        : model;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
   const res = await fetch(url, {
     method: "POST",
@@ -517,10 +522,35 @@ export async function askAIOnce(
 
 /** Modelos disponíveis na conta do provedor (para o seletor da tela). */
 export async function listModels(provider: AIProviderId): Promise<string[]> {
-  if (
-    (provider === "gemini" && (hasGoogleOAuthConfigured() || resolveVertexConfig())) ||
-    (provider === "claude" && resolveVertexConfig())
-  ) {
+  if (provider === "gemini" && hasGoogleOAuthConfigured()) {
+    try {
+      const token = await getGoogleOAuthAccessToken();
+      if (token) {
+        const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: AbortSignal.timeout(8_000),
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const json = (await res.json()) as {
+            models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+          };
+          const live = (json.models || [])
+            .filter(
+              (m) =>
+                m.name?.includes("gemini") &&
+                (!m.supportedGenerationMethods || m.supportedGenerationMethods.includes("generateContent"))
+            )
+            .map((m) => String(m.name).replace(/^models\//, ""));
+          if (live.length > 0) return Array.from(new Set(live)).sort();
+        }
+      }
+    } catch {
+      // fallback para suggestedModels
+    }
+    return [...getProvider(provider).suggestedModels];
+  }
+  if ((provider === "gemini" || provider === "claude") && resolveVertexConfig()) {
     return [...getProvider(provider).suggestedModels];
   }
   const key = requireKey(provider);
