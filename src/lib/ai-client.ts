@@ -1,7 +1,23 @@
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 import { getProvider, type AIProviderId } from "@/lib/ai/providers";
-import { getActiveProvider, getModel, resolveApiKey } from "@/lib/ai/settings";
+import {
+  getActiveProvider,
+  getGoogleOAuthAccessToken,
+  getModel,
+  hasGoogleOAuthConfigured,
+  isProviderReady,
+  resolveApiKey,
+  resolveVertexConfig,
+} from "@/lib/ai/settings";
+import {
+  getVertexAccessToken,
+  getVertexClaudeRawPredictUrl,
+  getVertexOpenAIBaseUrl,
+  toVertexClaudeModel,
+  toVertexGeminiModel,
+  type VertexConfig,
+} from "@/lib/ai/vertex-auth";
 import { computeDeterministicEmbedding, cosineSimilarityFloat32 } from "@/lib/ai/agent-runtime";
 
 // Cliente de IA compartilhado pelas rotas /api/ai/*. O motor (Claude, OpenAI, Gemini ou Qwen)
@@ -192,7 +208,72 @@ function contentToText(content: AIMessage["content"]): string {
     .join("");
 }
 
+export async function createVertexGeminiOpenAIClient(vertexCfg: VertexConfig): Promise<OpenAI> {
+  const token = await getVertexAccessToken(vertexCfg.serviceAccount);
+  return new OpenAI({
+    apiKey: token,
+    baseURL: getVertexOpenAIBaseUrl(vertexCfg.projectId, vertexCfg.location),
+  });
+}
+
+export async function invokeVertexClaudeMessages(
+  vertexCfg: VertexConfig,
+  model: string,
+  payload: Record<string, unknown>,
+  timeoutMs = 25_000
+): Promise<Anthropic.Message> {
+  const token = await getVertexAccessToken(vertexCfg.serviceAccount);
+  const url = getVertexClaudeRawPredictUrl(vertexCfg.projectId, vertexCfg.location, model);
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      anthropic_version: "vertex-2023-10-16",
+      ...payload,
+    }),
+    signal: AbortSignal.timeout(timeoutMs),
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    throw new AIUnavailableError(
+      `Erro Vertex AI Claude (HTTP ${res.status}): ${errText.slice(0, 240)}`,
+      res.status
+    );
+  }
+  return (await res.json()) as Anthropic.Message;
+}
+
 async function askClaude(o: AskAIOptions, model: string): Promise<AIReply> {
+  const vertexCfg = resolveVertexConfig();
+  if (vertexCfg) {
+    const response = await invokeVertexClaudeMessages(
+      vertexCfg,
+      model,
+      {
+        max_tokens: o.maxTokens ?? 4096,
+        system: o.system,
+        messages: o.messages,
+      },
+      25_000
+    );
+    const text = (response.content || [])
+      .filter((b): b is Anthropic.TextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("")
+      .trim();
+    return {
+      text,
+      provider: "claude",
+      model: response.model || toVertexClaudeModel(model),
+      assistantContent: response.content as unknown as AIMessage["content"],
+    };
+  }
+
   const client = getAnthropic(requireKey("claude"));
   let response: Anthropic.Beta.BetaMessage;
   try {
@@ -260,12 +341,19 @@ export function buildOpenAICompatibleParams(
 
 async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, model: string): Promise<AIReply> {
   const info = getProvider(provider);
-  const client = getOpenAICompatible(provider, requireKey(provider));
+  const googleOAuthToken = provider === "gemini" ? await getGoogleOAuthAccessToken() : null;
+  const vertexCfg = !googleOAuthToken && provider === "gemini" ? resolveVertexConfig() : null;
+  const client = googleOAuthToken
+    ? new OpenAI({ apiKey: googleOAuthToken, baseURL: OPENAI_COMPATIBLE_BASE.gemini })
+    : vertexCfg
+      ? await createVertexGeminiOpenAIClient(vertexCfg)
+      : getOpenAICompatible(provider, requireKey(provider));
+  const effectiveModel = vertexCfg ? toVertexGeminiModel(model) : model;
 
   let completion: OpenAI.Chat.ChatCompletion;
   try {
     completion = await client.chat.completions.create(
-      buildOpenAICompatibleParams(o, provider, model),
+      buildOpenAICompatibleParams(o, provider, effectiveModel),
       { timeout: 25_000 }
     );
   } catch (error) {
@@ -321,8 +409,8 @@ export async function askAI(o: AskAIOptions): Promise<AIReply> {
       throw primaryError;
     }
 
-    // Busca outros motores que possuem chave de API disponível
-    const fallbackProviders = ALL_AI_PROVIDERS.filter((p) => p !== provider && resolveApiKey(p).key);
+    // Busca outros motores que possuem autenticação disponível (Vertex Auth ou API Key)
+    const fallbackProviders = ALL_AI_PROVIDERS.filter((p) => p !== provider && isProviderReady(p));
 
     for (const fallback of fallbackProviders) {
       try {
@@ -360,6 +448,12 @@ export async function askAIOnce(
 
 /** Modelos disponíveis na conta do provedor (para o seletor da tela). */
 export async function listModels(provider: AIProviderId): Promise<string[]> {
+  if (
+    (provider === "gemini" && (hasGoogleOAuthConfigured() || resolveVertexConfig())) ||
+    (provider === "claude" && resolveVertexConfig())
+  ) {
+    return [...getProvider(provider).suggestedModels];
+  }
   const key = requireKey(provider);
   const ids: string[] = [];
   try {

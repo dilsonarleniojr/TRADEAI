@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { askAI, parseJsonLoose } from '@/lib/ai-client';
 import { getProvider, AI_PROVIDERS, type AIProviderId } from '@/lib/ai/providers';
-import { getActiveProvidersList, getModel, resolveApiKey } from '@/lib/ai/settings';
+import { getActiveProvidersList, getModel, isProviderReady } from '@/lib/ai/settings';
 import {
   getVerifiedBinanceSpotRegistry,
   isTradableBinanceSpotSymbol,
@@ -211,11 +211,11 @@ Responda APENAS com um array JSON com 6 objetos no formato:
 
     // 5. Execução Multi-IA Simultânea (Paralela)
     const activeProviderIds = getActiveProvidersList();
-    const providersToQuery: AIProviderId[] = activeProviderIds.filter((p) => !!resolveApiKey(p).key);
+    const providersToQuery: AIProviderId[] = activeProviderIds.filter((p) => isProviderReady(p));
 
     if (providersToQuery.length === 0) {
       for (const p of AI_PROVIDERS) {
-        if (resolveApiKey(p.id).key && !providersToQuery.includes(p.id)) {
+        if (isProviderReady(p.id) && !providersToQuery.includes(p.id)) {
           providersToQuery.push(p.id);
         }
       }

@@ -43,9 +43,24 @@ interface ProviderStatus {
   vendor?: string;
   configured: boolean;
   active?: boolean;
-  keySource: "app" | "env" | null;
+  keySource: "app" | "env" | "vertex" | "google_oauth" | null;
+  authMode?: "google_oauth" | "vertex_oauth" | "api_key" | null;
   envKey: string | null;
   model: string;
+}
+
+interface GoogleOAuthStatus {
+  configured: boolean;
+  clientConfigured: boolean;
+  email: string | null;
+}
+
+interface VertexStatus {
+  configured: boolean;
+  projectId: string | null;
+  location: string;
+  clientEmail: string | null;
+  source: "app" | "env" | null;
 }
 
 interface SettingsData {
@@ -53,6 +68,8 @@ interface SettingsData {
   activeProviders: AIProviderId[];
   multiAiEnabled: boolean;
   providers: ProviderStatus[];
+  googleOAuth?: GoogleOAuthStatus;
+  vertex?: VertexStatus;
 }
 
 const DEFAULT_SETTINGS: SettingsData = {
@@ -93,6 +110,9 @@ export function AiSettingsDialog({ open, onOpenChange }: AiSettingsDialogProps) 
   const [model, setModel] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
+  const [vertexProjectId, setVertexProjectId] = useState("");
+  const [vertexLocation, setVertexLocation] = useState("us-central1");
+  const [vertexJson, setVertexJson] = useState("");
   const [models, setModels] = useState<string[]>([]);
   const [busy, setBusy] = useState<"save" | "test" | "models" | "activate" | null>(null);
   const [test, setTest] = useState<TestResult | null>(null);
@@ -194,6 +214,8 @@ export function AiSettingsDialog({ open, onOpenChange }: AiSettingsDialogProps) 
       if (j && j.success && j.data) {
         const d: SettingsData = j.data;
         setData(d);
+        if (d.vertex?.projectId) setVertexProjectId(d.vertex.projectId);
+        if (d.vertex?.location) setVertexLocation(d.vertex.location);
         selectProvider(d.provider, d);
       } else {
         throw new Error(j?.error || "Resposta inválida do servidor");
@@ -236,9 +258,21 @@ export function AiSettingsDialog({ open, onOpenChange }: AiSettingsDialogProps) 
   const handleSave = async () => {
     setBusy("save");
     try {
-      await put({ target: editing, model, ...(apiKey.trim() ? { apiKey } : {}) });
+      const isVertexSupported = editing === "gemini" || editing === "claude";
+      await put({
+        target: editing,
+        model,
+        ...(apiKey.trim() ? { apiKey } : {}),
+        ...(isVertexSupported && vertexProjectId.trim() ? { vertexProjectId: vertexProjectId.trim() } : {}),
+        ...(isVertexSupported && vertexLocation.trim() ? { vertexLocation: vertexLocation.trim() } : {}),
+        ...(isVertexSupported && vertexJson.trim() ? { vertexServiceAccountJson: vertexJson.trim() } : {}),
+      });
       setApiKey("");
-      toast({ title: "Configuração salva", description: `${info.name}: chave e modelo ${model || info.defaultModel} salvos de forma independente.` });
+      setVertexJson("");
+      toast({
+        title: "Configuração salva",
+        description: `${info.name}: autenticação e modelo ${model || info.defaultModel} salvos com segurança.`,
+      });
       checkProviderHealth(editing);
     } catch (e: any) {
       toast({ title: "Erro ao salvar", description: e.message, variant: "destructive" });
@@ -250,12 +284,47 @@ export function AiSettingsDialog({ open, onOpenChange }: AiSettingsDialogProps) 
   const handleActivate = async () => {
     setBusy("activate");
     try {
-      await put({ provider: editing, target: editing, model, ...(apiKey.trim() ? { apiKey } : {}) });
+      const isVertexSupported = editing === "gemini" || editing === "claude";
+      await put({
+        provider: editing,
+        target: editing,
+        model,
+        ...(apiKey.trim() ? { apiKey } : {}),
+        ...(isVertexSupported && vertexProjectId.trim() ? { vertexProjectId: vertexProjectId.trim() } : {}),
+        ...(isVertexSupported && vertexLocation.trim() ? { vertexLocation: vertexLocation.trim() } : {}),
+        ...(isVertexSupported && vertexJson.trim() ? { vertexServiceAccountJson: vertexJson.trim() } : {}),
+      });
       setApiKey("");
+      setVertexJson("");
       toast({ title: "Motor Principal Alterado", description: `Análises e robôs agora usam prioritariamente ${info.name}.` });
       checkProviderHealth(editing);
     } catch (e: any) {
       toast({ title: "Erro ao ativar", description: e.message, variant: "destructive" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleClearGoogleOAuth = async () => {
+    setBusy("save");
+    try {
+      await put({ clearGoogleOAuth: true });
+      toast({ title: "Conta Google desconectada", description: "OAuth do Gemini removido do servidor." });
+    } catch (e: any) {
+      toast({ title: "Erro ao desconectar", description: e.message, variant: "destructive" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleClearVertex = async () => {
+    setBusy("save");
+    try {
+      await put({ clearVertex: true });
+      setVertexJson("");
+      toast({ title: "Auth Vertex AI removida", description: "Credenciais Service Account removidas do servidor." });
+    } catch (e: any) {
+      toast({ title: "Erro ao remover Auth", description: e.message, variant: "destructive" });
     } finally {
       setBusy(null);
     }
@@ -755,12 +824,199 @@ export function AiSettingsDialog({ open, onOpenChange }: AiSettingsDialogProps) 
                 )}
               </div>
 
-              {/* Campo da Chave de API — Totalmente Isolado */}
+              {/* Login com Conta Google (OAuth 2.0 — Sem Faturamento para Gemini) */}
+              {editing === "gemini" && (
+                <div className="space-y-2 rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-cyan-400" />
+                      <span className="text-xs font-semibold text-foreground">
+                        Entrar com Conta Google (Sem Faturamento)
+                      </span>
+                    </div>
+                    {data.googleOAuth?.configured ? (
+                      <Badge variant="outline" className="text-[9px] border-cyan-500/40 text-cyan-400 bg-cyan-500/10">
+                        Conectado · Google OAuth
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-[9px] border-border text-muted-foreground">
+                        Desconectado
+                      </Badge>
+                    )}
+                  </div>
+
+                  {data.googleOAuth?.configured ? (
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="text-[11px] text-cyan-300/90 font-mono truncate">
+                        {data.googleOAuth.email ? `Conta: ${data.googleOAuth.email}` : "Sessão OAuth ativa para Gemini"}
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={handleClearGoogleOAuth}
+                        disabled={busy !== null}
+                        className="h-7 px-2 text-[10px] text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3 mr-1" /> Desconectar Google
+                      </Button>
+                    </div>
+                  ) : data.googleOAuth?.clientConfigured ? (
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="text-[11px] text-muted-foreground">
+                        Usa o tier gratuito da Gemini API direto na sua conta Google.
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => {
+                          window.location.href = "/api/ai/oauth/google/start";
+                        }}
+                        className="h-8 px-3 text-xs bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer shrink-0"
+                      >
+                        Conectar com Google
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="text-[11px] text-muted-foreground leading-relaxed">
+                      Para habilitar o botão <strong>Conectar com Google</strong> sem faturamento, defina{" "}
+                      <code className="text-cyan-300">GOOGLE_OAUTH_CLIENT_ID</code> e{" "}
+                      <code className="text-cyan-300">GOOGLE_OAUTH_CLIENT_SECRET</code> no <code className="text-cyan-300">.env</code>{" "}
+                      com redirect URI{" "}
+                      <code className="text-cyan-300">
+                        {typeof window !== "undefined" ? `${window.location.origin}/api/ai/oauth/google/callback` : "/api/ai/oauth/google/callback"}
+                      </code>.
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Autenticação Google Cloud Vertex AI (OAuth / Service Account — Zero API Key) */}
+              {(editing === "gemini" || editing === "claude") && (
+                <div className="space-y-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                      <span className="text-xs font-semibold text-foreground">
+                        Auth Google Cloud Vertex AI (Sem API Key)
+                      </span>
+                    </div>
+                    {data.vertex?.configured ? (
+                      <Badge variant="outline" className="text-[9px] border-emerald-500/40 text-emerald-400 bg-emerald-500/10">
+                        OAuth Ativo · {data.vertex.source === "env" ? ".env" : "Servidor"}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-[9px] border-amber-500/40 text-amber-400">
+                        Não configurado
+                      </Badge>
+                    )}
+                  </div>
+
+                  {data.vertex?.configured && data.vertex.clientEmail && (
+                    <div className="text-[11px] text-emerald-300/90 font-mono truncate">
+                      Conta: {data.vertex.clientEmail} ({data.vertex.projectId} · {data.vertex.location})
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <Label htmlFor="vertex-project-id" className="text-[11px] text-muted-foreground">
+                        Project ID (GCP)
+                      </Label>
+                      <Input
+                        id="vertex-project-id"
+                        value={vertexProjectId}
+                        onChange={(e) => setVertexProjectId(e.target.value)}
+                        placeholder="meu-projeto-gcp"
+                        className="h-8 text-xs font-mono bg-background/80 mt-1"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="vertex-location" className="text-[11px] text-muted-foreground">
+                        Região (Location)
+                      </Label>
+                      <Input
+                        id="vertex-location"
+                        value={vertexLocation}
+                        onChange={(e) => setVertexLocation(e.target.value)}
+                        placeholder="us-central1"
+                        className="h-8 text-xs font-mono bg-background/80 mt-1"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="vertex-sa-json" className="text-[11px] text-muted-foreground">
+                        Service Account JSON (cifrado em AES-256-GCM)
+                      </Label>
+                      <label className="text-[10px] text-cyan-400 hover:underline cursor-pointer">
+                        Carregar arquivo .json
+                        <input
+                          type="file"
+                          accept=".json,application/json"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const txt = await f.text();
+                            setVertexJson(txt);
+                            try {
+                              const parsed = JSON.parse(txt);
+                              if (parsed?.project_id && !vertexProjectId.trim()) {
+                                setVertexProjectId(parsed.project_id);
+                              }
+                            } catch {
+                              // validado no servidor ao salvar
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <textarea
+                      id="vertex-sa-json"
+                      value={vertexJson}
+                      onChange={(e) => setVertexJson(e.target.value)}
+                      rows={3}
+                      placeholder={
+                        data.vertex?.configured
+                          ? "Credencial Service Account já salva e cifrada no servidor. Cole aqui apenas para substituir."
+                          : '{"type":"service_account","project_id":"...","private_key":"...","client_email":"..."}'
+                      }
+                      className="w-full rounded-md border border-border/80 bg-background/80 px-2.5 py-1.5 text-[11px] font-mono text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-emerald-500/40"
+                    />
+                  </div>
+
+                  {data.vertex?.source === "app" && (
+                    <div className="flex justify-end">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={handleClearVertex}
+                        disabled={busy !== null}
+                        className="h-6 px-2 text-[10px] text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3 mr-1" /> Remover Auth Vertex
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Campo da Chave de API — Opcional / Fallback ou OpenAI/Qwen */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="ai-key-input" className="text-xs font-semibold text-foreground">
-                    Chave de API do {info.name}
+                    {editing === "gemini" || editing === "claude"
+                      ? `Chave de API do ${info.name} (opcional se Vertex Auth ativo)`
+                      : `Chave de API do ${info.name}`}
                   </Label>
+                  {current?.keySource === "vertex" && (
+                    <Badge variant="outline" className="text-[9px] border-emerald-500/40 text-emerald-400 bg-emerald-500/10">
+                      Autenticado via Vertex AI OAuth
+                    </Badge>
+                  )}
                   {current?.keySource === "env" && (
                     <Badge variant="outline" className="text-[9px] border-border text-muted-foreground">
                       Carregada via .env ({current.envKey})

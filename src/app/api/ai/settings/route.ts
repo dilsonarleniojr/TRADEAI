@@ -48,6 +48,16 @@ export async function PUT(request: NextRequest) {
     update.multiAiEnabled = body.multiAiEnabled;
   }
   if (body.clearKey === true) update.clearKey = true;
+  if (typeof body.vertexProjectId === "string") update.vertexProjectId = body.vertexProjectId;
+  if (typeof body.vertexLocation === "string") update.vertexLocation = body.vertexLocation;
+  if (typeof body.vertexServiceAccountJson === "string") {
+    if (body.vertexServiceAccountJson.length > 32_000) {
+      return NextResponse.json({ error: "Service Account JSON muito grande" }, { status: 400 });
+    }
+    update.vertexServiceAccountJson = body.vertexServiceAccountJson;
+  }
+  if (body.clearVertex === true) update.clearVertex = true;
+  if (body.clearGoogleOAuth === true) update.clearGoogleOAuth = true;
 
   try {
     updateSettings(update);

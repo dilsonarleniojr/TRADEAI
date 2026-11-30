@@ -1,0 +1,35 @@
+import { NextRequest, NextResponse } from "next/server";
+import { exchangeGoogleOAuthCode } from "@/lib/ai/google-oauth";
+import { saveGoogleOAuthCredentials } from "@/lib/ai/settings";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: NextRequest) {
+  const url = new URL(request.url);
+  const origin = url.origin;
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state");
+  const error = url.searchParams.get("error");
+  const expectedState = request.cookies.get("tradeai_google_oauth_state")?.value;
+
+  if (error) {
+    return NextResponse.redirect(`${origin}/?google_oauth=error&reason=${encodeURIComponent(error)}`);
+  }
+
+  if (!code || !state || !expectedState || state !== expectedState) {
+    return NextResponse.redirect(`${origin}/?google_oauth=error&reason=invalid_state`);
+  }
+
+  try {
+    const creds = await exchangeGoogleOAuthCode(code, origin);
+    saveGoogleOAuthCredentials(creds);
+    const res = NextResponse.redirect(`${origin}/?google_oauth=connected`);
+    res.cookies.delete("tradeai_google_oauth_state");
+    return res;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "oauth_failed";
+    const res = NextResponse.redirect(`${origin}/?google_oauth=error&reason=${encodeURIComponent(msg)}`);
+    res.cookies.delete("tradeai_google_oauth_state");
+    return res;
+  }
+}

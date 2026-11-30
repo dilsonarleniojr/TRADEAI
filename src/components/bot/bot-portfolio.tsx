@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { useCryptoStore } from "@/lib/store";
+import { useAuthStore } from "@/lib/auth/auth-store";
 import { formatPrice } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -98,6 +99,9 @@ export function BotPortfolio() {
           description: `Os dados da conta (${mode === "live" ? "Real" : "Simulado"}) foram atualizados.`,
         });
       } else {
+        if (res.status === 401) {
+          useAuthStore.getState().openAuthModal();
+        }
         toast({
           title: "Erro de Sincronização",
           description: result.error || "Não foi possível sincronizar os dados da conta.",

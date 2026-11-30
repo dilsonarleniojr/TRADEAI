@@ -7,8 +7,22 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import type OpenAI from "openai";
-import { getAnthropic, getOpenAICompatible, parseJsonLoose } from "@/lib/ai-client";
-import { getActiveProvider, getModel, resolveApiKey } from "@/lib/ai/settings";
+import {
+  createVertexGeminiOpenAIClient,
+  getAnthropic,
+  getOpenAICompatible,
+  invokeVertexClaudeMessages,
+  parseJsonLoose,
+} from "@/lib/ai-client";
+import {
+  getActiveProvider,
+  getGoogleOAuthAccessToken,
+  getModel,
+  isProviderReady,
+  resolveApiKey,
+  resolveVertexConfig,
+} from "@/lib/ai/settings";
+import { toVertexGeminiModel } from "@/lib/ai/vertex-auth";
 import type { AIProviderId } from "@/lib/ai/providers";
 import { getOrderBookAnalysis, getDepthSlippage } from "@/lib/bot/order-book-cache";
 import {
@@ -484,7 +498,8 @@ interface LoopResult {
 type ToolRunner = (name: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
 
 async function runClaudeLoop(key: string, model: string, user: string, runTool: ToolRunner): Promise<LoopResult> {
-  const client = getAnthropic(key);
+  const vertexCfg = resolveVertexConfig();
+  const client = vertexCfg ? null : getAnthropic(key);
   const tools: Anthropic.Tool[] = AGENT_TOOLS.map((t) => ({
     name: t.name,
     description: t.description,
@@ -497,16 +512,30 @@ async function runClaudeLoop(key: string, model: string, user: string, runTool: 
     const last = i === MAX_ITERATIONS;
     let res: Anthropic.Message;
     try {
-      res = await client.messages.create(
-        {
+      if (vertexCfg) {
+        res = await invokeVertexClaudeMessages(
+          vertexCfg,
           model,
-          max_tokens: 1500,
-          system: AGENT_SYSTEM_PROMPT,
-          messages,
-          ...(last ? {} : { tools }),
-        },
-        { timeout: LLM_TIMEOUT_MS, maxRetries: 0 }
-      );
+          {
+            max_tokens: 1500,
+            system: AGENT_SYSTEM_PROMPT,
+            messages,
+            ...(last ? {} : { tools }),
+          },
+          LLM_TIMEOUT_MS
+        );
+      } else {
+        res = await client!.messages.create(
+          {
+            model,
+            max_tokens: 1500,
+            system: AGENT_SYSTEM_PROMPT,
+            messages,
+            ...(last ? {} : { tools }),
+          },
+          { timeout: LLM_TIMEOUT_MS, maxRetries: 0 }
+        );
+      }
     } catch (e) {
       throw new LLMFailure(e instanceof Anthropic.APIError ? `Claude HTTP ${e.status}: ${e.message}` : String(e));
     }
@@ -541,7 +570,17 @@ async function runOpenAICompatibleLoop(
   user: string,
   runTool: ToolRunner
 ): Promise<LoopResult> {
-  const client = getOpenAICompatible(provider, key);
+  const googleOAuthToken = provider === "gemini" ? await getGoogleOAuthAccessToken() : null;
+  const vertexCfg = !googleOAuthToken && provider === "gemini" ? resolveVertexConfig() : null;
+  const client = googleOAuthToken
+    ? new (await import("openai")).default({
+        apiKey: googleOAuthToken,
+        baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+      })
+    : vertexCfg
+      ? await createVertexGeminiOpenAIClient(vertexCfg)
+      : getOpenAICompatible(provider, key);
+  const effectiveModel = vertexCfg ? toVertexGeminiModel(model) : model;
   const tools: OpenAI.Chat.ChatCompletionTool[] = AGENT_TOOLS.map((t) => ({
     type: "function",
     function: { name: t.name, description: t.description, parameters: t.parameters },
@@ -557,7 +596,7 @@ async function runOpenAICompatibleLoop(
     try {
       completion = await client.chat.completions.create(
         {
-          model,
+          model: effectiveModel,
           messages,
           ...(last
             ? { response_format: { type: "json_object" as const } }
@@ -730,10 +769,10 @@ export async function runSignalAgent(
   if (!(price > 0)) return failSafe("Preço atual inválido ou ausente");
 
   const candidateProviders = Array.from(new Set([provider, "gemini", "openai", "claude", "qwen"] as const)).filter(
-    (p) => resolveApiKey(p).key
+    (p) => isProviderReady(p)
   );
   if (candidateProviders.length === 0) {
-    return failSafe(`Sem chave de API configurada para "${provider}" nem para motores de failover`);
+    return failSafe(`Sem autenticação (Vertex Auth ou API Key) configurada para "${provider}" nem para motores de failover`);
   }
 
   const user = `Analise ${symbol} ao preço atual de ${price}.\n${marketBrief}\nUse as ferramentas antes de decidir e responda só com o JSON final.`;
@@ -743,7 +782,7 @@ export async function runSignalAgent(
 
   let lastErrorMsg = "";
   for (const p of candidateProviders) {
-    const k = resolveApiKey(p).key!;
+    const k = resolveApiKey(p).key || "__VERTEX_OAUTH__";
     const m = getModel(p);
     try {
       if (p !== provider) {

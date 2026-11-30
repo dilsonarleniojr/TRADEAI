@@ -5,6 +5,26 @@ import fs from "fs";
 import path from "path";
 import { sealSecret, openSecret } from "@/lib/secret-box";
 import { AI_PROVIDERS, DEFAULT_PROVIDER, getProvider, isProviderId, type AIProviderId } from "./providers";
+import { parseServiceAccountJson, type VertexConfig } from "./vertex-auth";
+import {
+  getGoogleOAuthClientConfig,
+  refreshGoogleOAuthToken,
+  type GoogleOAuthCredentials,
+} from "./google-oauth";
+
+interface StoredVertexSettings {
+  projectId?: string;
+  location?: string;
+  serviceAccount?: string; // JSON completo cifrado com sealSecret
+  clientEmail?: string;
+}
+
+interface StoredGoogleOAuthSettings {
+  accessToken: string;   // cifrado com sealSecret
+  refreshToken?: string; // cifrado com sealSecret
+  expiresAt: number;
+  email?: string;
+}
 
 interface StoredSettings {
   provider: AIProviderId;
@@ -12,6 +32,8 @@ interface StoredSettings {
   multiAiEnabled?: boolean;         // Flag para ativar modo Multi-IA simultâneo
   models: Partial<Record<AIProviderId, string>>;
   keys: Partial<Record<AIProviderId, string>>; // cifradas separadamente por IA
+  vertex?: StoredVertexSettings;
+  googleOAuth?: StoredGoogleOAuthSettings;
 }
 
 const FILE = path.join(process.cwd(), ".data", "ai-settings.json");
@@ -30,6 +52,8 @@ function read(): StoredSettings {
       multiAiEnabled: typeof raw.multiAiEnabled === "boolean" ? raw.multiAiEnabled : false,
       models: typeof raw.models === "object" && raw.models ? raw.models : {},
       keys: typeof raw.keys === "object" && raw.keys ? raw.keys : {},
+      vertex: typeof raw.vertex === "object" && raw.vertex ? raw.vertex : undefined,
+      googleOAuth: typeof raw.googleOAuth === "object" && raw.googleOAuth ? raw.googleOAuth : undefined,
     };
   } catch {
     return {
@@ -38,6 +62,8 @@ function read(): StoredSettings {
       multiAiEnabled: false,
       models: {},
       keys: {},
+      vertex: undefined,
+      googleOAuth: undefined,
     };
   }
 }
@@ -47,7 +73,109 @@ function write(s: StoredSettings) {
   fs.writeFileSync(FILE, JSON.stringify(s, null, 2), { mode: 0o600 });
 }
 
-export type KeySource = "app" | "env" | null;
+export type KeySource = "app" | "env" | "vertex" | "google_oauth" | null;
+
+export function hasGoogleOAuthConfigured(): boolean {
+  const s = read();
+  return Boolean(s.googleOAuth?.accessToken && (openSecret(s.googleOAuth.accessToken) || s.googleOAuth.refreshToken));
+}
+
+export function saveGoogleOAuthCredentials(creds: GoogleOAuthCredentials): void {
+  const s = read();
+  const prevRefresh = s.googleOAuth?.refreshToken;
+  s.googleOAuth = {
+    accessToken: sealSecret(creds.accessToken),
+    refreshToken: creds.refreshToken ? sealSecret(creds.refreshToken) : prevRefresh,
+    expiresAt: creds.expiresAt,
+    email: creds.email || s.googleOAuth?.email,
+  };
+  write(s);
+}
+
+export async function getGoogleOAuthAccessToken(): Promise<string | null> {
+  const s = read();
+  if (!s.googleOAuth?.accessToken) return null;
+
+  const accessToken = openSecret(s.googleOAuth.accessToken);
+  const expiresAt = Number(s.googleOAuth.expiresAt || 0);
+  if (accessToken && expiresAt - Date.now() > 300_000) {
+    return accessToken;
+  }
+
+  const refreshToken = s.googleOAuth.refreshToken ? openSecret(s.googleOAuth.refreshToken) : null;
+  if (!refreshToken) {
+    return accessToken || null;
+  }
+
+  const refreshed = await refreshGoogleOAuthToken(refreshToken);
+  s.googleOAuth = {
+    ...s.googleOAuth,
+    accessToken: sealSecret(refreshed.accessToken),
+    expiresAt: refreshed.expiresAt,
+  };
+  write(s);
+  return refreshed.accessToken;
+}
+
+export function resolveVertexConfig(): VertexConfig | null {
+  const s = read();
+  if (s.vertex?.serviceAccount) {
+    const decrypted = openSecret(s.vertex.serviceAccount);
+    if (decrypted) {
+      try {
+        const sa = parseServiceAccountJson(decrypted);
+        return {
+          projectId: s.vertex.projectId?.trim() || sa.project_id,
+          location: s.vertex.location?.trim() || process.env.VERTEX_LOCATION || "us-central1",
+          serviceAccount: sa,
+          source: "app",
+        };
+      } catch {
+        // fallback para env se JSON salvo estiver corrompido
+      }
+    }
+  }
+
+  const envJson = process.env.VERTEX_SERVICE_ACCOUNT_JSON;
+  const envCredPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  let rawEnvSa: string | null = envJson || null;
+  if (!rawEnvSa && envCredPath && fs.existsSync(envCredPath)) {
+    try {
+      rawEnvSa = fs.readFileSync(envCredPath, "utf8");
+    } catch {
+      rawEnvSa = null;
+    }
+  }
+
+  if (rawEnvSa) {
+    try {
+      const sa = parseServiceAccountJson(rawEnvSa);
+      return {
+        projectId:
+          process.env.VERTEX_PROJECT_ID?.trim() ||
+          process.env.GOOGLE_CLOUD_PROJECT?.trim() ||
+          sa.project_id,
+        location: process.env.VERTEX_LOCATION?.trim() || "us-central1",
+        serviceAccount: sa,
+        source: "env",
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+
+export function isProviderReady(id: AIProviderId): boolean {
+  if (id === "gemini" && hasGoogleOAuthConfigured()) {
+    return true;
+  }
+  if ((id === "gemini" || id === "claude") && resolveVertexConfig()) {
+    return true;
+  }
+  return !!resolveApiKey(id).key;
+}
 
 export function resolveApiKey(id: AIProviderId): { key: string | null; source: KeySource } {
   const sealed = read().keys[id];
@@ -95,13 +223,28 @@ export interface PublicSettings {
     configured: boolean;
     active: boolean; // se está na lista de ativos simultâneos
     keySource: KeySource;
+    authMode: "google_oauth" | "vertex_oauth" | "api_key" | null;
     envKey: string | null;
   }[];
+  googleOAuth: {
+    configured: boolean;
+    clientConfigured: boolean;
+    email: string | null;
+  };
+  vertex: {
+    configured: boolean;
+    projectId: string | null;
+    location: string;
+    clientEmail: string | null;
+    source: "app" | "env" | null;
+  };
 }
 
 export function getPublicSettings(): PublicSettings {
   const s = read();
   const activeSet = new Set(s.activeProviders || [s.provider]);
+  const vertexCfg = resolveVertexConfig();
+  const googleOAuthReady = hasGoogleOAuthConfigured();
 
   return {
     provider: s.provider,
@@ -109,17 +252,32 @@ export function getPublicSettings(): PublicSettings {
     multiAiEnabled: s.multiAiEnabled ?? true,
     providers: AI_PROVIDERS.map((p) => {
       const { key, source } = resolveApiKey(p.id);
+      const viaGoogleOAuth = p.id === "gemini" && googleOAuthReady;
+      const viaVertex = !viaGoogleOAuth && (p.id === "gemini" || p.id === "claude") && !!vertexCfg;
       return {
         id: p.id,
         name: p.name,
         vendor: p.vendor,
         model: s.models[p.id] || p.defaultModel,
-        configured: !!key,
+        configured: viaGoogleOAuth || viaVertex || !!key,
         active: activeSet.has(p.id),
-        keySource: source,
-        envKey: source === "env" ? p.envKeys.find((n) => process.env[n]) ?? null : null,
+        keySource: viaGoogleOAuth ? "google_oauth" : viaVertex ? "vertex" : source,
+        authMode: viaGoogleOAuth ? "google_oauth" : viaVertex ? "vertex_oauth" : key ? "api_key" : null,
+        envKey: !viaGoogleOAuth && !viaVertex && source === "env" ? p.envKeys.find((n) => process.env[n]) ?? null : null,
       };
     }),
+    googleOAuth: {
+      configured: googleOAuthReady,
+      clientConfigured: Boolean(getGoogleOAuthClientConfig()),
+      email: s.googleOAuth?.email ?? null,
+    },
+    vertex: {
+      configured: !!vertexCfg,
+      projectId: vertexCfg?.projectId ?? s.vertex?.projectId ?? null,
+      location: vertexCfg?.location ?? s.vertex?.location ?? process.env.VERTEX_LOCATION ?? "us-central1",
+      clientEmail: vertexCfg?.serviceAccount.client_email ?? s.vertex?.clientEmail ?? null,
+      source: vertexCfg?.source ?? null,
+    },
   };
 }
 
@@ -132,6 +290,11 @@ export interface SettingsUpdate {
   model?: string;
   apiKey?: string;
   clearKey?: boolean;
+  vertexProjectId?: string;
+  vertexLocation?: string;
+  vertexServiceAccountJson?: string;
+  clearVertex?: boolean;
+  clearGoogleOAuth?: boolean;
 }
 
 export function updateSettings(u: SettingsUpdate): void {
@@ -162,6 +325,33 @@ export function updateSettings(u: SettingsUpdate): void {
 
   if (typeof u.apiKey === "string" && u.apiKey.trim()) {
     s.keys[target] = sealSecret(u.apiKey.trim());
+  }
+
+  if (u.clearGoogleOAuth) {
+    delete s.googleOAuth;
+  }
+
+  if (u.clearVertex) {
+    delete s.vertex;
+  } else {
+    const nextVertex: StoredVertexSettings = { ...(s.vertex || {}) };
+    if (typeof u.vertexProjectId === "string" && u.vertexProjectId.trim()) {
+      nextVertex.projectId = u.vertexProjectId.trim();
+    }
+    if (typeof u.vertexLocation === "string" && u.vertexLocation.trim()) {
+      nextVertex.location = u.vertexLocation.trim();
+    }
+    if (typeof u.vertexServiceAccountJson === "string" && u.vertexServiceAccountJson.trim()) {
+      const sa = parseServiceAccountJson(u.vertexServiceAccountJson);
+      nextVertex.serviceAccount = sealSecret(JSON.stringify(sa));
+      nextVertex.clientEmail = sa.client_email;
+      if (!nextVertex.projectId) {
+        nextVertex.projectId = sa.project_id;
+      }
+    }
+    if (Object.keys(nextVertex).length > 0) {
+      s.vertex = nextVertex;
+    }
   }
 
   write(s);
