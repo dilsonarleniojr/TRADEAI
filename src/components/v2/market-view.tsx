@@ -1021,7 +1021,7 @@ export function MarketView() {
                 Ideias de trade
               </h2>
               <p className="text-[13px] text-muted-foreground dark:text-muted-foreground pt-1">
-                A IA analisa {monitoredCoinsCount > 0 ? monitoredCoinsCount : "centenas de"} moedas com dados da Binance e sugere entradas e saídas. Escolha o prazo e o tema para estreitar a busca.
+                A IA analisa {monitoredCoinsCount > 0 ? monitoredCoinsCount : "centenas de"} moedas com dados {selectedExchange === "okx" ? "da OKX (USDC)" : "da Binance"} e sugere entradas e saídas. Escolha o prazo e o tema para estreitar a busca.
               </p>
             </div>
 
@@ -1280,7 +1280,7 @@ export function MarketView() {
                 </p>
                 <button
                   onClick={() => runMarketAnalysis()}
-                  className="px-5 py-2.5 rounded-full bg-[#3B82F6] dark:bg-white text-white dark:text-foreground font-semibold text-[14px] hover:opacity-90 transition-opacity cursor-pointer"
+                  className="px-5 py-2.5 rounded-full bg-[#3B82F6] hover:bg-[#2563EB] text-white font-semibold text-[14px] transition-colors cursor-pointer"
                 >
                   Analisar mercado
                 </button>

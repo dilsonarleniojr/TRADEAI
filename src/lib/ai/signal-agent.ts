@@ -781,7 +781,7 @@ export async function runSignalAgent(
 
   if (!(price > 0)) return failSafe("Preço atual inválido ou ausente");
 
-  const candidateProviders = Array.from(new Set([provider, "gemini", "openai", "claude", "qwen"] as const)).filter(
+  const candidateProviders = Array.from(new Set([provider, "gemini", "groq", "openai", "claude", "qwen"] as const)).filter(
     (p) => isProviderReady(p)
   );
   if (candidateProviders.length === 0) {

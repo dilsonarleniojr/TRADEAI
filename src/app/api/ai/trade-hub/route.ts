@@ -571,11 +571,21 @@ REGRAS ESTRITAS:
           parsed = candidateSymbols.slice(0, 5).map((sym, idx) => buildQuantIdeaForSymbol(sym, idx));
         } else {
           // Filtrar apenas símbolos 100% válidos, com cotação real e operáveis na corretora alvo
-          const validAiItems = parsed.filter((item) => {
-            const sym = String(item?.symbol || '').trim().toUpperCase();
-            if (hasLiveTickers && !(Number(tickers[sym]?.price) > 0)) return false;
-            return !isExcluded(sym);
-          });
+          const normalizeAiSym = (raw: unknown) => {
+            const s = String(raw || '').trim().toUpperCase();
+            if (targetExchange === 'okx' && s.endsWith('USDT')) {
+              const asUsdc = `${s.slice(0, -4)}USDC`;
+              if (tickers[asUsdc]) return asUsdc;
+            }
+            return s;
+          };
+          const validAiItems = parsed
+            .map((item) => ({ ...item, symbol: normalizeAiSym(item?.symbol) }))
+            .filter((item) => {
+              const sym = item.symbol;
+              if (hasLiveTickers && !(Number(tickers[sym]?.price) > 0)) return false;
+              return !isExcluded(sym);
+            });
 
           parsed = validAiItems.map((item, idx) => {
             const sym = String(item.symbol || '').trim().toUpperCase();
@@ -686,6 +696,20 @@ REGRAS ESTRITAS:
           if ((Number(item.winProbability) || 0) <= INSTITUTIONAL_RULES.MIN_WIN_PROBABILITY_PCT) return false;
           return true;
         });
+
+        // Se a resposta da IA foi descartada pelos filtros de elegibilidade, garante retorno com os candidatos válidos da corretora
+        if (parsed.length === 0 && candidateSymbols.length > 0) {
+          parsed = candidateSymbols
+            .slice(0, 5)
+            .map((sym, idx) => buildQuantIdeaForSymbol(sym, idx))
+            .filter((item) => {
+              const vol24h = Number(tickers[item.symbol]?.quoteVolume || 0);
+              const minVol = targetExchange === 'okx'
+                ? INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_OKX_USDC
+                : INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_USDT;
+              return !isExcluded(item.symbol) && (vol24h === 0 || vol24h >= minVol);
+            });
+        }
 
         return NextResponse.json({
           success: true,

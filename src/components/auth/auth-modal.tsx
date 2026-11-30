@@ -51,6 +51,14 @@ export const AuthModal: React.FC = () => {
     uri: string;
   } | null>(null);
 
+  // Google OAuth state
+  const [googleClientConfigured, setGoogleClientConfigured] = useState<boolean | null>(null);
+  const [showGoogleSetup, setShowGoogleSetup] = useState(false);
+  const [googleClientId, setGoogleClientId] = useState('');
+  const [googleClientSecret, setGoogleClientSecret] = useState('');
+  const [isConnectingGoogle, setIsConnectingGoogle] = useState(false);
+  const [googleErrorMsg, setGoogleErrorMsg] = useState<string | null>(null);
+
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoggingIn(true);
@@ -135,6 +143,18 @@ export const AuthModal: React.FC = () => {
   };
 
   useEffect(() => {
+    if (!isAuthModalOpen) return;
+    fetch('/api/ai/settings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (json?.data?.googleOAuth) {
+          setGoogleClientConfigured(Boolean(json.data.googleOAuth.clientConfigured));
+        }
+      })
+      .catch(() => { });
+  }, [isAuthModalOpen]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const oauthStatus = params.get('google_oauth');
@@ -142,16 +162,20 @@ export const AuthModal: React.FC = () => {
     if (!oauthStatus) return;
 
     if (oauthStatus === 'connected') {
+      setGoogleErrorMsg(null);
       toast.success('Conta Google conectada!', {
         description: 'Login na plataforma e Gemini IA autenticados em conjunto.',
       });
     } else if (oauthStatus === 'error') {
-      toast.error('Falha ao conectar com Google', {
-        description:
-          reason === 'missing_client_config'
-            ? 'Configure o Google Client ID e Client Secret em Configurações → Motor de IA (Gemini).'
-            : reason || 'Não foi possível autenticar com a conta Google.',
-      });
+      const msg =
+        reason === 'missing_client_config'
+          ? 'Informe seu Google OAuth Client ID e Client Secret abaixo para habilitar o login com Google.'
+          : reason || 'Não foi possível autenticar com a conta Google.';
+      setGoogleErrorMsg(msg);
+      if (reason === 'missing_client_config') {
+        setShowGoogleSetup(true);
+      }
+      toast.error('Falha ao conectar com Google', { description: msg });
     }
     params.delete('google_oauth');
     params.delete('reason');
@@ -159,8 +183,56 @@ export const AuthModal: React.FC = () => {
     window.history.replaceState({}, '', nextUrl);
   }, []);
 
-  const handleGoogleLogin = () => {
-    window.location.href = '/api/ai/oauth/google/start?source=auth';
+  const handleGoogleLogin = async () => {
+    setGoogleErrorMsg(null);
+    if (googleClientConfigured === false) {
+      setShowGoogleSetup(true);
+      return;
+    }
+    setIsConnectingGoogle(true);
+    try {
+      const res = await fetch('/api/ai/settings');
+      const json = res.ok ? await res.json() : null;
+      const configured = Boolean(json?.data?.googleOAuth?.clientConfigured);
+      setGoogleClientConfigured(configured);
+      if (!configured) {
+        setShowGoogleSetup(true);
+        setIsConnectingGoogle(false);
+        return;
+      }
+      window.location.href = '/api/ai/oauth/google/start?source=auth';
+    } catch {
+      window.location.href = '/api/ai/oauth/google/start?source=auth';
+    }
+  };
+
+  const handleSaveAndConnectGoogle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!googleClientId.trim() || !googleClientSecret.trim()) {
+      setGoogleErrorMsg('Preencha o Client ID e o Client Secret do Google.');
+      return;
+    }
+    setIsConnectingGoogle(true);
+    setGoogleErrorMsg(null);
+    try {
+      const res = await fetch('/api/ai/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          googleOAuthClientId: googleClientId.trim(),
+          googleOAuthClientSecret: googleClientSecret.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || 'Falha ao salvar credenciais Google OAuth.');
+      }
+      setGoogleClientConfigured(true);
+      window.location.href = '/api/ai/oauth/google/start?source=auth';
+    } catch (err: any) {
+      setGoogleErrorMsg(err?.message || 'Erro ao salvar configuração Google OAuth.');
+      setIsConnectingGoogle(false);
+    }
   };
 
   return (
@@ -222,17 +294,73 @@ export const AuthModal: React.FC = () => {
               <Button
                 type="button"
                 variant="outline"
+                disabled={isConnectingGoogle}
                 onClick={handleGoogleLogin}
-                className="w-full h-10 bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-100 font-medium flex items-center justify-center gap-2.5"
+                className="w-full h-10 bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-100 font-medium flex items-center justify-center gap-2.5 cursor-pointer"
               >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
-                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
-                  <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
-                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
-                </svg>
+                {isConnectingGoogle ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                  </svg>
+                )}
                 <span>Entrar com Google (Plataforma + Gemini IA)</span>
               </Button>
+
+              {googleErrorMsg && (
+                <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{googleErrorMsg}</span>
+                </div>
+              )}
+
+              {showGoogleSetup && (
+                <form onSubmit={handleSaveAndConnectGoogle} className="p-3 rounded-xl bg-slate-900/90 border border-cyan-500/30 space-y-2.5">
+                  <div className="text-[11px] text-slate-300 leading-relaxed">
+                    Para ativar o login Google + Gemini, informe seu <strong>OAuth Client ID (Web)</strong> com Redirect URI:{" "}
+                    <code className="text-cyan-300 select-all">
+                      {typeof window !== 'undefined' ? `${window.location.origin}/api/ai/oauth/google/callback` : '/api/ai/oauth/google/callback'}
+                    </code>
+                  </div>
+                  <Input
+                    type="text"
+                    required
+                    placeholder="Google Client ID (...apps.googleusercontent.com)"
+                    value={googleClientId}
+                    onChange={(e) => setGoogleClientId(e.target.value)}
+                    className="h-8 text-xs bg-slate-950 border-slate-800 text-white"
+                  />
+                  <Input
+                    type="password"
+                    required
+                    placeholder="Google Client Secret"
+                    value={googleClientSecret}
+                    onChange={(e) => setGoogleClientSecret(e.target.value)}
+                    className="h-8 text-xs bg-slate-950 border-slate-800 text-white"
+                  />
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="submit"
+                      disabled={isConnectingGoogle}
+                      className="flex-1 h-8 text-xs bg-cyan-600 hover:bg-cyan-500 text-white font-semibold"
+                    >
+                      {isConnectingGoogle ? 'Conectando...' : 'Salvar e Abrir Google'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setShowGoogleSetup(false)}
+                      className="h-8 text-xs text-slate-400"
+                    >
+                      Fechar
+                    </Button>
+                  </div>
+                </form>
+              )}
 
               <div className="relative flex items-center py-0.5">
                 <div className="flex-grow border-t border-slate-800" />

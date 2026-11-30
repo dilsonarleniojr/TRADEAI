@@ -816,7 +816,12 @@ export const createBotSlice: StateCreator<
   },
 
   addBot: (botData) => {
-    const cleanSymbol = (botData.symbol || "").trim().toUpperCase();
+    const targetExchange = botData.exchange || (get() as any).selectedExchange || "binance";
+    const rawSymbol = (botData.symbol || "").trim().toUpperCase();
+    const cleanSymbol =
+      targetExchange === "okx" && rawSymbol.endsWith("USDT") && rawSymbol !== "USDCUSDT"
+        ? `${rawSymbol.slice(0, -4)}USDC`
+        : rawSymbol;
     const cleanId = botData.id?.trim();
 
     // Guardrail Institucional: Não permitir robôs repetidos para o mesmo par ou mesmo ID
