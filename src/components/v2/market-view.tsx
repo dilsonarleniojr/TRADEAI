@@ -26,7 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, RefreshCw, Bot } from "lucide-react";
+import { Loader2, RefreshCw, Bot, Sparkles } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 
 function parseAmountInput(raw: string): number {
@@ -749,33 +749,8 @@ export function MarketView() {
               ))}
             </div>
 
-            {/* Linha 3: Chips de Indicadores */}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {[
-                { id: "media20", label: "Média 20" },
-                { id: "media50", label: "Média 50" },
-                { id: "bollinger", label: "Bandas de Bollinger" },
-                { id: "ema12", label: "EMA 12" },
-                { id: "mais", label: "Mais indicadores" },
-              ].map((ind) => {
-                const isActive = activeIndicators.includes(ind.id);
-                return (
-                  <button
-                    key={ind.id}
-                    onClick={() => toggleIndicator(ind.id)}
-                    className={`px-3 py-1 rounded-full text-[12px] font-medium transition-all ${isActive
-                      ? "bg-[#E7EEFC] text-[#1F4FB0] border border-[#C5D7FA]"
-                      : "bg-[#EEF1F5] dark:bg-white/5 text-[#4A586A] dark:text-[#94a3b8] border border-transparent"
-                      }`}
-                  >
-                    {ind.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Container do Gráfico Real */}
-            <div className="pt-2">
+            {/* Container do Gráfico Real (barra de indicadores integrada) */}
+            <div className="pt-1">
               <ChartSection
                 selectedInterval={selectedInterval}
                 onIntervalChange={setSelectedInterval}
@@ -831,7 +806,9 @@ export function MarketView() {
               <span className="text-[#4A586A] dark:text-[#94a3b8]">Disponível</span>
               <span className="font-bold text-[#0E1B2C] dark:text-white tabular-nums">
                 {tradeSide === "buy"
-                  ? `${formatCurrency(availableBalance)} ${quoteAsset}`
+                  ? quoteAsset === "USDT"
+                    ? `${formatCurrency(availableBalance)} USDT`
+                    : `${availableBalance.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })} ${quoteAsset}`
                   : `${heldQty > 0 ? heldQty.toFixed(6).replace(/\.?0+$/, "") : "0"} ${baseAsset}`}
               </span>
             </div>
@@ -916,7 +893,7 @@ export function MarketView() {
             {tradeType === "programada" && (
               <div className="space-y-1.5">
                 <label className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
-                  Preço gatilho (USDT)
+                  Preço gatilho ({quoteAsset})
                 </label>
                 <input
                   type="text"
@@ -929,17 +906,44 @@ export function MarketView() {
             )}
 
             {/* Sugestão de Stop e Alvo da IA */}
-            <div className="pt-1 text-[13px] space-y-1">
-              <span className="font-semibold text-[#0E1B2C] dark:text-white block">
-                Stop e alvo sugeridos pela IA
-              </span>
+            <div className="pt-1 text-[13px] space-y-1.5 rounded-[14px] border border-[#E7EBF0] dark:border-white/10 bg-[#F8FAFC] dark:bg-white/[0.03] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-[#0E1B2C] dark:text-white">
+                  Stop e alvo sugeridos pela IA
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void fetchQuickSignal()}
+                  disabled={signalLoading || !price}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E7EEFC] dark:bg-[#1F5FD6]/20 text-[#1F4FB0] dark:text-cyan-300 text-[11px] font-semibold hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                >
+                  {signalLoading ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3 h-3" />
+                  )}
+                  <span>{signalLoading ? "Calculando..." : aiSignal ? "Recalcular IA" : "Calcular com IA"}</span>
+                </button>
+              </div>
               {aiSignal && aiSignal.stop_loss && aiSignal.take_profit ? (
-                <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8] tabular-nums">
-                  Stop {formatCurrency(aiSignal.stop_loss)} · Alvo {formatCurrency(aiSignal.take_profit)}
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#4A586A] dark:text-[#94a3b8] tabular-nums">
+                  <span>
+                    Stop <strong className="text-[#0E1B2C] dark:text-white">{formatPrice(aiSignal.stop_loss)}</strong> · Alvo{" "}
+                    <strong className="text-[#0E1B2C] dark:text-white">{formatPrice(aiSignal.take_profit)}</strong> {quoteAsset}
+                  </span>
+                  {aiSignal.signal && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E7EEFC] dark:bg-white/10 text-[#1F4FB0] dark:text-cyan-300">
+                      {aiSignal.signal}
+                    </span>
+                  )}
+                </div>
               ) : (
                 <p className="text-[12px] text-[#4A586A] dark:text-[#94a3b8]">
-                  {price ? "Gere o sinal na aba Ideias da IA para preencher níveis" : "Aparecem quando houver preço"}
+                  {signalError
+                    ? signalError
+                    : price
+                      ? "Clique em \"Calcular com IA\" para preencher Stop e Alvo deste par."
+                      : "Aguardando cotação ao vivo..."}
                 </p>
               )}
             </div>
