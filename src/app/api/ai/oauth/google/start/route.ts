@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { buildGoogleOAuthAuthorizeUrl } from "@/lib/ai/google-oauth";
+import { buildGoogleOAuthAuthorizeUrl, resolveGoogleOAuthOrigin } from "@/lib/ai/google-oauth";
 import { resolveGoogleOAuthClientCredentials } from "@/lib/ai/settings";
 import { guardApiRequest } from "@/lib/auth/request-guard";
 
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const origin = new URL(request.url).origin;
+  const origin = resolveGoogleOAuthOrigin(request);
   const state = crypto.randomBytes(24).toString("hex");
   const authUrl = buildGoogleOAuthAuthorizeUrl(origin, state, clientCfg);
 

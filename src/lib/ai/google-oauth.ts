@@ -5,6 +5,22 @@ export interface GoogleOAuthCredentials {
   email?: string;
 }
 
+/**
+ * Resolve a origem pública da requisição evitando `0.0.0.0` gerado pelo Next.js dentro do Docker.
+ */
+export function resolveGoogleOAuthOrigin(request: Request): string {
+  const url = new URL(request.url);
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const hostHeader = request.headers.get("host")?.split(",")[0]?.trim();
+  const rawHost = forwardedHost || hostHeader || url.host;
+  const host = rawHost.startsWith("0.0.0.0") ? rawHost.replace(/^0\.0\.0\.0/, "localhost") : rawHost;
+
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const proto = forwardedProto || url.protocol.replace(":", "") || "http";
+
+  return `${proto}://${host}`;
+}
+
 export function getGoogleOAuthClientConfig(): {
   clientId: string;
   clientSecret: string;

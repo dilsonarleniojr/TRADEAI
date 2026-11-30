@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { exchangeGoogleOAuthCode } from "@/lib/ai/google-oauth";
+import { exchangeGoogleOAuthCode, resolveGoogleOAuthOrigin } from "@/lib/ai/google-oauth";
 import { resolveGoogleOAuthClientCredentials, saveGoogleOAuthCredentials } from "@/lib/ai/settings";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
-  const origin = url.origin;
+  const origin = resolveGoogleOAuthOrigin(request);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const error = url.searchParams.get("error");

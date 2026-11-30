@@ -956,22 +956,42 @@ export function AiSettingsDialog({ open, onOpenChange }: AiSettingsDialogProps) 
               {/* Autenticação Google Cloud Vertex AI (OAuth / Service Account — Zero API Key) */}
               {(editing === "gemini" || editing === "claude") && (
                 <div className="space-y-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1.5">
                       <ShieldCheck className="w-4 h-4 text-emerald-400" />
                       <span className="text-xs font-semibold text-foreground">
                         Auth Google Cloud Vertex AI (Sem API Key)
                       </span>
                     </div>
-                    {data.vertex?.configured ? (
-                      <Badge variant="outline" className="text-[9px] border-emerald-500/40 text-emerald-400 bg-emerald-500/10">
-                        OAuth Ativo · {data.vertex.source === "env" ? ".env" : "Servidor"}
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="text-[9px] border-amber-500/40 text-amber-400">
-                        Não configurado
-                      </Badge>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => window.open("https://console.cloud.google.com/iam-admin/serviceaccounts", "_blank", "noopener,noreferrer")}
+                        className="h-6 px-2 text-[10px] border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10 cursor-pointer"
+                      >
+                        <ExternalLink className="w-2.5 h-2.5 mr-1" /> Service Accounts
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => window.open("https://console.cloud.google.com/apis/library/aiplatform.googleapis.com", "_blank", "noopener,noreferrer")}
+                        className="h-6 px-2 text-[10px] border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10 cursor-pointer"
+                      >
+                        <ExternalLink className="w-2.5 h-2.5 mr-1" /> Ativar Vertex AI
+                      </Button>
+                      {data.vertex?.configured ? (
+                        <Badge variant="outline" className="text-[9px] border-emerald-500/40 text-emerald-400 bg-emerald-500/10">
+                          OAuth Ativo · {data.vertex.source === "env" ? ".env" : "Servidor"}
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-[9px] border-amber-500/40 text-amber-400">
+                          Não configurado
+                        </Badge>
+                      )}
+                    </div>
                   </div>
 
                   {data.vertex?.configured && data.vertex.clientEmail && (
