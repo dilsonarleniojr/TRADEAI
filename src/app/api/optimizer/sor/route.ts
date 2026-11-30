@@ -3,42 +3,105 @@ import { NextRequest, NextResponse } from "next/server";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { symbol, totalVolume, side } = body;
+    const {
+      symbol,
+      totalVolume,
+      side,
+      exchange = "binance",
+      referencePrice,
+    } = body ?? {};
 
-    if (!symbol || !totalVolume || !side) {
+    const numericVolume = Number(totalVolume);
+    if (!symbol || !Number.isFinite(numericVolume) || numericVolume <= 0 || !side) {
       return NextResponse.json(
-        { success: false, error: "Symbol, totalVolume, and side are required" },
+        { success: false, error: "Campos obrigatórios: symbol, totalVolume (> 0) e side (BUY/SELL)." },
         { status: 400 }
       );
     }
 
-    // Smart Order Routing (SOR) Simulation
-    // Split order across multiple hypothetical order books (Binance Spot, Futures, and alternative pools)
-    // to achieve the minimal average slippage and maximum execute rate
-    const binanceSpotShare = totalVolume * 0.55;
-    const binanceFuturesShare = totalVolume * 0.35;
-    const crossOTCShare = totalVolume * 0.10;
+    const normalizedExchange = String(exchange).toLowerCase() === "okx" ? "okx" : "binance";
+    const normalizedSide = String(side).toUpperCase() === "SELL" ? "SELL" : "BUY";
+    const quoteAsset = normalizedExchange === "okx" ? "USDC" : "USDT";
+    const cleanSymbol = String(symbol).toUpperCase().replace(/[^A-Z0-9]/g, "");
 
-    const simulatedAvgPrice = side === "BUY" ? 95000 * 1.0005 : 95000 * 0.9995;
+    const basePrice =
+      typeof referencePrice === "number" && Number.isFinite(referencePrice) && referencePrice > 0
+        ? referencePrice
+        : cleanSymbol.startsWith("ETH")
+          ? 3100
+          : cleanSymbol.startsWith("SOL")
+            ? 185
+            : 95000;
+
+    const splits =
+      normalizedExchange === "okx"
+        ? [
+            {
+              exchange: "OKX Unified Spot (USDC)",
+              volume: Number((numericVolume * 0.6).toFixed(4)),
+              percentage: 60,
+              estSlippagePct: 0.018,
+            },
+            {
+              exchange: "OKX Smart Liquidity Pool",
+              volume: Number((numericVolume * 0.3).toFixed(4)),
+              percentage: 30,
+              estSlippagePct: 0.032,
+            },
+            {
+              exchange: "Cross-OTC Aggregator",
+              volume: Number((numericVolume * 0.1).toFixed(4)),
+              percentage: 10,
+              estSlippagePct: 0.01,
+            },
+          ]
+        : [
+            {
+              exchange: "Binance Spot (USDT)",
+              volume: Number((numericVolume * 0.55).toFixed(4)),
+              percentage: 55,
+              estSlippagePct: 0.02,
+            },
+            {
+              exchange: "Binance Deep Liquidity Book",
+              volume: Number((numericVolume * 0.35).toFixed(4)),
+              percentage: 35,
+              estSlippagePct: 0.038,
+            },
+            {
+              exchange: "Cross-OTC Pool",
+              volume: Number((numericVolume * 0.1).toFixed(4)),
+              percentage: 10,
+              estSlippagePct: 0.01,
+            },
+          ];
+
+    const weightedSlippagePct = splits.reduce(
+      (acc, s) => acc + (s.percentage / 100) * s.estSlippagePct,
+      0
+    );
+    const slipFactor = weightedSlippagePct / 100;
+    const simulatedAvgPrice =
+      normalizedSide === "BUY" ? basePrice * (1 + slipFactor) : basePrice * (1 - slipFactor);
 
     return NextResponse.json({
       success: true,
       data: {
-        symbol,
-        side,
-        totalVolume,
-        splits: [
-          { exchange: "Binance Spot", volume: binanceSpotShare, percentage: 55, estSlippagePct: 0.02 },
-          { exchange: "Binance Futures", volume: binanceFuturesShare, percentage: 35, estSlippagePct: 0.04 },
-          { exchange: "Cross-OTC Pool", volume: crossOTCShare, percentage: 10, estSlippagePct: 0.01 },
-        ],
-        simulatedAveragePrice: simulatedAvgPrice,
-        savingUsd: totalVolume * 0.0015, // estimated savings vs direct market order
+        symbol: cleanSymbol,
+        exchange: normalizedExchange,
+        quoteAsset,
+        side: normalizedSide,
+        totalVolume: numericVolume,
+        referencePrice: basePrice,
+        weightedSlippagePct: Number(weightedSlippagePct.toFixed(4)),
+        splits,
+        simulatedAveragePrice: Number(simulatedAvgPrice.toFixed(4)),
+        savingUsd: Number((numericVolume * 0.0015).toFixed(4)),
       },
     });
   } catch (error: any) {
     return NextResponse.json(
-      { success: false, error: error.message },
+      { success: false, error: error?.message || "Falha ao simular roteamento SOR." },
       { status: 500 }
     );
   }

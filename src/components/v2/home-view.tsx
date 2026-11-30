@@ -28,6 +28,7 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
+import { AlertsWatchlistHub } from "@/components/dashboard/alerts-watchlist-hub";
 
 interface NewsItem {
   id: string;
@@ -612,6 +613,9 @@ export function HomeView() {
           </div>
         </section>
       </div>
+
+      {/* LINHA 6: Alertas de Preço & Watchlist Persistida (Binance USDT / OKX USDC) */}
+      <AlertsWatchlistHub />
     </div>
   );
 }

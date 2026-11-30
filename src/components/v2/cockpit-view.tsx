@@ -11,6 +11,7 @@ import { EnginePanel } from "@/components/bot/engine-panel";
 import { ProtectionSettingsDialog } from "@/components/bot/protection-settings-dialog";
 import { BotRiskCockpit } from "@/components/bot/bot-risk-cockpit";
 import { OrphanOrdersDialog } from "@/components/bot/orphan-orders-dialog";
+import { InstitutionalQuantSuite } from "@/components/v2/institutional-quant-suite";
 import { getCircuitBreakerStatus } from "@/lib/bot/multi-bot-engine";
 import { calculateRiskMetrics } from "@/lib/bot/risk-metrics";
 import { useUnifiedPortfolioMetrics } from "@/hooks/use-unified-portfolio-metrics";
@@ -420,6 +421,9 @@ export function CockpitView() {
           </div>
         )}
       </div>
+
+      {/* Suíte Quantitativa Institucional: Risco DB, SOR, Quant AI Conformal/Adversarial, SRE & Direct-Op */}
+      <InstitutionalQuantSuite />
 
       {/* Painel de Motores ao Vivo */}
       <EnginePanel />

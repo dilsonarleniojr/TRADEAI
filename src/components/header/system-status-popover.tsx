@@ -5,6 +5,7 @@ import { Activity, Wifi, ShieldCheck, Database, Cpu, Eye, EyeOff, RefreshCw, Bra
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { useCryptoStore } from "@/lib/store";
+import { platformApiClient } from "@/lib/services/platform-api-client";
 import type { ConnectionProbeStatus, ServiceProbeResult } from "@/lib/store/accountSlice";
 import { cn } from "@/lib/utils";
 import { useShallow } from "zustand/react/shallow";
@@ -75,6 +76,8 @@ export function SystemStatusPopover() {
         }
       })
       .catch(() => {});
+    void platformApiClient.getTelemetryMetrics();
+    void platformApiClient.getBotRiskMetrics();
   }, [popoverOpen]);
   const activeBots = bots.filter((b) => b.active).length;
 

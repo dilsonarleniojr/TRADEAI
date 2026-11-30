@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { useCryptoStore } from "@/lib/store";
 import { useShallow } from "zustand/react/shallow";
 import { useToast } from "@/hooks/use-toast";
+import { platformApiClient } from "@/lib/services/platform-api-client";
 import {
   ShieldAlert,
   Trash2,
@@ -44,12 +45,14 @@ interface OrphanOrdersDialogProps {
 }
 
 export function OrphanOrdersDialog({ open, onOpenChange }: OrphanOrdersDialogProps) {
-  const { bots, tradingMode } = useCryptoStore(
+  const { bots, tradingMode, selectedExchange } = useCryptoStore(
     useShallow((s) => ({
       bots: s.bots,
       tradingMode: s.tradingMode,
+      selectedExchange: s.selectedExchange,
     }))
   );
+  const exchangeLabel = selectedExchange === "okx" ? "OKX (USDC)" : "Binance (USDT)";
 
   const { toast } = useToast();
   const [orders, setOrders] = useState<BinanceOrder[]>([]);
@@ -69,6 +72,19 @@ export function OrphanOrdersDialog({ open, onOpenChange }: OrphanOrdersDialogPro
   const fetchOrders = async () => {
     setIsLoading(true);
     try {
+      if (selectedExchange === "okx") {
+        const directRes = await platformApiClient.reconcileDirectOperation({
+          exchange: "okx",
+          allowPaperFallback: true,
+        });
+        if (directRes.ok) {
+          setOrders([]);
+        } else {
+          throw new Error(directRes.error || "Não foi possível reconciliar ordens na OKX.");
+        }
+        return;
+      }
+
       const res = await fetch("/api/binance/reconcile");
       const data = await res.json();
       if (res.ok && data.success) {
@@ -181,7 +197,7 @@ export function OrphanOrdersDialog({ open, onOpenChange }: OrphanOrdersDialogPro
               </div>
               <div>
                 <DialogTitle className="text-lg font-bold flex items-center gap-2">
-                  Reconciliação & Ordens Órfãs (Binance)
+                  Reconciliação & Ordens Órfãs ({exchangeLabel})
                   <Badge variant="outline" className="border-cyan-500/40 text-cyan-400 text-[10px]">
                     Pilar 2 Safety
                   </Badge>

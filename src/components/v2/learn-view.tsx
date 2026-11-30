@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { AlertTriangle, ShieldAlert } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
+import { PreferencesNewsTelemetryCard } from "./preferences-news-telemetry-card";
+import { InstitutionalQuantSuite } from "./institutional-quant-suite";
 
 export function LearnView() {
   const {
@@ -336,6 +338,11 @@ export function LearnView() {
               </button>
             </div>
           </div>
+
+          {/* Preferências Persistentes (/api/user/preferences) & Métricas de Notícias (/api/news/metrics) */}
+          <div className="lg:col-span-12">
+            <PreferencesNewsTelemetryCard />
+          </div>
         </div>
       )}
 
@@ -502,6 +509,9 @@ export function LearnView() {
               </div>
             </div>
           </div>
+
+          {/* Otimizador SOR & Auditoria Quant AI integrada ao Backtesting */}
+          <InstitutionalQuantSuite />
         </div>
       )}
 
