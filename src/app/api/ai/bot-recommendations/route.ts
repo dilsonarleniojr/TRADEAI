@@ -228,61 +228,74 @@ Responda APENAS com um array JSON com 6 objetos no formato:
       const queries = providersToQuery.map(async (providerId) => {
         const pInfo = getProvider(providerId);
         const pModel = getModel(providerId);
-        try {
-          const res = await askAI({
-            system: 'Você é um especialista em robôs de trading quantitativo na Binance Spot. Responda apenas com array JSON válido, sem texto explicativo adicional.',
-            messages: [{ role: 'user', content: prompt }],
-            maxTokens: 4000,
-            provider: providerId,
-          });
-
-          const parsed = parseJsonLoose<any[]>(res.text);
-          if (Array.isArray(parsed) && parsed.length >= 2) {
-            const validRecs = parsed.filter((rec) => {
-              const sym = String(rec?.symbol || '').trim().toUpperCase();
-              const liveTicker = marketData[sym];
-              return Boolean(sym && liveTicker && Number(liveTicker.price) > 0 && isTradableBinanceSpotSymbol(sym, liveTicker, spotRegistry));
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Tempo limite excedido (20s)')), 20_000);
+        });
+        const work = (async () => {
+          try {
+            const res = await askAI({
+              system: 'Você é um especialista em robôs de trading quantitativo na Binance Spot. Responda apenas com array JSON válido, sem texto explicativo adicional.',
+              messages: [{ role: 'user', content: prompt }],
+              maxTokens: 4000,
+              effort: 'low',
+              timeoutMs: 18_000,
+              provider: providerId,
             });
-            if (validRecs.length > 0) {
-              const enriched: AIBotRecommendation[] = validRecs.map((item, idx) => {
-                const normalizedSymbol = String(item.symbol).trim().toUpperCase();
-                const amount = Math.max(20, Math.min(Math.max(25, availableCash * 0.4), Number(item.allocationAmount) || 50));
-                const sl = Math.max(1.2, Math.min(2.0, Number(item.stopLoss) || 1.8));
-                let tp = Math.max(3.6, Number(item.takeProfit) || 4.2);
-                if (tp < sl * 2.0) {
-                  tp = Number((sl * 2.2).toFixed(1));
-                }
-                const trailing = Math.max(0.6, Math.min(1.5, Number(item.trailingStopDistance) || 0.8));
+
+            const parsed = parseJsonLoose<any[]>(res.text);
+            if (Array.isArray(parsed) && parsed.length >= 2) {
+              const validRecs = parsed.filter((rec) => {
+                const sym = String(rec?.symbol || '').trim().toUpperCase();
+                const liveTicker = marketData[sym];
+                return Boolean(sym && liveTicker && Number(liveTicker.price) > 0 && isTradableBinanceSpotSymbol(sym, liveTicker, spotRegistry));
+              });
+              if (validRecs.length > 0) {
+                const enriched: AIBotRecommendation[] = validRecs.map((item, idx) => {
+                  const normalizedSymbol = String(item.symbol).trim().toUpperCase();
+                  const amount = Math.max(20, Math.min(Math.max(25, availableCash * 0.4), Number(item.allocationAmount) || 50));
+                  const sl = Math.max(1.2, Math.min(2.0, Number(item.stopLoss) || 1.8));
+                  let tp = Math.max(3.6, Number(item.takeProfit) || 4.2);
+                  if (tp < sl * 2.0) {
+                    tp = Number((sl * 2.2).toFixed(1));
+                  }
+                  const trailing = Math.max(0.6, Math.min(1.5, Number(item.trailingStopDistance) || 0.8));
+
+                  return {
+                    ...item,
+                    symbol: normalizedSymbol,
+                    id: `rec-${providerId}-${Date.now()}-${idx}-${normalizedSymbol}`,
+                    allocationAmount: amount,
+                    allocationPct: parseFloat(((amount / Math.max(1, availableCash)) * 100).toFixed(1)),
+                    takeProfit: tp,
+                    stopLoss: sl,
+                    trailingStop: true,
+                    trailingStopDistance: trailing,
+                    riskRewardRatio: `${(tp / sl).toFixed(1)}:1`,
+                    aiProvider: providerId,
+                    aiProviderName: pInfo.name,
+                    aiModel: res.model || pModel,
+                  };
+                });
 
                 return {
-                  ...item,
-                  symbol: normalizedSymbol,
-                  id: `rec-${providerId}-${Date.now()}-${idx}-${normalizedSymbol}`,
-                  allocationAmount: amount,
-                  allocationPct: parseFloat(((amount / Math.max(1, availableCash)) * 100).toFixed(1)),
-                  takeProfit: tp,
-                  stopLoss: sl,
-                  trailingStop: true,
-                  trailingStopDistance: trailing,
-                  riskRewardRatio: `${(tp / sl).toFixed(1)}:1`,
-                  aiProvider: providerId,
-                  aiProviderName: pInfo.name,
-                  aiModel: res.model || pModel,
+                  providerId,
+                  name: pInfo.name,
+                  model: res.model || pModel,
+                  recs: enriched,
                 };
-              });
-
-              return {
-                providerId,
-                name: pInfo.name,
-                model: res.model || pModel,
-                recs: enriched,
-              };
+              }
             }
+            throw new Error('Resposta da IA não continha recomendações válidas.');
+          } catch (err: any) {
+            console.warn(`[AI Recommendations] Falha ao consultar ${pInfo.name} (${providerId}):`, err.message);
+            throw new Error(err.message || 'Erro de comunicação');
           }
-          throw new Error('Resposta da IA não continha recomendações válidas.');
-        } catch (err: any) {
-          console.warn(`[AI Recommendations] Falha ao consultar ${pInfo.name} (${providerId}):`, err.message);
-          throw new Error(err.message || 'Erro de comunicação');
+        })();
+        try {
+          return await Promise.race([work, timeoutPromise]);
+        } finally {
+          if (timer) clearTimeout(timer);
         }
       });
 

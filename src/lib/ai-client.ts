@@ -55,6 +55,8 @@ export interface AskAIOptions {
   /** Habilita Cache Semântico em memória (TTL padrão 45s, similaridade >= 0.96) */
   enableSemanticCache?: boolean;
   semanticCacheTtlMs?: number;
+  /** Orçamento máximo de tempo em milissegundos para esta chamada */
+  timeoutMs?: number;
 }
 
 export interface AIReply {
@@ -196,7 +198,7 @@ function requireKey(provider: AIProviderId): string {
 export function getAnthropic(key: string): Anthropic {
   let c = anthropicClients.get(key);
   if (!c) {
-    c = new Anthropic({ apiKey: key });
+    c = new Anthropic({ apiKey: key, maxRetries: 0 });
     anthropicClients.set(key, c);
   }
   return c;
@@ -206,7 +208,7 @@ export function getOpenAICompatible(provider: AIProviderId, key: string): OpenAI
   const cacheKey = `${provider}:${key}`;
   let c = openaiClients.get(cacheKey);
   if (!c) {
-    c = new OpenAI({ apiKey: key, baseURL: OPENAI_COMPATIBLE_BASE[provider] });
+    c = new OpenAI({ apiKey: key, baseURL: OPENAI_COMPATIBLE_BASE[provider], maxRetries: 0 });
     openaiClients.set(cacheKey, c);
   }
   return c;
@@ -225,6 +227,7 @@ export async function createVertexGeminiOpenAIClient(vertexCfg: VertexConfig): P
   return new OpenAI({
     apiKey: token,
     baseURL: getVertexOpenAIBaseUrl(vertexCfg.projectId, vertexCfg.location),
+    maxRetries: 0,
   });
 }
 
@@ -271,7 +274,7 @@ async function askClaude(o: AskAIOptions, model: string): Promise<AIReply> {
         system: o.system,
         messages: o.messages,
       },
-      25_000
+      Math.min(o.timeoutMs ?? 20_000, 20_000)
     );
     const text = (response.content || [])
       .filter((b): b is Anthropic.TextBlock => b.type === "text")
@@ -439,7 +442,7 @@ async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, mode
           ...(o.jsonMode ? { responseMimeType: "application/json" } : {}),
         },
       },
-      25_000
+      Math.min(o.timeoutMs ?? 20_000, 20_000)
     );
     return {
       text: res.text,
@@ -462,17 +465,21 @@ async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, mode
         ? Array.from(new Set([effectiveModel, "nvidia/nemotron-3.5-lightning:free", "openrouter/free"]))
         : [effectiveModel];
 
-  const requestTimeoutMs = provider === "openrouter" ? 40_000 : 28_000;
+  const totalBudgetMs = o.timeoutMs ?? (provider === "openrouter" ? 22_000 : 20_000);
+  const deadline = Date.now() + totalBudgetMs;
 
   let completion: OpenAI.Chat.ChatCompletion | null = null;
   let lastError: unknown = null;
 
   for (const candidateModel of candidateModels) {
+    if (deadline - Date.now() <= 1500) break;
     for (let attempt = 0; attempt < 2; attempt++) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs <= 1500) break;
       try {
         completion = await client.chat.completions.create(
           buildOpenAICompatibleParams(o, provider, candidateModel),
-          { timeout: requestTimeoutMs }
+          { timeout: Math.min(remainingMs, provider === "openrouter" ? 15_000 : 14_000), maxRetries: 0 }
         );
         break;
       } catch (error) {
@@ -481,11 +488,13 @@ async function askOpenAICompatible(o: AskAIOptions, provider: AIProviderId, mode
           throw new AIUnavailableError(`Chave do ${info.name} inválida.`, 401);
         }
         const status = (error as { status?: number })?.status;
+        const errName = (error as { name?: string })?.name || "";
+        const errMsg = String((error as { message?: string })?.message || "").toLowerCase();
+        const isTimeout = errName === "APIConnectionTimeoutError" || errMsg.includes("timed out") || errMsg.includes("aborted");
         const isRateLimit = error instanceof OpenAI.RateLimitError || status === 429;
         const isTransient = status === 503 || status === 502;
-        // Em 429 de cota, troca de modelo imediatamente sem gastar outra tentativa no mesmo modelo
-        if (isRateLimit) break;
-        if (isTransient && attempt === 0) {
+        if (isTimeout || isRateLimit) break;
+        if (isTransient && attempt === 0 && deadline - Date.now() > 2500) {
           await new Promise((r) => setTimeout(r, 600 + Math.floor(Math.random() * 250)));
           continue;
         }

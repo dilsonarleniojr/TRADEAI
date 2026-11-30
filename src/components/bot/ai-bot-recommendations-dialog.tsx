@@ -117,10 +117,13 @@ export function AIBotRecommendationsDialog({
     setIsLoading(true);
     setSelectedIds(new Set());
     const categoryToSend = categoryOverride !== undefined ? categoryOverride : selectedCategory;
+    const controller = new AbortController();
+    const abortTimer = setTimeout(() => controller.abort(), 30_000);
     try {
       const res = await fetch("/api/ai/bot-recommendations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           marketData: tickers,
           cashBalance: portfolio.cashBalance,
@@ -144,12 +147,17 @@ export function AIBotRecommendationsDialog({
         throw new Error(data.error || "Falha ao obter sugestões");
       }
     } catch (err: any) {
+      const msg =
+        err?.name === "AbortError"
+          ? "A consulta excedeu o tempo limite. Tente novamente."
+          : err.message || "Não foi possível carregar as sugestões.";
       toast({
         title: "Erro ao consultar IA",
-        description: err.message || "Não foi possível carregar as sugestões.",
+        description: msg,
         variant: "destructive",
       });
     } finally {
+      clearTimeout(abortTimer);
       setIsLoading(false);
     }
   };
