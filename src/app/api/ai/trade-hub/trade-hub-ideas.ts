@@ -87,7 +87,7 @@ export async function handleTradeIdeas(params: any): Promise<NextResponse | unde
 
         // Identificação dinâmica de líderes de mercado com volume > $3M excluindo pares sob custódia
         const liquidUSDT = Object.entries(tickers)
-          .filter(([sym, t]: [string, any]) => sym.endsWith(QUOTE) && t.price > 0 && (t.quoteVolume || 0) >= (targetExchange === 'okx' ? INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_OKX_USDC : INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_USDT) && !isExcluded(sym))
+          .filter(([sym, t]: [string, any]) => (targetExchange === 'okx' ? (sym.endsWith('USDC') || sym.endsWith('USDT')) : sym.endsWith(QUOTE)) && t.price > 0 && (t.quoteVolume || 0) >= (targetExchange === 'okx' ? INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_OKX_USDC : INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_USDT) && !isExcluded(sym))
           .map(([sym, t]: [string, any]) => ({
             symbol: sym,
             price: Number(t.price),
@@ -607,4 +607,11 @@ REGRAS ESTRITAS:
 }
 }
 }
+  return NextResponse.json({
+    success: true,
+    tool: 'trade_ideas',
+    data: [],
+    noTradeMessage: MANDATORY_NO_TRADE_MESSAGE,
+    disclaimer: NO_GUARANTEED_PROFIT_DISCLAIMER,
+  });
 }
