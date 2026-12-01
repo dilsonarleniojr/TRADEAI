@@ -1,5 +1,4 @@
 "use client";
-
 import { useState } from "react";
 import { useCryptoStore, AISignalData, BotStrategy } from "@/lib/store";
 import { formatPrice } from "@/lib/format";
@@ -38,45 +37,7 @@ import { motion } from "framer-motion";
 import { useShallow } from "zustand/react/shallow";
 import { AIBrainActivityWidget } from "@/components/ai/ai-brain-activity-widget";
 import { FastCloseBadge } from "@/components/bot/fast-close-badge";
-
-function getActionColor(action: AISignalData["action"]) {
-  switch (action) {
-    case "BUY":
-      return "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
-    case "SELL":
-      return "bg-rose-500/15 text-rose-400 border-rose-500/30";
-    case "HOLD":
-      return "bg-zinc-500/15 text-zinc-300 border-zinc-500/30";
-  }
-}
-
-function getConfidenceBarColor(action: AISignalData["action"]) {
-  switch (action) {
-    case "BUY":
-      return "bg-emerald-500";
-    case "SELL":
-      return "bg-rose-500";
-    case "HOLD":
-      return "bg-zinc-500";
-  }
-}
-
-function getConfidenceBars(confidence: number) {
-  const filled = Math.round(confidence * 5);
-  return Array.from({ length: 5 }, (_, i) => i < filled);
-}
-
-function isExecutableSignal(signal: AISignalData): boolean {
-  return (signal.action === "BUY" || signal.action === "SELL") && !signal.vetoed && !signal.agent_error;
-}
-
-function getQuantityDecimals(price: number): number {
-  if (price > 1000) return 6;
-  if (price > 1) return 4;
-  if (price < 0.01) return 0;
-  return 2;
-}
-
+import { getActionColor, getConfidenceBarColor, getConfidenceBars, isExecutableSignal, getQuantityDecimals, AISignalLinkBotCheckbox, AISignalDialogFooter } from "./ai-signals-helpers";
 export function AISignals() {
   const {
     aiSignals,
@@ -115,16 +76,13 @@ export function AISignals() {
       setActiveSection: s.setActiveSection,
     }))
   );
-
   const { toast } = useToast();
-
   // Modal / Signal execution state
   const [selectedSignal, setSelectedSignal] = useState<AISignalData | null>(null);
   const [usdtAmount, setUsdtAmount] = useState<string>("25");
   const [quantity, setQuantity] = useState<string>("");
   const [linkBot, setLinkBot] = useState<boolean>(true);
   const [isExecuting, setIsExecuting] = useState<boolean>(false);
-
   // Determine which signals have had trades executed via auto-trade
   const executedSignalSymbols = new Set<string>();
   if (botActive && botConfig.autoTradeSignals) {
@@ -143,7 +101,6 @@ export function AISignals() {
       }
     }
   }
-
   // Abre o sinal selecionado com valores automaticamente preenchidos
   const handleOpenSignal = (signal: AISignalData) => {
     setSelectedSignal(signal);
@@ -153,14 +110,12 @@ export function AISignals() {
       tickers[signal.symbol]?.price ||
       signal.priceAtSignal ||
       1;
-
     const defaultUsdt = "25";
     setUsdtAmount(defaultUsdt);
     const decimals = getQuantityDecimals(curPrice);
     setQuantity((parseFloat(defaultUsdt) / curPrice).toFixed(decimals));
     setLinkBot(true);
   };
-
   const handleUsdtChange = (val: string) => {
     setUsdtAmount(val);
     const num = parseFloat(val);
@@ -173,7 +128,6 @@ export function AISignals() {
       tickers[selectedSignal.symbol]?.price ||
       selectedSignal.priceAtSignal ||
       1;
-
     if (!isNaN(num) && num > 0 && curPrice > 0) {
       const decimals = getQuantityDecimals(curPrice);
       setQuantity((num / curPrice).toFixed(decimals));
@@ -181,11 +135,9 @@ export function AISignals() {
       setQuantity("");
     }
   };
-
   const handlePresetUsdt = (val: number) => {
     handleUsdtChange(val.toString());
   };
-
   // Executa o sinal preenchido quando o usuário clica em OK
   const handleConfirmTrade = async () => {
     if (!selectedSignal) return;
@@ -201,7 +153,6 @@ export function AISignals() {
       return;
     }
     setIsExecuting(true);
-
     const cleanSym = selectedSignal.symbol.endsWith("USDT")
       ? selectedSignal.symbol
       : `${selectedSignal.symbol}USDT`;
@@ -211,10 +162,8 @@ export function AISignals() {
       tickers[selectedSignal.symbol]?.price ||
       selectedSignal.priceAtSignal ||
       1;
-
     const total = parseFloat(usdtAmount) || 25;
     const qty = parseFloat(quantity) || (curPrice > 0 ? total / curPrice : 0);
-
     if (tradingMode === "live" && total < 5.0) {
       toast({
         title: "Valor Mínimo da Ordem",
@@ -822,65 +771,21 @@ export function AISignals() {
                   </div>
                 </div>
 
-                {/* Opção de vincular ao Robô */}
-                <div className="flex items-start gap-2 p-2.5 rounded-lg bg-secondary/20 border border-border/30">
-                  <Checkbox
-                    id="link-bot-check"
-                    checked={linkBot}
-                    onCheckedChange={(checked) => setLinkBot(Boolean(checked))}
-                    className="mt-0.5"
-                  />
-                  <div className="grid gap-0.5 leading-none cursor-pointer" onClick={() => setLinkBot(!linkBot)}>
-                    <Label
-                      htmlFor="link-bot-check"
-                      className="text-xs font-semibold cursor-pointer flex items-center gap-1 text-foreground"
-                    >
-                      <Bot className="w-3.5 h-3.5 text-crypto-cyan" />
-                      Vincular e monitorar com Robô Automático
-                    </Label>
-                    <p className="text-[10px] text-muted-foreground">
-                      O robô acompanhará esta posição e executará o Take Profit (+{currentTpPct.toFixed(1)}%) ou Stop Loss (-{currentSlPct.toFixed(1)}%) automaticamente.
-                    </p>
-                  </div>
-                </div>
+                <AISignalLinkBotCheckbox
+                  linkBot={linkBot}
+                  setLinkBot={setLinkBot}
+                  currentTpPct={currentTpPct}
+                  currentSlPct={currentSlPct}
+                />
               </div>
 
-              {/* Botões CANCELAR e OK */}
-              <DialogFooter className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setSelectedSignal(null)}
-                  disabled={isExecuting}
-                  className="px-4 text-xs h-9 flex items-center gap-1 hover:bg-secondary/60"
-                >
-                  <XCircle className="w-3.5 h-3.5 text-muted-foreground" />
-                  CANCELAR
-                </Button>
-                <Button
-                  type="button"
-                  onClick={handleConfirmTrade}
-                  disabled={isExecuting || !quantity || parseFloat(usdtAmount) <= 0 || !isExecutableSignal(selectedSignal)}
-                  className={cn(
-                    "px-5 text-xs h-9 font-semibold flex items-center gap-1.5 shadow-lg",
-                    selectedSignal.action === "SELL"
-                      ? "bg-crypto-red hover:bg-crypto-red/90 text-white"
-                      : "bg-crypto-green hover:bg-crypto-green/90 text-black"
-                  )}
-                >
-                  {isExecuting ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      Executando...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      OK
-                    </>
-                  )}
-                </Button>
-              </DialogFooter>
+              <AISignalDialogFooter
+                action={selectedSignal.action}
+                isExecuting={isExecuting}
+                disabled={isExecuting || !quantity || parseFloat(usdtAmount) <= 0 || !isExecutableSignal(selectedSignal)}
+                onCancel={() => setSelectedSignal(null)}
+                onConfirm={handleConfirmTrade}
+              />
             </>
           )}
         </DialogContent>
