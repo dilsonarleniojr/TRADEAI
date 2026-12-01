@@ -224,9 +224,17 @@ export const AuthModal: React.FC = () => {
           googleOAuthClientSecret: googleClientSecret.trim(),
         }),
       });
-      const json = await res.json();
+      const raw = await res.text();
+      let json: any = {};
+      if (raw) {
+        try {
+          json = JSON.parse(raw);
+        } catch {
+          throw new Error(`Resposta inválida do servidor (${res.status}).`);
+        }
+      }
       if (!res.ok || !json.success) {
-        throw new Error(json.error || 'Falha ao salvar credenciais Google OAuth.');
+        throw new Error(json.error || `Falha ao salvar credenciais Google OAuth (${res.status}).`);
       }
       setGoogleClientConfigured(true);
       window.location.href = '/api/ai/oauth/google/start?source=auth';

@@ -770,9 +770,11 @@ export function BotView() {
       </div>
 
       {viewTab === "fleet" && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <BotViewListPanel {...{ filter, setFilter, exchangeFilter, setExchangeFilter, filteredBots, selectedBot, setSelectedBotId, tickers, formatCurrency, formatPercent, toggleBotActive, setOpenBotCreateModal, bots, activeCount, pausedCount, binanceCount, okxCount, handleOpenNewBot, setAiDialogOpen }} />
-          <BotViewDetailsPanel {...{ selectedBot, tickers, formatCurrency, formatPercent, toggleBotActive, setOpenBotCreateModal, resetConsecutiveLossBrake, setActiveSection, viewTab, activeProtectionsCount, setBacktestDialogOpen, setConfirmAction, setOpenProtectionModal, setRiskCockpitOpen, setOrphanOrdersDialogOpen, setNotificationDialogOpen, setDrawerBot, handleOpenEditBot, updateBot, refreshingAiSymbol, setRefreshingAiSymbol, setBacktestSeed, toast }} />
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <BotViewListPanel {...{ filter, setFilter, exchangeFilter, setExchangeFilter, filteredBots, selectedBot, setSelectedBotId, tickers, formatCurrency, formatPercent, toggleBotActive, setOpenBotCreateModal, bots, activeCount, pausedCount, binanceCount, okxCount, handleOpenNewBot, setAiDialogOpen }} />
+            <BotViewDetailsPanel {...{ selectedBot, tickers, formatCurrency, formatPercent, toggleBotActive, setOpenBotCreateModal, resetConsecutiveLossBrake, setActiveSection, viewTab, activeProtectionsCount, setBacktestDialogOpen, setConfirmAction, setOpenProtectionModal, setRiskCockpitOpen, setOrphanOrdersDialogOpen, setNotificationDialogOpen, setDrawerBot, handleOpenEditBot, updateBot, refreshingAiSymbol, setRefreshingAiSymbol, setBacktestSeed, toast }} />
+          </div>
           <BotCockpit />
           <ExchangeConnection />
         </div>
