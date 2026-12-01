@@ -69,3 +69,5 @@ export async function PUT(request: NextRequest) {
   }
   return NextResponse.json({ success: true, data: getPublicSettings() });
 }
+
+export const POST = PUT;
