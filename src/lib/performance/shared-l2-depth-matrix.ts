@@ -790,5 +790,4 @@ export class SharedL2DepthMatrix {
   }
 }
 
-import { DoubleBufferedL2DepthMatrix } from "./double-buffered-l2-matrix";
-export { DoubleBufferedL2DepthMatrix } from "./double-buffered-l2-matrix";
+
