@@ -222,7 +222,7 @@ export function MarketViewSecondaryTabs(props: any) {
                   Analisando mercado em tempo real na {selectedExchange === "okx" ? "OKX Spot" : "Binance Spot"}...
                 </span>
               </div>
-            ) : ideas.length > 0 ? (
+            ) : (ideas || []).length > 0 ? (
               <div className="space-y-4">
                 <div className="flex items-center justify-between pt-2">
                   <span className="text-[13px] font-semibold text-foreground dark:text-white">
