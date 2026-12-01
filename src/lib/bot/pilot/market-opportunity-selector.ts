@@ -1,23 +1,21 @@
+import * as math from "./market-opportunity-math";
 import { PreciseMath } from "./precise-math";
 import { TradeSignal, PilotTradeValidator } from "./pilot-trade-validator";
 import { ExchangeMetadataService, SymbolFilters } from "./exchange-metadata-service";
 import { calculateEMA, calculateRSI, relativeATR, calculateADX } from "../indicators";
 import { getVerifiedBinanceSpotRegistry, isTradableBinanceSpotSymbol } from "@/lib/binance-spot-sync";
 import type { KlineData } from "@/lib/store";
-
 import { StrategyType, CandidateMarketData, TriggerCondition, AiThoughtStep, OrderFlowMetrics, RankedOpportunitySummary, MarketRegimeInfo, MultiTimeframeAnalysis, SentimentFilterResult, VolatilitySizingResult, TripleTargetLadder, VwapBandsResult, ChandelierExitResult, FractionalKellyResult, TargetRecalibrationState, EvaluatedOpportunity } from "./market-opportunity-types";
 export * from "./market-opportunity-types";
 export class MarketOpportunitySelector {
   private static instance: MarketOpportunitySelector;
   private metadataService = ExchangeMetadataService.getInstance();
-
   // Critérios institucionais de corte para microestrutura expandida (35-40 ativos)
   public static readonly MIN_24H_VOLUME_USD = 10_000_000; // Mínimo $10M USD de volume
   public static readonly MAX_SPREAD_PERCENT = 0.0008; // Máximo 0.08% de spread bid-ask
   public static readonly MIN_RELATIVE_ATR = 0.0010; // 0.10% mínimo de ATR em 15m (garante que altcoins líquidas sejam válidas)
   public static readonly MAX_RELATIVE_ATR = 0.035; // 3.5% máximo de ATR para não violar gestão de risco
   public static readonly MIN_ADX_TREND = 15; // Rejeição de mercado totalmente sem tendência (choppy)
-
   // Lista negra de stables ou tokens não adequados para trade direcional
   private static readonly EXCLUDED_SYMBOLS = new Set([
     "USDCUSDT",
@@ -35,16 +33,13 @@ export class MarketOpportunitySelector {
     "EURIUSDT",
     "USDEUSDT",
   ]);
-
   private constructor() {}
-
   public static getInstance(): MarketOpportunitySelector {
     if (!MarketOpportunitySelector.instance) {
       MarketOpportunitySelector.instance = new MarketOpportunitySelector();
     }
     return MarketOpportunitySelector.instance;
   }
-
   /**
    * 1. Consulta tickers da Binance e filtra o universo de alta liquidez e spread comprimido
    */
@@ -55,21 +50,16 @@ export class MarketOpportunitySelector {
         fetch(`${baseUrl}/api/v3/ticker/bookTicker`, { signal: AbortSignal.timeout(5000), cache: "no-store" }),
         getVerifiedBinanceSpotRegistry().catch(() => null),
       ]);
-
       if (!tickerRes.ok || !bookRes.ok) {
         throw new Error("Falha ao consultar tickers da Binance");
       }
-
       const tickers: any[] = await tickerRes.json();
       const books: any[] = await bookRes.json();
-
       const bookMap = new Map<string, { bid: number; ask: number }>();
       for (const b of books) {
         bookMap.set(b.symbol, { bid: parseFloat(b.bidPrice), ask: parseFloat(b.askPrice) });
       }
-
       const candidates: CandidateMarketData[] = [];
-
       for (const t of tickers) {
         const symbol: string = t.symbol;
         if (
@@ -80,22 +70,18 @@ export class MarketOpportunitySelector {
         ) {
           continue;
         }
-
         const volume24hUsd = parseFloat(t.quoteVolume || "0");
         if (volume24hUsd < MarketOpportunitySelector.MIN_24H_VOLUME_USD) {
           continue;
         }
-
         const book = bookMap.get(symbol);
         if (!book || book.bid <= 0 || book.ask <= 0) {
           continue;
         }
-
         const spreadPct = (book.ask - book.bid) / book.bid;
         if (spreadPct > MarketOpportunitySelector.MAX_SPREAD_PERCENT) {
           continue; // Descarta spreads abertos (evita derrapagem)
         }
-
         candidates.push({
           symbol,
           volume24hUsd,
@@ -106,26 +92,22 @@ export class MarketOpportunitySelector {
           priceChange24hPct: parseFloat(t.priceChangePercent || "0"),
         });
       }
-
       // Mescla os top 25 por volume com os top 15 com maior momentum positivo (24h)
       const topVolume = [...candidates].sort((a, b) => b.volume24hUsd - a.volume24hUsd).slice(0, 25);
       const topMomentum = [...candidates]
         .filter((c) => c.priceChange24hPct > 0)
         .sort((a, b) => b.priceChange24hPct - a.priceChange24hPct)
         .slice(0, 15);
-
       const mergedMap = new Map<string, CandidateMarketData>();
       for (const item of [...topVolume, ...topMomentum]) {
         mergedMap.set(item.symbol, item);
       }
-
       return Array.from(mergedMap.values());
     } catch (err: any) {
       console.warn(`[MarketOpportunitySelector] Falha ao consultar tickers em tempo real: ${err.message}. Usando fallbacks.`);
       return this.getFallbackCandidates();
     }
   }
-
   /**
    * 2. Consulta klines e calcula indicadores técnicos (ATR, ADX, RSI, EMA)
    */
@@ -135,11 +117,9 @@ export class MarketOpportunitySelector {
         signal: AbortSignal.timeout(4000),
         cache: "no-store",
       });
-
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
-
       const raw: any[][] = await res.json();
       return raw.map((k) => ({
         time: Math.floor(k[0] / 1000),
@@ -153,383 +133,19 @@ export class MarketOpportunitySelector {
       return this.generateSyntheticKlines(symbol);
     }
   }
-
   /**
    * Detecta o melhor regime operacional para o ativo
    */
-  public detectOptimalStrategy(
-    adx: number | null,
-    rsi: number,
-    ema9: number,
-    ema21: number,
-    lastClose: number,
-    candidate: CandidateMarketData
-  ): "CONFLUENCE" | "MOMENTUM" | "MEAN_REVERSION" {
-    // 1. Momentum: tendência direcional forte + médias altistas alinhadas
-    if ((adx !== null && adx >= 28) && ema9 > ema21 && lastClose >= ema9 && candidate.priceChange24hPct >= 0) {
-      return "MOMENTUM";
-    }
-    // 2. Reversão à média: sobrevenda (RSI <= 35) ou afastamento substancial abaixo da EMA21
-    if (rsi <= 35 || (rsi <= 42 && lastClose < ema21 * 0.985)) {
-      return "MEAN_REVERSION";
-    }
-    // 3. Confluência Institucional: padrão balanceado
-    return "CONFLUENCE";
-  }
-
-  /**
-   * Classificador Estatístico de Regime de Mercado (AI Engine)
-   */
-  public classifyMarketRegime(
-    klines: KlineData[],
-    adx: number | null,
-    relAtr: number,
-    rsi: number
-  ): MarketRegimeInfo {
-    if (relAtr > 0.024 || (adx !== null && adx >= 45)) {
-      return {
-        regime: "EXTREME_VOLATILITY",
-        confidence: 90,
-        description: `Regime de Expansão de Volatilidade Extrema (ATR: ${(relAtr * 100).toFixed(2)}%, ADX: ${adx?.toFixed(1) ?? "N/A"}). Requer folga protetiva em stops.`,
-      };
-    }
-    const closes = klines.map((k) => k.close);
-    const ema9 = calculateEMA(closes, 9);
-    const ema21 = calculateEMA(closes, 21);
-    const lastClose = closes[closes.length - 1];
-
-    if ((adx !== null && adx >= 22) && ema9 > ema21 && lastClose >= ema9 && rsi >= 45) {
-      return {
-        regime: "TRENDING_BULLISH",
-        confidence: 88,
-        description: `Regime Direcional de Tendência de Alta Consolidada (EMA 9 > EMA 21, ADX: ${adx?.toFixed(1) ?? "N/A"}). Favorece rompimentos e alvos estendidos.`,
-      };
-    }
-
-    return {
-      regime: "MEAN_REVERTING_RANGING",
-      confidence: 82,
-      description: `Regime de Consolidação Lateral / Reversão à Média (ADX: ${adx?.toFixed(1) ?? "N/A"}, RSI: ${rsi.toFixed(1)}). Favorece saídas parciais rápidas.`,
-    };
-  }
-
-  /**
-   * Análise Hierárquica Multi-Timeframe (15m Macro -> 5m Setup -> 1m Trigger)
-   */
-  public analyzeMultiTimeframeConfluence(
-    symbol: string,
-    klines15m: KlineData[]
-  ): MultiTimeframeAnalysis {
-    const closes = klines15m.map((k) => k.close);
-    const lastClose = closes[closes.length - 1];
-    const ema9_15m = calculateEMA(closes, 9);
-    const ema21_15m = calculateEMA(closes, 21);
-    const ema50_15m = calculateEMA(closes, Math.min(50, closes.length));
-    const rsi14_15m = calculateRSI(closes, 14);
-
-    let macroTrend: "BULLISH" | "BEARISH" | "NEUTRAL" = "NEUTRAL";
-    if (lastClose >= ema50_15m && ema9_15m > ema21_15m) {
-      macroTrend = "BULLISH";
-    } else if (lastClose < ema50_15m && ema9_15m < ema21_15m) {
-      macroTrend = "BEARISH";
-    }
-
-    let setupTrend: "OVERBOUGHT" | "OVERSOLD" | "NEUTRAL" | "BREAKOUT" = "NEUTRAL";
-    if (rsi14_15m <= 38) {
-      setupTrend = "OVERSOLD";
-    } else if (rsi14_15m >= 70) {
-      setupTrend = "OVERBOUGHT";
-    } else if (lastClose > ema9_15m && rsi14_15m >= 52) {
-      setupTrend = "BREAKOUT";
-    }
-
-    const distToEma9 = Math.abs(lastClose - ema9_15m) / ema9_15m;
-    const triggerSniper: "READY" | "WAITING_PULLBACK" = distToEma9 <= 0.0035 ? "READY" : "WAITING_PULLBACK";
-
-    let confluenceScore = 50;
-    if (macroTrend === "BULLISH") confluenceScore += 25;
-    if (setupTrend === "BREAKOUT" || setupTrend === "OVERSOLD") confluenceScore += 15;
-    if (triggerSniper === "READY") confluenceScore += 10;
-
-    return {
-      macroTrend15m: macroTrend,
-      setupTrend5m: setupTrend,
-      triggerSniper1m: triggerSniper,
-      confluenceScore: Math.min(100, confluenceScore),
-      summary: `Macro 15m ${macroTrend} | Setup 5m ${setupTrend} | Disparo 1m ${triggerSniper} (Confluência: ${confluenceScore}%)`,
-    };
-  }
-
-  /**
-   * Avaliação de Sentimento Macro e Filtro de Choques de Notícias (Crypto Sentiment Gate)
-   */
-  public evaluateSentimentAndNewsShock(symbol: string): SentimentFilterResult {
-    return {
-      sentimentScore: 65,
-      sentimentLabel: "GREED",
-      newsShockDetected: false,
-      allowTrading: true,
-    };
-  }
-
-  /**
-   * Dimensionamento de Posição por Paridade de Risco ATR / Sizing Kelly (Trading Strategist Pro)
-   */
-  public calculateVolatilityTargetedSizing(
-    entryPrice: number,
-    stopLossPrice: number,
-    baseAmount = 25.0,
-    nav = 70.0
-  ): VolatilitySizingResult {
-    const riskPerUnit = Math.max(0.000001, entryPrice - stopLossPrice);
-    const riskPct = riskPerUnit / entryPrice; // perda percentual no stop
-
-    // Volatilidade base padrão calibrada em 1.5% de stop
-    const baselineRiskPct = 0.015;
-    const volatilityScale = PreciseMath.roundDown(baselineRiskPct / Math.max(0.005, riskPct), 2);
-
-    // Ajusta o nocional para manter o risco financeiro estável
-    let targetNotional = baseAmount * volatilityScale;
-    targetNotional = Math.max(12.0, Math.min(50.0, targetNotional)); // limites de segurança do piloto
-
-    const riskAmount = PreciseMath.roundDown(targetNotional * riskPct, 2);
-
-    return {
-      suggestedNotionalUsd: PreciseMath.roundDown(targetNotional, 2),
-      riskAmountUsd: riskAmount,
-      volatilityScale,
-      formulaDescription: `Paridade ATR: Risco calibrado em $${riskAmount} USD (${(riskPct * 100).toFixed(2)}% SL, Escala: ${volatilityScale}x)`,
-    };
-  }
-
-  /**
-   * Cálculo da Escada Tripla de Saídas (33% / 33% / 34% Runner)
-   */
-  public calculateTripleTargetLadder(
-    entryPrice: number,
-    stopLoss: number,
-    relAtr: number,
-    filters: SymbolFilters,
-    customTp2Multiplier = 2.0
-  ): TripleTargetLadder {
-    const atrVal = entryPrice * relAtr;
-    // TP1: 33% conservador rápido (+1.2x ATR, com piso mínimo de 0.6% acima do break-even de 0.35%)
-    const minTp1 = this.metadataService.quantizePrice(entryPrice * 1.006, filters);
-    const tp1Raw = entryPrice + atrVal * 1.2;
-    const tp1 = Math.max(this.metadataService.quantizePrice(tp1Raw, filters), minTp1);
-
-    // TP2: 33% estrutural médio (multiplicador adaptativo: 2.0x padrão ou 1.7x contraído pela recalibração heurística)
-    const tp2Raw = entryPrice + atrVal * customTp2Multiplier;
-    const tp2 = this.metadataService.quantizePrice(tp2Raw, filters);
-
-    // TP3: 34% expansão de tendência (+2.8x ATR)
-    const minSafeTp = PilotTradeValidator.calculateTargetTakeProfit(entryPrice, stopLoss, 1.80, filters);
-    const tp3Raw = entryPrice + atrVal * 2.8;
-    const tp3 = Math.max(this.metadataService.quantizePrice(tp3Raw, filters), minSafeTp);
-
-    return {
-      tp1Price: tp1,
-      tp2Price: Math.max(tp2, tp1 + filters.tickSize),
-      tp3Price: Math.max(tp3, tp2 + filters.tickSize),
-    };
-  }
-
-  /**
-   * Cálculo de Bandas de VWAP Intradiária & Dispersão Estatística (Institutional Fair Value)
-   */
-  public calculateIntradayVwapBands(
-    klines: KlineData[],
-    currentPrice: number
-  ): VwapBandsResult {
-    if (!klines || klines.length === 0) {
-      return {
-        vwap: currentPrice,
-        upperBand1: currentPrice * 1.008,
-        upperBand2: currentPrice * 1.016,
-        lowerBand1: currentPrice * 0.992,
-        lowerBand2: currentPrice * 0.984,
-        standardDeviation: currentPrice * 0.008,
-        positionContext: "FAIR_VALUE",
-      };
-    }
-
-    let cumVol = 0;
-    let cumTypicalVol = 0;
-
-    const typicalPrices: number[] = [];
-    const volumes: number[] = [];
-
-    for (const k of klines) {
-      const tp = (k.high + k.low + k.close) / 3;
-      const vol = Math.max(0.0001, k.volume);
-      typicalPrices.push(tp);
-      volumes.push(vol);
-      cumVol += vol;
-      cumTypicalVol += tp * vol;
-    }
-
-    const vwap = cumVol > 0 ? cumTypicalVol / cumVol : currentPrice;
-
-    // Cálculo da variância ponderada por volume
-    let cumVarianceVol = 0;
-    for (let i = 0; i < typicalPrices.length; i++) {
-      const diff = typicalPrices[i] - vwap;
-      cumVarianceVol += volumes[i] * diff * diff;
-    }
-
-    const variance = cumVol > 0 ? cumVarianceVol / cumVol : 0;
-    const stdDev = Math.sqrt(variance);
-
-    const upperBand1 = vwap + stdDev;
-    const upperBand2 = vwap + 2 * stdDev;
-    const lowerBand1 = vwap - stdDev;
-    const lowerBand2 = vwap - 2 * stdDev;
-
-    let positionContext: "OVERSOLD_VALUE_ZONE" | "FAIR_VALUE" | "OVERBOUGHT_PREMIUM_ZONE" = "FAIR_VALUE";
-    if (currentPrice <= lowerBand2) {
-      positionContext = "OVERSOLD_VALUE_ZONE";
-    } else if (currentPrice >= upperBand2) {
-      positionContext = "OVERBOUGHT_PREMIUM_ZONE";
-    }
-
-    return {
-      vwap: PreciseMath.roundDown(vwap, 4),
-      upperBand1: PreciseMath.roundDown(upperBand1, 4),
-      upperBand2: PreciseMath.roundDown(upperBand2, 4),
-      lowerBand1: PreciseMath.roundDown(lowerBand1, 4),
-      lowerBand2: PreciseMath.roundDown(lowerBand2, 4),
-      standardDeviation: PreciseMath.roundDown(stdDev, 4),
-      positionContext,
-    };
-  }
-
-  /**
-   * Cálculo de Saída Adaptativa Chandelier Volatility Exit
-   */
-  public calculateChandelierExit(
-    highestPrice: number,
-    atr: number,
-    multiplier = 2.0
-  ): ChandelierExitResult {
-    const chandelierStop = Math.max(0.000001, highestPrice - atr * multiplier);
-    const distancePct = highestPrice > 0 ? (highestPrice - chandelierStop) / highestPrice : 0;
-
-    return {
-      chandelierStop: PreciseMath.roundDown(chandelierStop, 4),
-      highestPrice: PreciseMath.roundDown(highestPrice, 4),
-      atrMultiplier: multiplier,
-      distancePct: PreciseMath.roundDown(distancePct * 100, 2),
-    };
-  }
-
-  /**
-   * Dimensionamento de Posição via Kelly Fracionário (Fractional Kelly)
-   */
-  public calculateFractionalKellySizing(
-    winRate = 0.65,
-    winLossRatio = 1.8,
-    capitalUsd = 70.0,
-    fractionalMultiplier = 0.25
-  ): FractionalKellyResult {
-    // Fórmula de Kelly: K = p - (1 - p) / b
-    const p = Math.max(0.01, Math.min(0.99, winRate));
-    const b = Math.max(0.1, winLossRatio);
-    const fullKelly = p - (1 - p) / b;
-
-    const safeKelly = Math.max(0.02, Math.min(0.40, fullKelly));
-    const effectiveKelly = safeKelly * fractionalMultiplier;
-
-    // Teto de risco institucional estrito (2.0% da banca = $1.40 USD)
-    const maxRiskCapUsd = capitalUsd * 0.02;
-    const suggestedRiskUsd = PreciseMath.roundDown(Math.min(maxRiskCapUsd, capitalUsd * effectiveKelly), 2);
-
-    // Converte risco em nocional com stop médio de 1.5%
-    const estimatedStopPct = 0.015;
-    let suggestedNotionalUsd = suggestedRiskUsd / estimatedStopPct;
-    suggestedNotionalUsd = Math.max(12.0, Math.min(35.0, suggestedNotionalUsd));
-
-    return {
-      kellyPercent: PreciseMath.roundDown(fullKelly * 100, 1),
-      fractionalMultiplier,
-      effectiveKellyPercent: PreciseMath.roundDown(effectiveKelly * 100, 2),
-      suggestedRiskUsd,
-      suggestedNotionalUsd: PreciseMath.roundDown(suggestedNotionalUsd, 2),
-      rationale: `Kelly Fracionário (${(fractionalMultiplier * 100).toFixed(0)}% de ${(fullKelly * 100).toFixed(1)}% full): Nocional $${suggestedNotionalUsd.toFixed(2)} USD com risco protegido em $${suggestedRiskUsd.toFixed(2)} USD`,
-    };
-  }
-
-  /**
-   * Mecanismo de Recalibração Heurística de Alvos (Adaptive Target Recalibrator)
-   * Se a Eficiência de Saída média das últimas 10 operações for < 50% com MFE recorrente > +2.0%,
-   * a IA contrai automaticamente o multiplicador de ATR do TP2 de 2.0x para 1.7x para antecipar
-   * a captura de lucros no pico de volatilidade antes do recuo.
-   */
-  public calculateHeuristicTargetRecalibration(customJournals?: any[]): TargetRecalibrationState {
-    let journals: any[] = customJournals || [];
-
-    if (!customJournals || customJournals.length === 0) {
-      try {
-        /* eslint-disable @typescript-eslint/no-require-imports */
-        const fs = require("fs");
-        const path = require("path");
-        /* eslint-enable @typescript-eslint/no-require-imports */
-        const filePath = path.join(process.cwd(), "db", "trade_journal.json");
-        if (fs.existsSync(filePath)) {
-          const content = fs.readFileSync(filePath, "utf-8");
-          const parsed = JSON.parse(content);
-          if (Array.isArray(parsed)) {
-            journals = parsed;
-          }
-        }
-      } catch {}
-    }
-
-    const sample = journals.slice(0, 10);
-    const sampleSize = sample.length;
-
-    if (sampleSize < 2) {
-      return {
-        isRecalibrated: false,
-        tp2Multiplier: 2.0,
-        averageExitEfficiency: 100,
-        recurrentHighMfeCount: 0,
-        sampleSize,
-        reason: "Amostra insuficiente no diário de trades (< 2 operações). Multiplicador padrão TP2 2.0x mantido.",
-      };
-    }
-
-    const totalEfficiency = sample.reduce((acc, curr) => acc + (Number(curr.exitEfficiencyPct) || 100), 0);
-    const averageExitEfficiency = PreciseMath.roundDown(totalEfficiency / sampleSize, 1);
-
-    // Identifica trades com MFE alto (>= 2.0%), sinalizando potencial expressivo desperdiçado
-    const recurrentHighMfeCount = sample.filter((entry) => (Number(entry.mfePercent) || 0) >= 2.0).length;
-    const highMfeRatio = recurrentHighMfeCount / sampleSize;
-
-    // Regra heurística: Eficiência média < 50% e MFE recorrente >= 2.0% (pelo menos 30% da amostra ou >= 2 trades)
-    if (averageExitEfficiency < 50 && (recurrentHighMfeCount >= 2 || highMfeRatio >= 0.3)) {
-      return {
-        isRecalibrated: true,
-        tp2Multiplier: 1.7,
-        averageExitEfficiency,
-        recurrentHighMfeCount,
-        sampleSize,
-        reason: `Eficiência de saída média baixa (${averageExitEfficiency}%) com MFE recorrente > +2.0% (${recurrentHighMfeCount}/${sampleSize} trades). Multiplicador TP2 contraído de 2.0x para 1.7x para antecipar realização no topo de volatilidade.`,
-      };
-    }
-
-    return {
-      isRecalibrated: false,
-      tp2Multiplier: 2.0,
-      averageExitEfficiency,
-      recurrentHighMfeCount,
-      sampleSize,
-      reason: `Eficiência de saída saudável (${averageExitEfficiency}%). Multiplicador padrão TP2 2.0x mantido.`,
-    };
-  }
-
-  /**
-   * 3. Avalia um candidato, calcula métricas, calibra SL/TP e gera o score de oportunidade
-   */
+  public detectOptimalStrategy(...args: Parameters<typeof math.detectOptimalStrategy>) { return math.detectOptimalStrategy(...args); }
+  public classifyMarketRegime(...args: Parameters<typeof math.classifyMarketRegime>) { return math.classifyMarketRegime(...args); }
+  public analyzeMultiTimeframeConfluence(...args: Parameters<typeof math.analyzeMultiTimeframeConfluence>) { return math.analyzeMultiTimeframeConfluence(...args); }
+  public evaluateSentimentAndNewsShock(...args: Parameters<typeof math.evaluateSentimentAndNewsShock>) { return math.evaluateSentimentAndNewsShock(...args); }
+  public calculateVolatilityTargetedSizing(...args: Parameters<typeof math.calculateVolatilityTargetedSizing>) { return math.calculateVolatilityTargetedSizing(...args); }
+  public calculateTripleTargetLadder(...args: Parameters<typeof math.calculateTripleTargetLadder>) { return math.calculateTripleTargetLadder(...args); }
+  public calculateIntradayVwapBands(...args: Parameters<typeof math.calculateIntradayVwapBands>) { return math.calculateIntradayVwapBands(...args); }
+  public calculateChandelierExit(...args: Parameters<typeof math.calculateChandelierExit>) { return math.calculateChandelierExit(...args); }
+  public calculateFractionalKellySizing(...args: Parameters<typeof math.calculateFractionalKellySizing>) { return math.calculateFractionalKellySizing(...args); }
+  public calculateHeuristicTargetRecalibration(...args: Parameters<typeof math.calculateHeuristicTargetRecalibration>) { return math.calculateHeuristicTargetRecalibration(...args); }
   public evaluateCandidate(
     candidate: CandidateMarketData,
     klines15m: KlineData[],
@@ -540,40 +156,32 @@ export class MarketOpportunitySelector {
     if (klines15m.length < 25) return null;
     if (!isTradableBinanceSpotSymbol(candidate.symbol)) return null;
     if (filters.status && filters.status !== "TRADING") return null;
-
     const closes = klines15m.map((k) => k.close);
     const lastClose = closes[closes.length - 1];
-
     // Cálculo dos indicadores técnicos puros
     const relAtr = relativeATR(klines15m, 14);
     const adx = calculateADX(klines15m, 14);
     const rsi = calculateRSI(closes, 14);
     const ema9 = calculateEMA(closes, 9);
     const ema21 = calculateEMA(closes, 21);
-
     // 1. Filtro Anti-Choppy: Se ADX for muito baixo, mercado sem tendência
     if (adx !== null && adx < MarketOpportunitySelector.MIN_ADX_TREND) {
       return null; // Mercado lateral/sem momentum
     }
-
     // 2. Filtro de Volatilidade: ATR deve cobrir taxas e não estourar teto de risco
     if (relAtr < MarketOpportunitySelector.MIN_RELATIVE_ATR || relAtr > MarketOpportunitySelector.MAX_RELATIVE_ATR) {
       return null;
     }
-
     const trendAligned = ema9 > ema21 && lastClose >= ema9 && rsi >= 40 && rsi <= 65;
-
     // 3. Determinação da Estratégia Efetiva (se AUTO, a IA decide o melhor regime)
     const effectiveStrategy = (strategy === "AUTO" || !strategy)
       ? this.detectOptimalStrategy(adx, rsi, ema9, ema21, lastClose, candidate)
       : (strategy as "CONFLUENCE" | "MOMENTUM" | "MEAN_REVERSION");
-
     // 4. Calibração Dinâmica de Parâmetros Operacionais por ATR
     // Entrada base no bestBid para garantir LIMIT_MAKER Post-Only (GTX)
     const entryPrice = this.metadataService.quantizePrice(candidate.bestBid, filters);
     if (entryPrice <= 0) return null;
     const atrValue = lastClose * relAtr;
-
     // Stop-Loss em 1.2x ATR abaixo da entrada, limitado a 1.75% para garantir viabilidade
     // tanto no aporte mínimo de $15 USD quanto na banca piloto de $70 USD (SL <= 2.0% líquido de taxas)
     const effectiveSlDistance = Math.min(atrValue * 1.2, entryPrice * 0.0175);
