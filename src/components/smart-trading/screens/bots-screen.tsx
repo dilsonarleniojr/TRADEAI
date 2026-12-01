@@ -11,7 +11,8 @@ import { SmartButton } from '../ui/button';
 import { SmartInput } from '../ui/input';
 import { SmartBadge } from '../ui/badge';
 import { SmartSwitch } from '../ui/switch';
-import { SmartBotStatusCard, type BotSemanticState } from '../trading/bot-status-card';
+import { type BotSemanticState } from '../trading/bot-status-card';
+import { BotsScreenCardItem } from './bots-screen-card-item';
 import { ALL_SYMBOLS, CRYPTO_BY_SYMBOL, type CryptoMeta } from '@/lib/crypto-meta';
 import { useDataProvider } from '@/lib/data-provider';
 import { 
@@ -72,7 +73,6 @@ export const BotsScreen: React.FC = () => {
       tickers: s.tickers,
     }))
   );
-
   const { toast } = useToast();
   const { syncBinanceCoins } = useDataProvider();
 
@@ -293,7 +293,6 @@ export const BotsScreen: React.FC = () => {
     });
     setIsCreatingNew(false);
   };
-
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Top Banner de Orquestração */}
@@ -780,63 +779,22 @@ export const BotsScreen: React.FC = () => {
           const wr = trades > 0 ? `${((wins / trades) * 100).toFixed(1)}%` : '0.0%';
 
           return (
-            <SmartBotStatusCard
+            <BotsScreenCardItem
               key={bot.id}
-              botId={bot.id}
-              name={bot.name}
-              strategy={bot.strategy}
-              symbol={displaySymbol}
-              status={bot.active ? 'active' : 'paused'}
+              bot={bot}
+              displaySymbol={displaySymbol}
               semanticState={semanticState}
-              profitToday={`${(bot.stats?.realizedPnl || 0) >= 0 ? '+' : ''}$${(bot.stats?.realizedPnl || 0).toFixed(2)}`}
-              profitPercent={parseFloat(((bot.stats?.realizedPnl || 0) / Math.max(1, bot.allocationAmount || 15) * 100).toFixed(2))}
-              unrealizedPnlUsd={uPnl}
-              tradesCount={trades}
-              winRate={wr}
-              drawdown={`${(bot.stats?.lossTrades || 0)} perdas seguidas`}
-              lastAction={bot.stats?.lastAction || 'Aguardando oportunidade'}
-              positionInfo={hasPos && bot.position ? {
-                quantity: bot.position.quantity,
-                entryPrice: bot.position.entryPrice,
-                currentPrice: currentPrice,
-                side: bot.position.side,
-              } : undefined}
-              onToggleStatus={() => {
-                const willBeActive = !bot.active;
-                toggleBotActive(bot.id);
-                toast({
-                  title: willBeActive ? `Robô ${bot.name} Ativado` : `Robô ${bot.name} Pausado`,
-                  description: willBeActive
-                    ? `O robô foi iniciado e está monitorando o par ${bot.symbol.replace('USDT', '/USDT')}.`
-                    : `O robô foi pausado com sucesso. Nenhuma nova ordem será aberta.`,
-                });
-              }}
-              onResetStats={() => {
-                resetBotStats(bot.id);
-                toast({ title: bot.name, description: 'Estatísticas zeradas com sucesso.' });
-              }}
-              onResetCooldown={() => {
-                resetConsecutiveLossBrake(bot.id);
-                toast({ title: bot.name, description: 'Cooldown de perdas consecutivas cancelado.' });
-              }}
-              onClosePositionMarket={async () => {
-                try {
-                  await manualCloseBotPosition(bot.id);
-                  toast({ title: bot.name, description: 'Posição fechada a mercado com sucesso.' });
-                } catch (err: any) {
-                  toast({ variant: 'destructive', title: 'Erro ao Fechar Posição', description: err.message });
-                }
-              }}
-              onConfigure={() => {
-                const newSl = prompt(`Ajustar Stop Loss (%) para ${bot.name}:`, String(bot.stopLoss || 1.5));
-                if (newSl !== null) {
-                  const slNum = parseFloat(newSl);
-                  if (!isNaN(slNum) && slNum > 0) {
-                    updateBot(bot.id, { stopLoss: slNum });
-                    toast({ title: bot.name, description: `Stop loss ajustado para ${slNum}%.` });
-                  }
-                }
-              }}
+              uPnl={uPnl}
+              trades={trades}
+              wr={wr}
+              hasPos={hasPos}
+              currentPrice={currentPrice}
+              onToggleBotActive={toggleBotActive}
+              onResetBotStats={resetBotStats}
+              onResetCooldown={resetConsecutiveLossBrake}
+              onManualClose={manualCloseBotPosition}
+              onUpdateBot={updateBot}
+              toast={toast}
             />
           );
         })}
