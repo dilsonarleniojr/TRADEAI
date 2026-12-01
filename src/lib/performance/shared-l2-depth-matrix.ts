@@ -794,5 +794,13 @@ export class SharedL2DepthMatrix {
   }
 
   public getBackAskPrices(): Float64Array {
+    return this.slotsAskPrices[this.getBackBufferIndex()];
+  }
+
+  public getBackAskVolumes(): Float64Array {
+    return this.slotsAskVolumes[this.getBackBufferIndex()];
+  }
+}
+
 import { DoubleBufferedL2DepthMatrix } from "./double-buffered-l2-matrix";
 export { DoubleBufferedL2DepthMatrix } from "./double-buffered-l2-matrix";
