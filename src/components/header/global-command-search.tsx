@@ -54,6 +54,7 @@ interface GlobalCommandSearchProps {
   compactOnly?: boolean;
 }
 
+import { CommandSearchQuickActions } from "./command-search-quick-actions";
 export function GlobalCommandSearch({
   onOpenApiDialog,
   onOpenAiDialog,
@@ -741,109 +742,20 @@ export function GlobalCommandSearch({
           <CommandSeparator className="my-2 bg-white/[0.08]" />
 
           {/* GRUPO 5: CONFIGURAÇÕES & AÇÕES RÁPIDAS */}
-          <CommandGroup heading="⚙️ Ações Rápidas & Configurações">
-            <CommandItem
-              onSelect={() => {
-                setIsCommandSearchOpen(false);
-                setSelectedExchange("binance");
-                if (onOpenApiDialog) {
-                  onOpenApiDialog();
-                } else {
-                  setOpenApiSettingsModal(true);
-                }
-              }}
-              className="flex items-center justify-between py-2 px-3 rounded-lg cursor-pointer hover:bg-white/[0.06]"
-            >
-              <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-amber-400" />
-                <span className="text-xs font-medium text-foreground">Configurar Chaves de API da Binance</span>
-              </div>
-              <Badge variant="outline" className="text-[9px] border-white/[0.1] text-slate-400">API Key &amp; Secret</Badge>
-            </CommandItem>
-
-            <CommandItem
-              onSelect={() => {
-                setIsCommandSearchOpen(false);
-                setSelectedExchange("okx");
-                if (onOpenApiDialog) {
-                  onOpenApiDialog();
-                } else {
-                  setOpenApiSettingsModal(true);
-                }
-              }}
-              className="flex items-center justify-between py-2 px-3 rounded-lg cursor-pointer hover:bg-white/[0.06]"
-            >
-              <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-cyan-400" />
-                <span className="text-xs font-medium text-foreground">Abrir / Configurar OKX (V5 Unified Account)</span>
-              </div>
-              <Badge variant="outline" className="text-[9px] border-cyan-500/30 text-cyan-300 bg-cyan-500/10">OKX V5</Badge>
-            </CommandItem>
-
-            <CommandItem
-              onSelect={() => {
-                setIsCommandSearchOpen(false);
-                if (onOpenAiDialog) {
-                  onOpenAiDialog();
-                } else {
-                  setOpenAiSettingsModal(true);
-                }
-              }}
-              className="flex items-center justify-between py-2 px-3 rounded-lg cursor-pointer hover:bg-white/[0.06]"
-            >
-              <div className="flex items-center gap-2">
-                <Brain className="w-4 h-4 text-purple-400" />
-                <span className="text-xs font-medium text-foreground">Configurar Provedores de IA</span>
-              </div>
-              <Badge variant="outline" className="text-[9px] border-white/[0.1] text-slate-400">Gemini / OpenAI / DeepSeek</Badge>
-            </CommandItem>
-
-            <CommandItem
-              onSelect={handleSyncAccount}
-              className="flex items-center justify-between py-2 px-3 rounded-lg cursor-pointer hover:bg-white/[0.06]"
-            >
-              <div className="flex items-center gap-2">
-                <RefreshCw className="w-4 h-4 text-cyan-400" />
-                <span className="text-xs font-medium text-foreground">Sincronizar Saldo & Carteira com a Binance</span>
-              </div>
-              <Badge variant="outline" className="text-[9px] border-white/[0.1] text-slate-400">Atualizar</Badge>
-            </CommandItem>
-
-            <CommandItem
-              onSelect={() => {
-                setIsCommandSearchOpen(false);
-                setActiveSection("bot");
-                setOpenBotCreateModal(true);
-              }}
-              className="flex items-center justify-between py-2 px-3 rounded-lg cursor-pointer hover:bg-white/[0.06]"
-            >
-              <div className="flex items-center gap-2">
-                <Plus className="w-4 h-4 text-emerald-400" />
-                <span className="text-xs font-medium text-foreground">Criar Novo Robô de Lucro</span>
-              </div>
-              <Badge variant="outline" className="text-[9px] border-emerald-500/30 text-emerald-400 bg-emerald-500/10">Novo Bot</Badge>
-            </CommandItem>
-
-            <CommandItem
-              onSelect={() => {
-                setIsCommandSearchOpen(false);
-                setTradingMode(tradingMode === "live" ? "paper" : "live");
-                toast({
-                  title: `Modo Alterado: ${tradingMode === "live" ? "Simulado (Paper)" : "Real (Spot Binance)"}`,
-                  description: "Ambiente de operação atualizado.",
-                });
-              }}
-              className="flex items-center justify-between py-2 px-3 rounded-lg cursor-pointer hover:bg-white/[0.06]"
-            >
-              <div className="flex items-center gap-2">
-                <Zap className="w-4 h-4 text-cyan-400" />
-                <span className="text-xs font-medium text-foreground">
-                  Alternar Modo de Operação (Atual: {tradingMode === "live" ? "Conta Real" : "Simulado"})
-                </span>
-              </div>
-              <Badge variant="outline" className="text-[9px] border-cyan-500/30 text-cyan-400 bg-cyan-500/10">Alternar</Badge>
-            </CommandItem>
-          </CommandGroup>
+          <CommandSearchQuickActions
+            setIsCommandSearchOpen={setIsCommandSearchOpen}
+            setSelectedExchange={setSelectedExchange}
+            onOpenApiDialog={onOpenApiDialog}
+            onOpenAiDialog={onOpenAiDialog}
+            setOpenApiSettingsModal={setOpenApiSettingsModal}
+            setOpenAiSettingsModal={setOpenAiSettingsModal}
+            handleSyncAccount={handleSyncAccount}
+            setOpenBotCreateModal={setOpenBotCreateModal}
+            toast={toast}
+            tradingMode={tradingMode}
+            setTradingMode={setTradingMode}
+            setActiveSection={setActiveSection}
+          />
         </CommandList>
       </CommandDialog>
     </>
