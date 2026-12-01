@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useEffect } from "react";
 import { useCryptoStore } from "@/lib/store";
 import { useAuthStore } from "@/lib/auth/auth-store";
@@ -32,13 +31,11 @@ import { cn } from "@/lib/utils";
 import { disconnectBinanceSession } from "@/lib/binance-client";
 import { disconnectOkxSession } from "@/lib/okx/okx-client";
 import { useShallow } from "zustand/react/shallow";
-
 interface ApiSettingsDialogProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
 }
-
 import { loadSavedTestKeys, saveTestKeys } from "./api-settings-storage";
 import { ApiSettingsFooter, BinanceSecurityTips, OkxSecurityTips } from "./api-settings-parts";
 export * from "./api-settings-storage";

@@ -20,7 +20,8 @@ import { LockFreeSPSCQueue } from '@/lib/performance/lock-free-spsc-queue';
 import { tradeJournalEngine, type ExecutionTriggerType } from '@/lib/journal/trade-journal-engine';
 import { isTradableBinanceSpotSymbol } from '@/lib/binance-spot-sync';
 
-import { processPriceTickLockedImpl, closeOperationImpl, generatePostTradeReflectionImpl, addJournalEntryImpl, getTradeJournalImpl, reconcileOrphanOrdersImpl, activateWaitingSessionImpl } from "./direct-op-execution";
+import { processPriceTickLockedImpl, closeOperationImpl, generatePostTradeReflectionImpl, addJournalEntryImpl, getTradeJournalImpl, reconcileOrphanOrdersImpl} from "./direct-op-execution";
+import { activateWaitingSessionImpl } from "./direct-op-activation";
 
 export * from "./direct-op-types";
 export { ExecutionLatencyGuard, RateLimitMonitor, TelegramNotifier } from "./direct-op-guards";
