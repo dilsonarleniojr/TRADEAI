@@ -347,13 +347,9 @@ export function BotSection() {
       transition={{ duration: 0.3 }}
       className="space-y-4"
     >
-      {/* ========================================================================= */}
-      {/* 1. FLEET COMMAND CENTER: METRICS & GLOBAL CONTROLS */}
-      {/* ========================================================================= */}
       <div className="glass rounded-xl p-4 border border-border/50 relative overflow-hidden space-y-4">
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-crypto-cyan/50 to-transparent" />
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          {/* Title & Status */}
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-crypto-cyan/15 border border-crypto-cyan/30 flex items-center justify-center text-crypto-cyan">
@@ -388,7 +384,6 @@ export function BotSection() {
               </div>
             </div>
           </div>
-          {/* Ações Rápidas da Frota */}
           <div className="flex items-center gap-2 flex-wrap">
             <Button
               size="sm"
@@ -604,11 +599,8 @@ export function BotSection() {
             </DropdownMenu>
           </div>
         </div>
-        {/* Cockpit de Alta Densidade e Gestão de Risco HFT */}
         <BotCockpit />
-        {/* Prontidão: avisa quando cotações, candles e saldo estão prontos */}
         <BotReadinessBar />
-        {/* Background execution */}
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/30 bg-secondary/30 p-3 text-xs">
           <label className="flex items-center gap-2 font-semibold cursor-pointer">
             <input type="checkbox" checked={bgEnabled} onChange={(e) => setBgEnabled(e.target.checked)} />
@@ -633,17 +625,11 @@ export function BotSection() {
               : "Desativado: os robôs só operam com a aba visível."}
           </span>
         </div>
-        {/* Fleet Metrics Strip */}
           <BotSectionKpiGrid fleetStats={fleetStats} inPositionCount={inPositionBots.length} totalBotsCount={bots.length} activeBotsCount={activeBots.length} />
         <BotSectionQuantStrip riskMetrics={riskMetrics} />
       </div>
-      {/* ========================================================================= */}
-      {/* 2. THE MULTI-BOT FLEET (CONCURRENT BOTS GRID) */}
-      {/* ========================================================================= */}
       <div className="space-y-3">
-        {/* Filter chips bar */}
         <BotSectionFilterBar botFilter={botFilter} setBotFilter={setBotFilter} botsCount={bots.length} activeBotsCount={activeBots.length} inPositionCount={inPositionBots.length} stoppedBotsCount={bots.length - activeBots.length} protectionSettings={protectionSettings} updateProtectionSettings={updateProtectionSettings} toast={toast} searchQuery={searchQuery} setSearchQuery={setSearchQuery} viewMode={viewMode} handleToggleViewMode={handleToggleViewMode} />
-        {/* Banner Global de Circuit Breaker / Travas de Perdas Consecutivas */}
         {circuitBreakerBots.length > 0 && (
           <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md">
             <div className="flex items-center gap-3">
@@ -689,7 +675,6 @@ export function BotSection() {
             </div>
           </div>
         )}
-        {/* Grid of Simultaneous Bot Cards or Empty State */}
         {bots.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border/80 bg-card/40 p-8 text-center flex flex-col items-center justify-center gap-4">
             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
@@ -761,9 +746,6 @@ export function BotSection() {
           </div>
         )}
       </div>
-      {/* ========================================================================= */}
-      {/* 3. TABS: REGISTRO DE LUCRO/PERDA, QUANT ENGINE, LOGS & CONFIGURATION */}
-      {/* ========================================================================= */}
       <Tabs value={activeBotTab} onValueChange={setActiveBotTab} className="space-y-4 pt-2" id="bot-tabs-section">
         <TabsList className="bg-secondary/40 border border-border/40 p-1 h-auto flex flex-wrap gap-1 rounded-xl">
           <TabsTrigger value="registry" className="text-xs py-1.5 px-3 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-400 font-bold border border-transparent data-[state=active]:border-emerald-500/30">
@@ -797,7 +779,6 @@ export function BotSection() {
         </TabsList>
         <BotSectionSecondaryTabs />
       </Tabs>
-      {/* Dialog for Adding or Editing Bots */}
       <BotSectionDialogs
         isDialogOpen={isDialogOpen} setIsDialogOpen={setIsDialogOpen}
         botToEdit={botToEdit} setBotToEdit={setBotToEdit}
