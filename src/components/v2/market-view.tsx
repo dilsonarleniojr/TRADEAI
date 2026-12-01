@@ -131,7 +131,7 @@ export function MarketView() {
         tradingMode: s.tradingMode,
         activeSection: s.activeSection,
         tradePrefill: s.tradePrefill,
-        setSelectedSymbol: s.setSelectedSymbol, pendingLiveConfirm, setPendingLiveConfirm, executeTradeRequest,
+        setSelectedSymbol: s.setSelectedSymbol,
         setActiveSection: s.setActiveSection,
         setTradePrefill: s.setTradePrefill,
         setOpenAiSettingsModal: s.setOpenAiSettingsModal,
