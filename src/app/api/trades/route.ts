@@ -11,7 +11,6 @@ import { KNOWN_QUOTE_ASSETS, splitSymbolPair } from '@/lib/binance-spot-sync';
 
 // Limites de segurança para ordens em dinheiro real (em USDT). Configuráveis por variável de ambiente.
 import { MAX_ORDER_USD, MAX_DAILY_BUY_USD, getSynchronizedTimestamp, fetchReferencePrice, fetchBinanceWithBackoff, executeBinanceOrder } from "./trades-binance-exec";
-export * from "./trades-binance-exec";
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);

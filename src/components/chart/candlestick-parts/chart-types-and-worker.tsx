@@ -205,7 +205,7 @@ export function getOrCreateIndicatorsWorker(): Worker | null {
   if (!sharedIndicatorsWorker) {
     try {
       sharedIndicatorsWorker = new Worker(
-        new URL('../../workers/indicators.worker.ts', import.meta.url)
+        new URL('../../../workers/indicators.worker.ts', import.meta.url)
       );
       sharedIndicatorsWorker.onmessage = (e: MessageEvent) => {
         const { id, success, result } = e.data || {};

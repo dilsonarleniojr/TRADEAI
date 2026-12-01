@@ -1,5 +1,5 @@
-import { DirectAiCompletedStep } from "./modal-completed-step";
 "use client";
+import { DirectAiCompletedStep } from "./modal-completed-step";
 
 import { useState, useEffect, useRef } from "react";
 import {

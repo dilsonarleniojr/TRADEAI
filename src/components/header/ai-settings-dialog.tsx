@@ -1,5 +1,5 @@
-import { AiSettingsOAuthSection, AiSettingsVertexSection } from "./ai-settings-oauth-vertex";
 "use client";
+import { AiSettingsOAuthSection, AiSettingsVertexSection } from "./ai-settings-oauth-vertex";
 import { useEffect, useState, useRef } from "react";
 import {
   Dialog,
