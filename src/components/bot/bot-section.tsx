@@ -94,6 +94,7 @@ interface TradeReport {
   duration: string;
 }
 
+import { BotSectionKpiGrid, BotSectionDialogs } from "./bot-section-dialogs";
 import { BotSectionQuantStrip, BotSectionSecondaryTabs } from "./bot-section-parts";
 export function BotSection() {
   const {
@@ -669,61 +670,7 @@ export function BotSection() {
         </div>
 
         {/* Fleet Metrics Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-          {/* Active Bots */}
-          <div className="bg-secondary/30 rounded-xl p-3 border border-border/30">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Robôs Ativos</span>
-              <span className={`w-2 h-2 rounded-full ${activeBots.length > 0 ? "bg-crypto-green animate-ping" : "bg-muted-foreground/30"}`} />
-            </div>
-            <div className="text-xl font-extrabold text-foreground flex items-center gap-1.5">
-              <span>{activeBots.length}</span>
-              <span className="text-xs text-muted-foreground font-normal">/ {bots.length} operando</span>
-            </div>
-          </div>
-
-          {/* Fleet Realized PnL */}
-          <div className="bg-secondary/30 rounded-xl p-3 border border-border/30">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Lucro Realizado Total</span>
-              <DollarSign className={`w-3.5 h-3.5 ${fleetStats.totalPnl >= 0 ? "text-crypto-green" : "text-crypto-red"}`} />
-            </div>
-            <div className={`text-xl font-extrabold ${fleetStats.totalPnl >= 0 ? "text-crypto-green" : "text-crypto-red"}`}>
-              {fleetStats.totalPnl >= 0 ? "+" : ""}${formatPrice(Math.abs(fleetStats.totalPnl))}
-              <span className="text-xs font-normal ml-1">USDT</span>
-            </div>
-          </div>
-
-          {/* Open Positions */}
-          <div className="bg-secondary/30 rounded-xl p-3 border border-border/30">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Posições Abertas</span>
-              <Flame className="w-3.5 h-3.5 text-crypto-gold" />
-            </div>
-            <div className="text-xl font-extrabold text-crypto-gold">
-              {inPositionBots.length}
-              <span className="text-xs text-muted-foreground font-normal ml-1.5">
-                {inPositionBots.length === 1 ? "posição ativa" : "posições ativas"}
-              </span>
-            </div>
-          </div>
-
-          {/* Fleet Win Rate */}
-          <div className="bg-secondary/30 rounded-xl p-3 border border-border/30">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Taxa de Acerto</span>
-              <TrendingUp className="w-3.5 h-3.5 text-crypto-cyan" />
-            </div>
-            <div className="text-xl font-extrabold text-crypto-cyan">
-              {fleetStats?.winRate !== null && fleetStats?.winRate !== undefined
-                ? `${fleetStats.winRate.toFixed(1)}%`
-                : "—"}
-              <span className="text-[10px] text-muted-foreground font-normal ml-1">
-                ({fleetStats.totalWins}V / {fleetStats.totalTrades - fleetStats.totalWins}D)
-              </span>
-            </div>
-          </div>
-        </div>
+          <BotSectionKpiGrid fleetStats={fleetStats} inPositionCount={inPositionBots.length} totalBotsCount={bots.length} activeBotsCount={activeBots.length} />
 
         <BotSectionQuantStrip riskMetrics={riskMetrics} />
       </div>
@@ -1044,58 +991,17 @@ export function BotSection() {
       </Tabs>
 
       {/* Dialog for Adding or Editing Bots */}
-      <BotDialog
-        open={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
-        botToEdit={botToEdit}
+      <BotSectionDialogs
+        isDialogOpen={isDialogOpen} setIsDialogOpen={setIsDialogOpen}
+        botToEdit={botToEdit} setBotToEdit={setBotToEdit}
+        isAiRecommendationsOpen={isAiRecommendationsOpen} setIsAiRecommendationsOpen={setIsAiRecommendationsOpen}
+        openBinanceScannerModal={openBinanceScannerModal} setOpenBinanceScannerModal={setOpenBinanceScannerModal}
+        openProtectionModal={openProtectionModal} setOpenProtectionModal={setOpenProtectionModal}
+        isNotificationDialogOpen={isNotificationDialogOpen} setIsNotificationDialogOpen={setIsNotificationDialogOpen}
+        isOrphanOrdersDialogOpen={isOrphanOrdersDialogOpen} setIsOrphanOrdersDialogOpen={setIsOrphanOrdersDialogOpen}
+        isBacktestDialogOpen={isBacktestDialogOpen} setIsBacktestDialogOpen={setIsBacktestDialogOpen}
+        isRiskCockpitDialogOpen={isRiskCockpitDialogOpen} setIsRiskCockpitDialogOpen={setIsRiskCockpitDialogOpen}
       />
-
-      {/* Dialog for AI Bot Recommendations */}
-      <AIBotRecommendationsDialog
-        open={isAiRecommendationsOpen}
-        onOpenChange={setIsAiRecommendationsOpen}
-        onCustomEdit={(bot) => {
-          setBotToEdit(bot);
-          setIsDialogOpen(true);
-        }}
-      />
-
-      {/* Dialog for Binance 360° Profitable Bots Scanner */}
-      <BinanceProfitableBotsDialog
-        open={openBinanceScannerModal}
-        onOpenChange={setOpenBinanceScannerModal}
-      />
-
-      {/* Dialog for Protection Modes and Capital Governance */}
-      <ProtectionSettingsDialog
-        open={openProtectionModal}
-        onOpenChange={setOpenProtectionModal}
-      />
-
-      {/* Dialog for Real-Time Institutional Notifications (Telegram & Discord) */}
-      <NotificationSettingsDialog
-        open={isNotificationDialogOpen}
-        onOpenChange={setIsNotificationDialogOpen}
-      />
-
-      {/* Dialog for Exchange vs Fleet Orphan Orders Reconciliation */}
-      <OrphanOrdersDialog
-        open={isOrphanOrdersDialogOpen}
-        onOpenChange={setIsOrphanOrdersDialogOpen}
-      />
-
-      {/* Dialog for Institutional Backtesting with Friction & Slippage */}
-      <BotBacktestDialog
-        open={isBacktestDialogOpen}
-        onOpenChange={setIsBacktestDialogOpen}
-      />
-
-      {/* Dialog for Risk Cockpit & Pearson Correlation Matrix */}
-      <BotRiskCockpit
-        open={isRiskCockpitDialogOpen}
-        onOpenChange={setIsRiskCockpitDialogOpen}
-      />
-
     </motion.div>
   );
 }
