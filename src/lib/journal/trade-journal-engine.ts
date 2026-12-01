@@ -1,3 +1,5 @@
+import { updateIncrementalDailyRollup } from "./trade-journal-rollup";
+import { exportJournalToCsv, exportJournalToJson, formatJournalDuration } from "./trade-journal-export";
 import { calculateJournalMetrics } from "./trade-journal-metrics";
 /**
 import { calculateJournalMetrics } from "./trade-journal-metrics";
@@ -359,92 +361,7 @@ export class TradeJournalEngine {
   /**
    * Atualiza incrementalmente em O(1) o snapshot diário UTC quando um novo trade é registrado em tempo real
    */
-  private updateIncrementalDailyRollup(record: TradeJournalRecord): void {
-    const dateUtc = toUtcDateKey(record.exitTimestampMs);
-    const mode = record.mode === "live" ? "live" : "paper";
-    const key = `${dateUtc}__${mode}`;
-    const existing = this.dailyRollupsMap.get(key);
-    const fees = addExactUsd(record.commissionFeesUsd || 0, record.spreadCostUsd || 0, 4);
-    const g = record.netGainPercent || 0;
-
-    if (!existing) {
-      const openingEquity = 1000;
-      const closingEquity = addExactUsd(openingEquity, record.netPnl, 2);
-      const hwm = Math.max(openingEquity, closingEquity);
-      const ddPct = hwm > 0 ? ((hwm - closingEquity) / hwm) * 100 : 0;
-
-      this.dailyRollupsMap.set(key, {
-        dateUtc,
-        mode,
-        totalTrades: 1,
-        winningTrades: record.netPnl > 0 ? 1 : 0,
-        losingTrades: record.netPnl < 0 ? 1 : 0,
-        grossPnl: fromMicroUnits(toMicroUnits(record.grossPnl), 2),
-        netPnl: fromMicroUnits(toMicroUnits(record.netPnl), 2),
-        totalFeesUsd: fromMicroUnits(toMicroUnits(fees), 2),
-        totalInvestedUsd: fromMicroUnits(toMicroUnits(record.totalInvested || 0), 2),
-        sumGainPct: Number(g.toFixed(4)),
-        sumGainPctSq: Number((g * g).toFixed(4)),
-        sumDownsidePctSq: Number((g < 0 ? g * g : 0).toFixed(4)),
-        openingEquity,
-        closingEquity,
-        highWaterMarkEquity: hwm,
-        maxIntraDayDrawdownPct: Number(ddPct.toFixed(2)),
-        sharpeEstimate: 0,
-        sortinoEstimate: 0,
-        isImmutableUtcClosed: dateUtc < toUtcDateKey(Date.now()),
-        codec: "TJC1_DEFLATE",
-        rawBytes: 0,
-        compactedBytes: 0,
-        compressionRatio: 1.0,
-        updatedAtMs: Date.now(),
-      });
-      return;
-    }
-
-    existing.totalTrades += 1;
-    if (record.netPnl > 0) existing.winningTrades += 1;
-    else if (record.netPnl < 0) existing.losingTrades += 1;
-    existing.grossPnl = addExactUsd(existing.grossPnl, record.grossPnl, 2);
-    existing.netPnl = addExactUsd(existing.netPnl, record.netPnl, 2);
-    existing.totalFeesUsd = addExactUsd(existing.totalFeesUsd, fees, 2);
-    existing.totalInvestedUsd = addExactUsd(
-      existing.totalInvestedUsd,
-      record.totalInvested || 0,
-      2
-    );
-    existing.sumGainPct = Number((existing.sumGainPct + g).toFixed(4));
-    existing.sumGainPctSq = Number((existing.sumGainPctSq + g * g).toFixed(4));
-    if (g < 0) {
-      existing.sumDownsidePctSq = Number((existing.sumDownsidePctSq + g * g).toFixed(4));
-    }
-    existing.closingEquity = addExactUsd(existing.openingEquity, existing.netPnl, 2);
-    if (existing.closingEquity > existing.highWaterMarkEquity) {
-      existing.highWaterMarkEquity = existing.closingEquity;
-    }
-    const ddPct =
-      existing.highWaterMarkEquity > 0
-        ? ((existing.highWaterMarkEquity - existing.closingEquity) /
-            existing.highWaterMarkEquity) *
-          100
-        : 0;
-    if (ddPct > existing.maxIntraDayDrawdownPct) {
-      existing.maxIntraDayDrawdownPct = Number(ddPct.toFixed(2));
-    }
-
-    const mean = existing.sumGainPct / existing.totalTrades;
-    const variance = Math.max(0, existing.sumGainPctSq / existing.totalTrades - mean * mean);
-    const stdDev = Math.sqrt(variance);
-    existing.sharpeEstimate =
-      stdDev > 0
-        ? Number(((mean / stdDev) * Math.sqrt(existing.totalTrades)).toFixed(2))
-        : 0;
-    existing.updatedAtMs = Date.now();
-  }
-
-  /**
-   * Inscreve um listener específico para eventos de execução em tempo real (TP/SL/Parciais)
-   */
+  private updateIncrementalDailyRollup(record: TradeJournalRecord): void { updateIncrementalDailyRollup(this.dailyRollupsMap, record); }
   public subscribeExecutionEvents(
     callback: (record: TradeJournalRecord, event: BotExecutionEventPayload) => void
   ): () => void {
@@ -702,81 +619,9 @@ export class TradeJournalEngine {
   /**
    * Exporta os registros em formato CSV compatível com planilhas e relatórios contábeis.
    */
-  public exportToCsv(recordsToExport: TradeJournalRecord[] = this.records): string {
-    const headers = [
-      "ID",
-      "Symbol",
-      "Side",
-      "Mode",
-      "Entry Time",
-      "Exit Time",
-      "Duration (min)",
-      "Entry Price",
-      "Exit Price",
-      "Quantity",
-      "Total Invested (USD)",
-      "Total Returned (USD)",
-      "Gross PnL (USD)",
-      "Net PnL (USD)",
-      "Net Gain %",
-      "MAE %",
-      "MFE %",
-      "Fees (USD)",
-      "Exit Reason"
-    ];
-
-    const rows = recordsToExport.map((r) => [
-      `"${r.id}"`,
-      `"${r.symbol}"`,
-      `"${r.side}"`,
-      `"${r.mode}"`,
-      `"${r.entryTime}"`,
-      `"${r.exitTime}"`,
-      r.durationMinutes,
-      r.entryPrice,
-      r.exitPrice,
-      r.quantity,
-      r.totalInvested,
-      r.totalReturned,
-      r.grossPnl,
-      r.netPnl,
-      r.netGainPercent,
-      r.maePercent,
-      r.mfePercent,
-      r.commissionFeesUsd + r.spreadCostUsd,
-      `"${r.exitReason}"`
-    ]);
-
-    return [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
-  }
-
-  /**
-   * Exporta os registros em JSON formatado.
-   */
-  public exportToJson(recordsToExport: TradeJournalRecord[] = this.records): string {
-    return JSON.stringify(recordsToExport, null, 2);
-  }
-
-  private formatDuration(ms: number): string {
-    const totalSecs = Math.floor(ms / 1000);
-    const hours = Math.floor(totalSecs / 3600);
-    const mins = Math.floor((totalSecs % 3600) / 60);
-    const secs = totalSecs % 60;
-
-    if (hours > 0) {
-      return `${hours}h ${mins}m`;
-    }
-    if (mins > 0) {
-      return `${mins}m ${secs}s`;
-    }
-    return `${secs}s`;
-  }
-
-  /**
-   * Enfileira um único registro para escrita assíncrona em lote (debounced batch write 500ms)
-   * no IndexedDB e SQLite (/api/journal/sync) via Web Worker dedicado, evitando serializações
-   * JSON.stringify síncronas na thread principal.
-   */
+  public exportToCsv(recordsToExport: TradeJournalRecord[] = this.records): string { return exportJournalToCsv(recordsToExport); }
+  public exportToJson(recordsToExport: TradeJournalRecord[] = this.records): string { return exportJournalToJson(recordsToExport); }
+  private formatDuration(ms: number): string { return formatJournalDuration(ms); }
   private scheduleAsyncRecordPersistence(record: TradeJournalRecord): void {
     journalPersistenceManager.enqueueRecord(record);
   }
