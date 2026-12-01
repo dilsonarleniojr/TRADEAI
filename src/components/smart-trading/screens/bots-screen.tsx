@@ -1,5 +1,4 @@
 'use client';
-
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useCryptoStore, type BotInstance, type BotStrategy } from '@/lib/store';
 import { useShallow } from 'zustand/react/shallow';
@@ -42,7 +41,6 @@ import {
   Check,
   ChevronDown
 } from 'lucide-react';
-
 import { calculateFleetMetrics, resolveBotSemanticState } from "./bots-screen-metrics";
 export * from "./bots-screen-metrics";
 export const BotsScreen: React.FC = () => {
@@ -75,7 +73,6 @@ export const BotsScreen: React.FC = () => {
   );
   const { toast } = useToast();
   const { syncBinanceCoins } = useDataProvider();
-
   // Estados locais para criação de bot
   const [isCreatingNew, setIsCreatingNew] = useState(false);
   const [newBotName, setNewBotName] = useState('Alpha Momentum VWAP 01');
@@ -84,14 +81,12 @@ export const BotsScreen: React.FC = () => {
   const [capitalAllocation, setCapitalAllocation] = useState('15');
   const [stopLossPercent, setStopLossPercent] = useState('1.5');
   const [takeProfitPercent, setTakeProfitPercent] = useState('3.8');
-
   // Estados para seleção e busca de pares da Binance
   const [isSyncingCoins, setIsSyncingCoins] = useState(false);
   const [pairSearchQuery, setPairSearchQuery] = useState('');
   const [isPairDropdownOpen, setIsPairDropdownOpen] = useState(false);
   const [selectedPairCategory, setSelectedPairCategory] = useState<string>('Todos');
   const pairDropdownRef = useRef<HTMLDivElement>(null);
-
   // Fecha dropdown ao clicar fora
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -106,7 +101,6 @@ export const BotsScreen: React.FC = () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [isPairDropdownOpen]);
-
   const handleSyncCoins = async () => {
     setIsSyncingCoins(true);
     try {
@@ -125,25 +119,21 @@ export const BotsScreen: React.FC = () => {
       setIsSyncingCoins(false);
     }
   };
-
   // Parâmetros Operacionais Globais
   const [riskPerTradeUsd, setRiskPerTradeUsd] = useState<number>(1.25); // faixa $1.05 - $1.40 USD
   const [circuitBreakerCeilingUsd, setCircuitBreakerCeilingUsd] = useState<number>(3.50); // teto $3.50 USD
-
   // Estados de confirmação em 2 passos para ações críticas
   const [killSwitchConfirm, setKillSwitchConfirm] = useState(false);
   const [closeAllConfirm, setCloseAllConfirm] = useState(false);
   const [isClosingAll, setIsClosingAll] = useState(false);
   const killTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   useEffect(() => {
     return () => {
       if (killTimeoutRef.current) clearTimeout(killTimeoutRef.current);
       if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
     };
   }, []);
-
   // 1. Métricas Agregadas da Frota em Passagem Única O(N)
   const fleetMetrics = useMemo(() => calculateFleetMetrics(bots), [bots]);
   const {
