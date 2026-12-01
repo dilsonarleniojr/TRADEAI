@@ -29,16 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatPrice } from "@/lib/format";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { HeaderLiveConfirmDialog } from "./header/header-live-confirm-dialog";
 import { useShallow } from "zustand/react/shallow";
 
 interface HeaderProps {
@@ -798,28 +789,11 @@ export function Header({ onOpenMobileDrawer }: HeaderProps) {
         </div>
       )}
 
-      <AlertDialog open={confirmLiveOpen} onOpenChange={setConfirmLiveOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Ativar o modo real?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Ordens manuais e bots passarão a operar com dinheiro verdadeiro na sua conta Binance Spot.
-              Você pode perder capital. Volte ao simulado a qualquer momento pelo seletor do cabeçalho.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setConfirmLiveOpen(false);
-                void activateLive();
-              }}
-            >
-              Entendo, ativar modo real
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <HeaderLiveConfirmDialog
+        open={confirmLiveOpen}
+        onOpenChange={setConfirmLiveOpen}
+        onConfirmLive={() => void activateLive()}
+      />
     </motion.header>
   );
 }
