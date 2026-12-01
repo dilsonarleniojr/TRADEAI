@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useCryptoStore, type TradeData, type KlineData, type BotInstance } from "@/lib/store";
 import { DEFAULT_BOTS } from "@/lib/store/botSlice";
@@ -79,7 +78,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useShallow } from "zustand/react/shallow";
 import { useBackgroundSettings, MIN_BACKGROUND_MINUTES, MAX_BACKGROUND_MINUTES } from "@/lib/bot/background-settings";
 import { syncCustodyPositionsWithBots } from "@/lib/bot/multi-bot-engine";
-
 interface TradeReport {
   totalTrades: number;
   buyTrades: number;
@@ -93,7 +91,7 @@ interface TradeReport {
   worstTrade: number;
   duration: string;
 }
-
+import { BotSectionFilterBar } from "./bot-section-filter-bar";
 import { BotSectionKpiGrid, BotSectionDialogs } from "./bot-section-dialogs";
 import { BotSectionQuantStrip, BotSectionSecondaryTabs } from "./bot-section-parts";
 export function BotSection() {
@@ -150,13 +148,11 @@ export function BotSection() {
     activateTopProfitableBots: s.activateTopProfitableBots,
   }))
 );
-
   const bgEnabled = useBackgroundSettings((s) => s.enabled);
   const bgLimit = useBackgroundSettings((s) => s.limitMinutes);
   const setBgEnabled = useBackgroundSettings((s) => s.setEnabled);
   const setBgLimit = useBackgroundSettings((s) => s.setLimitMinutes);
   const { toast } = useToast();
-
   // Multi-bot modal state
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isAiRecommendationsOpen, setIsAiRecommendationsOpen] = useState(false);
@@ -169,7 +165,6 @@ export function BotSection() {
   const [activeBotTab, setActiveBotTab] = useState("registry");
   const [viewMode, setViewMode] = useState<"compact" | "full">("compact");
   const [searchQuery, setSearchQuery] = useState("");
-
   useEffect(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("tradeai_bot_view_mode");
@@ -178,14 +173,12 @@ export function BotSection() {
       }
     }
   }, []);
-
   const handleToggleViewMode = (mode: "compact" | "full") => {
     setViewMode(mode);
     if (typeof window !== "undefined") {
       localStorage.setItem("tradeai_bot_view_mode", mode);
     }
   };
-
   useEffect(() => {
     if (openBotCreateModal) {
       queueMicrotask(() => {
@@ -195,10 +188,8 @@ export function BotSection() {
       });
     }
   }, [openBotCreateModal, setOpenBotCreateModal]);
-
   const [tradeReport, setTradeReport] = useState<TradeReport | null>(null);
   const botStartTimeRef = useRef<Date | null>(null);
-
   // Fleet statistics
   const activeBots = useMemo(() => (bots || []).filter((b) => b?.active), [bots]);
   const inPositionBots = useMemo(() => (bots || []).filter((b) => !!b?.position && (b.position.quantity || 0) > 0), [bots]);
@@ -206,7 +197,6 @@ export function BotSection() {
     () => (bots || []).filter((b) => b?.stats?.lastAction?.includes("CIRCUIT BREAKER")),
     [bots]
   );
-
   const fleetStats = useMemo(() => {
     const safeBots = bots || [];
     const totalPnl = safeBots.reduce((sum, b) => sum + (b?.stats?.realizedPnl || 0), 0);
@@ -220,33 +210,27 @@ export function BotSection() {
       winRate,
     };
   }, [bots]);
-
   const riskMetrics = useMemo(() => {
     return calculateRiskMetrics(trades, portfolio.cashBalance || 100);
   }, [trades, portfolio.cashBalance]);
-
   // Fleet execution loop lives in <BotBackgroundRunner /> (mounted globally in page.tsx)
   const isAnyActive = useMemo(() => bots.some((b) => b.active), [bots]);
   useEffect(() => {
     if (isAnyActive && !botStartTimeRef.current) botStartTimeRef.current = new Date();
   }, [isAnyActive]);
-
   // Auditoria contínua de custódia: garante que nenhum robô fique com posição fantasma de ativo inexistente
   useEffect(() => {
     syncCustodyPositionsWithBots();
   }, [portfolio.positions]);
-
   // Open dialog to create or edit
   const handleOpenCreateDialog = () => {
     setBotToEdit(null);
     setIsDialogOpen(true);
   };
-
   const handleOpenEditDialog = (bot: BotInstance) => {
     setBotToEdit(bot);
     setIsDialogOpen(true);
   };
-
   const handleFocusTier1Fleet = () => {
     const tier1Symbols = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"];
     const totalCash = portfolio.cashBalance || 0;
@@ -254,10 +238,8 @@ export function BotSection() {
     const totalEquity = Math.max(50, totalCash + totalPosValue);
     // Aloca ~23% do patrimônio por robô (~$33 USDT cada em banca de $144)
     const allocPerBot = Math.max(20, Number((totalEquity * 0.23).toFixed(2)));
-
     const currentBots = [...bots];
     const existingSymbols = new Set(currentBots.map((b) => b.symbol.toUpperCase()));
-
     // 1. Atualiza e ativa robôs dos 4 pares líderes
     let updated = currentBots.map((bot) => {
       const sym = bot.symbol.toUpperCase();
@@ -304,7 +286,6 @@ export function BotSection() {
       // Se já tiver posição aberta, mantém ativo até fechar com lucro ou break-even
       return bot;
     });
-
     // 2. Se algum dos líderes ainda não estiver na frota, instancia do template
     for (const sym of tier1Symbols) {
       if (!existingSymbols.has(sym)) {
@@ -319,19 +300,16 @@ export function BotSection() {
         }
       }
     }
-
     useCryptoStore.getState().setBots(updated);
     addBotLog({
       type: "system",
       message: `⭐ [Otimização Institucional] Frota configurada para focar nos 4 pares líderes (BTC, ETH, SOL, BNB). Alocação concentrada de ~$${allocPerBot} USDT por robô. Teto de 4 posições simultâneas ativado.`,
     });
-
     toast({
       title: "⭐ Frota Focada nos Líderes Tier-1!",
       description: `BTC, ETH, SOL e BNB ativados com alocação concentrada (~$${allocPerBot} USDT cada). Robôs secundários sem posição foram pausados para não pulverizar a banca.`,
     });
   };
-
   // Filtered bots list
   const filteredBots = useMemo(() => {
     let result = bots;
@@ -349,7 +327,6 @@ export function BotSection() {
         result = bots;
         break;
     }
-
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       result = result.filter(
@@ -360,10 +337,8 @@ export function BotSection() {
           (b.overrideSymbol && b.overrideSymbol.toLowerCase().includes(q))
       );
     }
-
     return result;
   }, [bots, botFilter, searchQuery]);
-
   return (
     <motion.div
       key="multi-bot-dashboard"
@@ -377,7 +352,6 @@ export function BotSection() {
       {/* ========================================================================= */}
       <div className="glass rounded-xl p-4 border border-border/50 relative overflow-hidden space-y-4">
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-crypto-cyan/50 to-transparent" />
-
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Title & Status */}
           <div className="space-y-1">
@@ -414,7 +388,6 @@ export function BotSection() {
               </div>
             </div>
           </div>
-
           {/* Ações Rápidas da Frota */}
           <div className="flex items-center gap-2 flex-wrap">
             <Button
@@ -425,7 +398,6 @@ export function BotSection() {
               <Plus className="w-3.5 h-3.5 mr-1.5" />
               Novo Robô
             </Button>
-
             {activeBots.length === 0 ? (
               <Button
                 size="sm"
@@ -471,7 +443,6 @@ export function BotSection() {
                 Pausar Todos ({activeBots.length})
               </Button>
             )}
-
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -525,7 +496,6 @@ export function BotSection() {
                   <Zap className="w-3.5 h-3.5 text-amber-400" />
                   <span>Focar Líderes Tier-1</span>
                 </DropdownMenuItem>
-
                 <DropdownMenuSeparator className="my-1 border-border/50" />
                 <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1">
                   Gestão & Risco
@@ -558,7 +528,6 @@ export function BotSection() {
                   <Bell className="w-3.5 h-3.5 text-sky-400" />
                   <span>Notificações</span>
                 </DropdownMenuItem>
-
                 <DropdownMenuSeparator className="my-1 border-border/50" />
                 <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1">
                   Manutenção
@@ -616,7 +585,6 @@ export function BotSection() {
                       inPositionCount > 0
                         ? `⚠️ ATENÇÃO: Existem ${inPositionCount} robô(s) com posições abertas!\n\nDeseja realmente excluir TODOS os ${bots.length} robôs da frota?`
                         : `Deseja realmente excluir TODOS os ${bots.length} robôs da frota?`;
-
                     if (window.confirm(warnMsg)) {
                       removeAllBots();
                       toast({
@@ -636,13 +604,10 @@ export function BotSection() {
             </DropdownMenu>
           </div>
         </div>
-
         {/* Cockpit de Alta Densidade e Gestão de Risco HFT */}
         <BotCockpit />
-
         {/* Prontidão: avisa quando cotações, candles e saldo estão prontos */}
         <BotReadinessBar />
-
         {/* Background execution */}
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border/30 bg-secondary/30 p-3 text-xs">
           <label className="flex items-center gap-2 font-semibold cursor-pointer">
@@ -668,170 +633,16 @@ export function BotSection() {
               : "Desativado: os robôs só operam com a aba visível."}
           </span>
         </div>
-
         {/* Fleet Metrics Strip */}
           <BotSectionKpiGrid fleetStats={fleetStats} inPositionCount={inPositionBots.length} totalBotsCount={bots.length} activeBotsCount={activeBots.length} />
-
         <BotSectionQuantStrip riskMetrics={riskMetrics} />
       </div>
-
       {/* ========================================================================= */}
       {/* 2. THE MULTI-BOT FLEET (CONCURRENT BOTS GRID) */}
       {/* ========================================================================= */}
       <div className="space-y-3">
         {/* Filter chips bar */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 bg-secondary/30 p-1 rounded-xl border border-border/40">
-            <Button
-              size="sm"
-              variant={botFilter === "all" ? "default" : "ghost"}
-              onClick={() => setBotFilter("all")}
-              className={`h-7 px-3 text-xs cursor-pointer ${
-                botFilter === "all" ? "bg-crypto-cyan text-white font-bold" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Todos ({bots.length})
-            </Button>
-            <Button
-              size="sm"
-              variant={botFilter === "active" ? "default" : "ghost"}
-              onClick={() => setBotFilter("active")}
-              className={`h-7 px-3 text-xs cursor-pointer ${
-                botFilter === "active" ? "bg-crypto-green text-white font-bold" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Ativos ({activeBots.length})
-            </Button>
-            <Button
-              size="sm"
-              variant={botFilter === "in_position" ? "default" : "ghost"}
-              onClick={() => setBotFilter("in_position")}
-              className={`h-7 px-3 text-xs cursor-pointer ${
-                botFilter === "in_position" ? "bg-crypto-gold text-slate-900 font-bold" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Em Operação ({inPositionBots.length})
-            </Button>
-            <Button
-              size="sm"
-              variant={botFilter === "stopped" ? "default" : "ghost"}
-              onClick={() => setBotFilter("stopped")}
-              className={`h-7 px-3 text-xs cursor-pointer ${
-                botFilter === "stopped" ? "bg-secondary text-foreground font-bold" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Pausados ({bots.length - activeBots.length})
-            </Button>
-          </div>
-
-          {/* Seletor Dinâmico de Posições / Robôs Simultâneos Decidido pelo Usuário */}
-          <div className="flex items-center gap-2 bg-secondary/35 px-2.5 py-1 rounded-xl border border-border/40 text-xs shadow-sm">
-            <Layers className="w-3.5 h-3.5 text-crypto-cyan shrink-0" />
-            <span className="text-muted-foreground font-semibold text-[11px] whitespace-nowrap">
-              Execução Simultânea:
-            </span>
-            <div className="flex items-center gap-1">
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-6 w-6 p-0 text-xs font-bold hover:bg-secondary text-foreground cursor-pointer"
-                onClick={() => {
-                  const current = protectionSettings?.maxSimultaneousPositions || 5;
-                  const nextVal = Math.max(1, current - 1);
-                  updateProtectionSettings({ maxSimultaneousPositions: nextVal });
-                  toast({
-                    title: "Teto de Execução Atualizado",
-                    description: `Máximo de ${nextVal} robôs em operação simultânea.`,
-                  });
-                }}
-                disabled={(protectionSettings?.maxSimultaneousPositions || 5) <= 1}
-                title="Diminuir teto de posições simultâneas"
-              >
-                -
-              </Button>
-              <Badge variant="outline" className="h-6 px-2 text-xs font-mono font-bold border-crypto-cyan/40 bg-crypto-cyan/10 text-crypto-cyan">
-                {protectionSettings?.maxSimultaneousPositions || 5}
-              </Badge>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-6 w-6 p-0 text-xs font-bold hover:bg-secondary text-foreground cursor-pointer"
-                onClick={() => {
-                  const current = protectionSettings?.maxSimultaneousPositions || 5;
-                  const nextVal = Math.min(Math.max(20, bots.length), current + 1);
-                  updateProtectionSettings({ maxSimultaneousPositions: nextVal });
-                  toast({
-                    title: "Teto de Execução Atualizado",
-                    description: `Máximo de ${nextVal} robôs em operação simultânea.`,
-                  });
-                }}
-                title="Aumentar teto de posições simultâneas"
-              >
-                +
-              </Button>
-            </div>
-            <span className="text-[10px] text-muted-foreground hidden lg:inline">vagas</span>
-          </div>
-
-          {/* Alternador de Modo de Densidade (Modo Flexível Institucional) */}
-          <div className="flex items-center gap-1 bg-secondary/35 p-1 rounded-xl border border-border/40 text-xs shadow-sm">
-            <Button
-              size="sm"
-              variant={viewMode === "compact" ? "default" : "ghost"}
-              className={`h-7 px-2.5 text-xs font-semibold cursor-pointer gap-1.5 transition-all ${
-                viewMode === "compact"
-                  ? "bg-crypto-cyan text-white shadow-sm font-bold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              onClick={() => handleToggleViewMode("compact")}
-              title="Visão Compacta Institucional: tabela/linhas de alta densidade sem cortes de tela"
-            >
-              <LayoutList className="w-3.5 h-3.5" />
-              <span className="text-[11px]">Compacto</span>
-            </Button>
-            <Button
-              size="sm"
-              variant={viewMode === "full" ? "default" : "ghost"}
-              className={`h-7 px-2.5 text-xs font-semibold cursor-pointer gap-1.5 transition-all ${
-                viewMode === "full"
-                  ? "bg-crypto-cyan text-white shadow-sm font-bold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              onClick={() => handleToggleViewMode("full")}
-              title="Visão Analítica Completa: cards detalhados com gráficos e ordens parciais"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span className="text-[11px]">Analítico</span>
-            </Button>
-          </div>
-
-          {/* Busca Rápida de Robôs e Pares */}
-          <div className="flex items-center gap-1.5 bg-secondary/35 px-2.5 py-1 rounded-xl border border-border/40 text-xs shadow-sm focus-within:border-crypto-cyan/60 focus-within:ring-1 focus-within:ring-crypto-cyan/30 transition-all">
-            <Search className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            <input
-              type="text"
-              placeholder="Buscar robô/par/estratégia..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-transparent border-none outline-none text-xs w-28 sm:w-36 placeholder:text-muted-foreground/60 text-foreground"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="text-muted-foreground hover:text-foreground cursor-pointer"
-                title="Limpar busca"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          <span className="text-xs text-muted-foreground hidden 2xl:inline">
-            ⚡ Robôs operando em tempo real na Binance / Simulado
-          </span>
-        </div>
-
+        <BotSectionFilterBar botFilter={botFilter} setBotFilter={setBotFilter} botsCount={bots.length} activeBotsCount={activeBots.length} inPositionCount={inPositionBots.length} stoppedBotsCount={bots.length - activeBots.length} protectionSettings={protectionSettings} updateProtectionSettings={updateProtectionSettings} toast={toast} searchQuery={searchQuery} setSearchQuery={setSearchQuery} viewMode={viewMode} handleToggleViewMode={handleToggleViewMode} />
         {/* Banner Global de Circuit Breaker / Travas de Perdas Consecutivas */}
         {circuitBreakerBots.length > 0 && (
           <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md">
@@ -878,7 +689,6 @@ export function BotSection() {
             </div>
           </div>
         )}
-
         {/* Grid of Simultaneous Bot Cards or Empty State */}
         {bots.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border/80 bg-card/40 p-8 text-center flex flex-col items-center justify-center gap-4">
@@ -951,7 +761,6 @@ export function BotSection() {
           </div>
         )}
       </div>
-
       {/* ========================================================================= */}
       {/* 3. TABS: REGISTRO DE LUCRO/PERDA, QUANT ENGINE, LOGS & CONFIGURATION */}
       {/* ========================================================================= */}
@@ -986,10 +795,8 @@ export function BotSection() {
             Conexão Binance
           </TabsTrigger>
         </TabsList>
-
         <BotSectionSecondaryTabs />
       </Tabs>
-
       {/* Dialog for Adding or Editing Bots */}
       <BotSectionDialogs
         isDialogOpen={isDialogOpen} setIsDialogOpen={setIsDialogOpen}
