@@ -1,4 +1,5 @@
 "use client";
+import { BotDialogFooter } from "./bot-dialog-footer";
 import { useState, useEffect, useMemo } from "react";
 import { type BotInstance, type BotStrategy, useCryptoStore } from "@/lib/store";
 import { CRYPTO_LIST, formatSymbolPair } from "@/lib/crypto-meta";
@@ -391,7 +392,6 @@ export function BotDialog({ open, onOpenChange, botToEdit }: BotDialogProps) {
         });
         return;
       }
-      // Roda fora do clique para a interface atualizar o estado "otimizando" antes do cálculo.
       await new Promise((r) => setTimeout(r, 30));
       const best = runGeneticOptimization(klines, gaMode);
       if ((best.fitness ?? -999) <= -999) {
@@ -801,44 +801,7 @@ export function BotDialog({ open, onOpenChange, botToEdit }: BotDialogProps) {
           <BotDialogRulesSection {...{ strategy, setStrategy, rsiPeriod, setRsiPeriod, buyThreshold, setBuyThreshold, emaFast, setEmaFast, emaSlow, setEmaSlow, takeProfit, setTakeProfit, stopLoss, setStopLoss, trailingStopDistance, setTrailingStopDistance, breakEvenTrigger, setBreakEvenTrigger, partialTpTrigger, setPartialTpTrigger, partialTpPercent, setPartialTpPercent, disableConsecutiveLossBrake, setDisableConsecutiveLossBrake, timeStopMinutes, setTimeStopMinutes, stopAfterProfit, setStopAfterProfit, useSmartDca, setUseSmartDca, dcaDipThreshold, setDcaDipThreshold, usePartialTp, setUsePartialTp, useBtcGatekeeper, setUseBtcGatekeeper, trailingStop, setTrailingStop, autoBreakEven, setAutoBreakEven, breakEvenBuffer, setBreakEvenBuffer, aiUpdated, trailingTakeProfit, setTrailingTakeProfit, trailingTakeProfitDistance, setTrailingTakeProfitDistance, useMarketRegime, setUseMarketRegime, useQuantFunnel, setUseQuantFunnel, useMultiTimeframe, setUseMultiTimeframe, useAutoScreener, setUseAutoScreener, useOrderBookFilter, setUseOrderBookFilter, useEnsemble, setUseEnsemble, isOptimizing, optimized, gaMode, applyOptimized, sellThreshold, setSellThreshold, symbol, handleOptimize }} />
         </div>
         </div>
-        <DialogFooter className="px-5 py-3 gap-2 border-t border-border/40 shrink-0 flex items-center justify-between sm:justify-between flex-wrap">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isAutofilling}
-            onClick={handleAiAutofill}
-            className={`text-xs h-9 px-3.5 border-crypto-cyan/50 text-crypto-cyan bg-crypto-cyan/10 hover:bg-crypto-cyan/20 font-bold shadow-sm transition-all cursor-pointer flex items-center gap-1.5 ${
-              aiUpdated ? "ring-2 ring-crypto-cyan bg-crypto-cyan/20" : ""
-            }`}
-          >
-            <Sparkles className={`w-3.5 h-3.5 ${isAutofilling ? "animate-spin" : "text-amber-300"}`} />
-            {isAutofilling ? "Analisando..." : "Autopreencher com IA"}
-          </Button>
-          <div className="flex items-center gap-2 ml-auto">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              className="text-xs h-9 cursor-pointer"
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              onClick={handleSave}
-              disabled={isDuplicateSymbol}
-              className={cn(
-                "text-xs h-9 font-semibold shadow-md transition-all",
-                isDuplicateSymbol
-                  ? "bg-secondary/40 text-muted-foreground border border-border/40 cursor-not-allowed opacity-60"
-                  : "bg-gradient-to-r from-crypto-cyan to-blue-600 text-white cursor-pointer hover:opacity-95"
-              )}
-            >
-              {isDuplicateSymbol ? "Par Já Existe na Frota" : (botToEdit ? "Salvar Alterações" : "Criar Robô")}
-            </Button>
-          </div>
-        </DialogFooter>
+        <BotDialogFooter isAutofilling={isAutofilling} aiUpdated={aiUpdated} isDuplicateSymbol={isDuplicateSymbol} isEditing={Boolean(botToEdit)} onAiAutofill={handleAiAutofill} onCancel={() => onOpenChange(false)} onSave={handleSave} />
       </DialogContent>
     </Dialog>
   );
