@@ -7,6 +7,7 @@
  * de alta densidade (depth@100ms / depth1000) no Back Buffer em memória compartilhada,
  * enquanto o Web Worker de Renderização Gráfica consome o Front Buffer para alimentar
  * diretamente comandos gl.texSubImage2D (WebGL) ou device.queue.writeTexture (WebGPU) em VRAM,
+ */
 import { L2_HEADER_BYTES, L2_MASTER_HEADER_BYTES, DEFAULT_MAX_DEPTH_LEVELS, L2_MASTER_ACTIVE_INDEX, L2_MASTER_SWAP_SEQ, L2_MASTER_IS_DOUBLE_BUFFERED, L2_MASTER_MAX_LEVELS, L2_MASTER_SLOT_BYTES, L2_MASTER_DELTA_COUNT, L2_OFFSET_WRITE_SEQ, L2_OFFSET_BIDS_COUNT, L2_OFFSET_ASKS_COUNT, L2_OFFSET_MAX_LEVELS, L2_OFFSET_TIMESTAMP_LO, L2_OFFSET_TIMESTAMP_HI, L2_F64_BEST_BID, L2_F64_BEST_ASK, L2_F64_TOTAL_BID_VOL, L2_F64_TOTAL_ASK_VOL, L2DepthSnapshotSummary, DeltaOptions, DynamicQuantizationOptions, L2DepthObject, L2DepthInput, binarySearchBid, binarySearchAsk } from "./shared-l2-depth-types";
 export * from "./shared-l2-depth-types";
 export class SharedL2DepthMatrix {
@@ -793,24 +794,5 @@ export class SharedL2DepthMatrix {
   }
 
   public getBackAskPrices(): Float64Array {
-    return this.slotsAskPrices[this.getBackBufferIndex()];
-  }
-
-  public getBackAskVolumes(): Float64Array {
-    return this.slotsAskVolumes[this.getBackBufferIndex()];
-  }
-}
-
-/**
- * DoubleBufferedL2DepthMatrix
- * Subclasse tipada para conveniência institucional quando Double-Buffering é explicitamente requerido.
- */
-export class DoubleBufferedL2DepthMatrix extends SharedL2DepthMatrix {
-  public static create(maxLevels: number = DEFAULT_MAX_DEPTH_LEVELS): DoubleBufferedL2DepthMatrix {
-    return SharedL2DepthMatrix.createDoubleBuffered(maxLevels) as DoubleBufferedL2DepthMatrix;
-  }
-
-  public static fromBuffer(buffer: SharedArrayBuffer, maxLevels: number = DEFAULT_MAX_DEPTH_LEVELS): DoubleBufferedL2DepthMatrix {
-    return SharedL2DepthMatrix.fromBuffer(buffer, maxLevels) as DoubleBufferedL2DepthMatrix;
-  }
-}
+import { DoubleBufferedL2DepthMatrix } from "./double-buffered-l2-matrix";
+export { DoubleBufferedL2DepthMatrix } from "./double-buffered-l2-matrix";
