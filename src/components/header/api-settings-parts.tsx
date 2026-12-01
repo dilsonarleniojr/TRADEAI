@@ -4,6 +4,28 @@ import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { CheckCircle2, Loader2, ShieldCheck, Trash2 } from "lucide-react";
 
+export function BinanceSecurityTips() {
+  return (
+    <div className="p-2.5 rounded-lg bg-secondary/15 border border-border/30 text-[11px] space-y-1 text-muted-foreground">
+      <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs">
+        <ShieldCheck className="w-3.5 h-3.5 text-crypto-cyan" />
+        <span>Dicas de Segurança Binance:</span>
+      </div>
+      <ul className="list-disc list-inside space-y-0.5 pl-1">
+        <li>
+          Marque a permissão:{" "}
+          <strong className="text-foreground">&quot;Enable Spot &amp; Margin Trading&quot;</strong>
+        </li>
+        <li>
+          Mantenha desmarcado:{" "}
+          <strong className="text-crypto-red">&quot;Enable Withdrawals&quot;</strong> (nunca ative saque)
+        </li>
+        <li>Restrição de IP recomendada: adicione o IP deste servidor caso tenha ativado restrição.</li>
+      </ul>
+    </div>
+  );
+}
+
 export function OkxSecurityTips() {
   return (
     <div className="p-2.5 rounded-lg bg-secondary/15 border border-border/30 text-[11px] space-y-1 text-muted-foreground">

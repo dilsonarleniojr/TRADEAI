@@ -8,7 +8,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -41,7 +40,7 @@ interface ApiSettingsDialogProps {
 }
 
 import { loadSavedTestKeys, saveTestKeys } from "./api-settings-storage";
-import { ApiSettingsFooter, OkxSecurityTips } from "./api-settings-parts";
+import { ApiSettingsFooter, BinanceSecurityTips, OkxSecurityTips } from "./api-settings-parts";
 export * from "./api-settings-storage";
 export function ApiSettingsDialog({
   open: controlledOpen,
@@ -84,13 +83,11 @@ export function ApiSettingsDialog({
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
   const setOpen = isControlled ? controlledOnOpenChange! : setInternalOpen;
-
   // Binance state
   const [apiKey, setApiKey] = useState("");
   const [apiSecret, setApiSecret] = useState("");
   const [testnet, setTestnet] = useState(false);
   const [showSecret, setShowSecret] = useState(false);
-
   // OKX state
   const [okxKey, setOkxKey] = useState("");
   const [okxSecret, setOkxSecret] = useState("");
@@ -613,17 +610,7 @@ export function ApiSettingsDialog({
                   </label>
                 )}
 
-                <div className="p-2.5 rounded-lg bg-secondary/15 border border-border/30 text-[11px] space-y-1 text-muted-foreground">
-                  <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs">
-                    <ShieldCheck className="w-3.5 h-3.5 text-crypto-cyan" />
-                    <span>Dicas de Segurança Binance:</span>
-                  </div>
-                  <ul className="list-disc list-inside space-y-0.5 pl-1">
-                    <li>Marque a permissão: <strong className="text-foreground">&quot;Enable Spot &amp; Margin Trading&quot;</strong></li>
-                    <li>Mantenha desmarcado: <strong className="text-crypto-red">&quot;Enable Withdrawals&quot;</strong> (nunca ative saque)</li>
-                    <li>Restrição de IP recomendada: adicione o IP deste servidor caso tenha ativado restrição.</li>
-                  </ul>
-                </div>
+                <BinanceSecurityTips />
               </div>
             </>
           ) : (
