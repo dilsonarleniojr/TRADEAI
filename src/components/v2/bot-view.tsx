@@ -784,6 +784,29 @@ export function BotView() {
         </div>
       )}
 
+      {viewTab === "engines" && (
+        <div className="space-y-6">
+          <EnginePanel />
+          <BotActivityLog />
+        </div>
+      )}
+
+      {viewTab === "pnl" && (
+        <div className="space-y-6">
+          <BotPortfolio />
+          <RealtimeNetPnlPanel />
+          <BotPnLRegistry />
+          <BotPerformanceChart />
+        </div>
+      )}
+
+      {viewTab === "risk" && (
+        <div className="space-y-6">
+          <ExchangeConnection />
+          <HistoryPanel />
+        </div>
+      )}
+
       {/* Diálogos e Drawers Reais de Criação/Edição/Sugestões */}
       <BotViewDialogs {...{ openBotCreateModal, handleBotDialogChange, openProtectionModal, setOpenProtectionModal, confirmAction, setConfirmAction, binanceBotsDialogOpen, setBinanceBotsDialogOpen, historyDialogOpen, setHistoryDialogOpen, notificationDialogOpen, setNotificationDialogOpen, orphanOrdersDialogOpen, setOrphanOrdersDialogOpen, backtestDialogOpen, setBacktestDialogOpen, backtestSeed, riskCockpitOpen, setRiskCockpitOpen, editingBot, setEditingBot, drawerBot, setDrawerBot, updateBot, aiDialogOpen, setAiDialogOpen, setOpenBotCreateModal, confirmDialogCopy, handleConfirmAction, setOpenApiSettingsModal, toast }} />
     </div>
