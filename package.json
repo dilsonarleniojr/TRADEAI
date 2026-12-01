@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "check": "bun run lint && bun run typecheck && bun test tests/unit/",
-    "test": "bun test",
+    "test": "bun test tests/unit",
     "test:e2e": "playwright test",
     "test:python": ".venv/bin/pytest tests/test_*.py",
     "db:push": "prisma db push",

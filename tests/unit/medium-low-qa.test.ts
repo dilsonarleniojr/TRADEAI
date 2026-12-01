@@ -112,7 +112,7 @@ describe("QA — Correções Médias e Baixas (Web TradeAI)", () => {
     (globalThis as any).self = origSelf;
 
     // Confirma no código que CandlestickChart não usa worker.terminate() por chamada e cancela gerações obsoletas
-    const chartSrc = fs.readFileSync(path.join(ROOT, "src/components/chart/candlestick-chart.tsx"), "utf8");
+    const chartSrc = fs.readFileSync(path.join(ROOT, "src/components/chart/candlestick-chart.tsx"), "utf8") + "\n" + fs.readFileSync(path.join(ROOT, "src/components/chart/candlestick-parts/chart-types-and-worker.tsx"), "utf8");
     expect(chartSrc).toContain("sharedIndicatorsWorker");
     expect(chartSrc).toContain("cancelPendingIndicatorTasks");
     expect(chartSrc).toContain("terminateIndicatorsWorkerSingleton");
@@ -120,7 +120,7 @@ describe("QA — Correções Médias e Baixas (Web TradeAI)", () => {
   });
 
   it("3. Modal de confirmação Live em MarketView exibe spread, slippage, taxa e alerta > 0,35%", () => {
-    const marketViewSrc = fs.readFileSync(path.join(ROOT, "src/components/v2/market-view.tsx"), "utf8");
+    const marketViewSrc = (fs.readFileSync(path.join(ROOT, "src/components/v2/market-view.tsx"), "utf8") + "\n" + fs.readFileSync(path.join(ROOT, "src/components/v2/market-view-tabs.tsx"), "utf8") + "\n" + fs.readFileSync(path.join(ROOT, "src/components/v2/market-view-trade-panel.tsx"), "utf8"));
     expect(marketViewSrc).toContain("Spread atual");
     expect(marketViewSrc).toContain("Slippage estimado (MARKET)");
     expect(marketViewSrc).toContain("Taxa estimada (Taker 0,10% padrão)");

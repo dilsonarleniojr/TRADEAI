@@ -73,7 +73,7 @@ async function loadOkxRegistry(now: number): Promise<Map<string, OkxSpotSymbolMe
     const state = String(item?.state || "").toLowerCase();
 
     if (state !== "live" || !baseAsset || !quoteAsset) continue;
-    if (quoteAsset !== "USDC") continue;
+    if (quoteAsset !== "USDT" && quoteAsset !== "USDC") continue;
     if (STABLE_PEGGED_AND_WRAPPED_BASES.has(baseAsset)) continue;
 
     const canonical = fromOkxInstrument(instId);
@@ -140,7 +140,7 @@ async function loadOkxTickers(): Promise<Record<string, TickerData>> {
     if (parts.length !== 2 || !parts[0] || !parts[1]) continue;
 
     const [base, quote] = parts;
-    if (quote !== "USDC") continue;
+    if (quote !== "USDT" && quote !== "USDC") continue;
     if (STABLE_PEGGED_AND_WRAPPED_BASES.has(base)) continue;
 
     const symbol = fromOkxInstrument(instId);

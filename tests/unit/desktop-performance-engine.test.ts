@@ -16,7 +16,8 @@ import { AdaptiveFrameScheduler } from "@/lib/performance/adaptive-frame-schedul
 import { BinanceWorkerManager } from "@/lib/performance/binance-worker-manager";
 import { SharedMemoryAtomicQueue } from "@/lib/performance/shared-memory-atomic-queue";
 import { LockFreeSPSCQueue, TOTAL_HEADER_BYTES, CACHE_LINE_SIZE_BYTES } from "@/lib/performance/lock-free-spsc-queue";
-import { SharedL2DepthMatrix, DoubleBufferedL2DepthMatrix } from "@/lib/performance/shared-l2-depth-matrix";
+import { SharedL2DepthMatrix,  } from "@/lib/performance/shared-l2-depth-matrix";
+import { DoubleBufferedL2DepthMatrix } from "@/lib/performance/double-buffered-l2-matrix";
 import { WebGLCandlestickRenderer } from "@/lib/performance/webgl-candlestick-renderer";
 import { OffscreenChartController } from "@/lib/performance/offscreen-chart-controller";
 import { WebGLL2HeatmapRenderer } from "@/lib/performance/webgl-l2-heatmap-renderer";

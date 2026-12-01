@@ -29,10 +29,6 @@ const INSTRUMENT_CACHE_TTL_MS = 10 * 60 * 1000;
 export function toOkxInstrument(symbol: string): string {
   const clean = symbol.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
   if (clean.includes("-")) {
-    const [base, quote] = clean.split("-");
-    if (base && quote === "USDT" && base !== "USDC") {
-      return `${base}-USDC`;
-    }
     return clean;
   }
   const quotes = [
@@ -43,13 +39,10 @@ export function toOkxInstrument(symbol: string): string {
   for (const quote of quotes) {
     if (clean.endsWith(quote) && clean.length > quote.length) {
       const base = clean.slice(0, -quote.length);
-      if (quote === "USDT" && base !== "USDC") {
-        return `${base}-USDC`;
-      }
       return `${base}-${quote}`;
     }
   }
-  return clean === "USDC" ? "USDC-USDT" : `${clean}-USDC`;
+  return clean === "USDC" ? "USDC-USDT" : `${clean}-USDT`;
 }
 
 /**
@@ -387,14 +380,13 @@ export async function fetchOkxAccount(creds: OkxCredentials) {
     const totalQty = parseFloat(item.cashBal || item.eq || item.availBal || "0") || 0;
     const eqUsd = parseFloat(item.eqUsd || "0") || 0;
 
-    if (ccy === "USDC") {
+    if (ccy === "USDC" || ccy === "USDT") {
       cashBalance += totalQty > 0 ? totalQty : availBal;
       cashFree += availBal;
-    } else if (ccy === "USDT") {
-      usdtBalance += totalQty > 0 ? totalQty : availBal;
+      if (ccy === "USDT") usdtBalance += totalQty > 0 ? totalQty : availBal;
     } else if (totalQty > 0 || availBal > 0) {
       const qty = availBal > 0 ? availBal : totalQty;
-      const sym = `${ccy}USDC`;
+      const sym = `${ccy}USDT`;
       const priceBasisQty = totalQty > 0 ? totalQty : qty;
       const currentPrice = priceBasisQty > 0 && eqUsd > 0 ? eqUsd / priceBasisQty : 0;
       const marketValue = eqUsd > 0 ? eqUsd : qty * currentPrice;

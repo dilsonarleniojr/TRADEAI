@@ -24,7 +24,7 @@ describe("QA — Pontos Críticos Web + Ponte Nativa Android", () => {
     );
     expect(bannerSrc).toContain("const STALE_AFTER_MS = 10_000;");
 
-    const marketSrc = fs.readFileSync(path.join(ROOT, "src/components/v2/market-view.tsx"), "utf8");
+    const marketSrc = (fs.readFileSync(path.join(ROOT, "src/components/v2/market-view.tsx"), "utf8") + "\n" + fs.readFileSync(path.join(ROOT, "src/components/v2/market-view-tabs.tsx"), "utf8") + "\n" + fs.readFileSync(path.join(ROOT, "src/components/v2/market-view-trade-panel.tsx"), "utf8"));
     expect(marketSrc).toContain("const isOrderBlockedByFeed = isFeedUnhealthy;");
     expect(marketSrc).toContain("disabled={isSubmittingTrade || isOrderBlockedByFeed}");
     expect(marketSrc).toContain("Spread atual");
