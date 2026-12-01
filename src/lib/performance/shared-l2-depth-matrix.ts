@@ -15,20 +15,16 @@ export class SharedL2DepthMatrix {
   protected readonly maxLevels: number;
   protected readonly isDoubleBufferedFlag: boolean;
   protected readonly slotBytes: number;
-
   // Master Header (presente quando isDoubleBufferedFlag = true)
   protected readonly masterHeaderInt32: Int32Array | null;
-
   // Visualizações de cabeçalho por slot (0 e 1 quando double-buffered, apenas 0 quando single)
   protected readonly slotHeadersInt32: Int32Array[];
   protected readonly slotHeadersFloat64: Float64Array[];
-
   // Visualizações colunares (SoA) em Float64 por slot
   protected readonly slotsBidPrices: Float64Array[];
   protected readonly slotsBidVolumes: Float64Array[];
   protected readonly slotsAskPrices: Float64Array[];
   protected readonly slotsAskVolumes: Float64Array[];
-
   // Visualizações legadas/compatibilidade com código existente
   protected readonly headerInt32: Int32Array;
   protected readonly headerFloat64: Float64Array;
@@ -36,7 +32,6 @@ export class SharedL2DepthMatrix {
   protected readonly bidVolumes: Float64Array;
   protected readonly askPrices: Float64Array;
   protected readonly askVolumes: Float64Array;
-
   protected constructor(
     buffer: SharedArrayBuffer,
     maxLevels: number = DEFAULT_MAX_DEPTH_LEVELS,
@@ -45,16 +40,13 @@ export class SharedL2DepthMatrix {
     this.buffer = buffer;
     this.maxLevels = maxLevels;
     this.isDoubleBufferedFlag = isDoubleBuffered;
-
     const bytesPerColumn = maxLevels * Float64Array.BYTES_PER_ELEMENT;
     this.slotBytes = L2_HEADER_BYTES + (bytesPerColumn * 4);
-
     if (isDoubleBuffered) {
       this.masterHeaderInt32 = new Int32Array(buffer, 0, 16);
       this.masterHeaderInt32[L2_MASTER_IS_DOUBLE_BUFFERED] = 1;
       this.masterHeaderInt32[L2_MASTER_MAX_LEVELS] = maxLevels;
       this.masterHeaderInt32[L2_MASTER_SLOT_BYTES] = this.slotBytes;
-
       const numSlots = 2;
       this.slotHeadersInt32 = [];
       this.slotHeadersFloat64 = [];
@@ -62,19 +54,15 @@ export class SharedL2DepthMatrix {
       this.slotsBidVolumes = [];
       this.slotsAskPrices = [];
       this.slotsAskVolumes = [];
-
       for (let s = 0; s < numSlots; s++) {
         const slotOffset = L2_MASTER_HEADER_BYTES + (s * this.slotBytes);
         this.slotHeadersInt32.push(new Int32Array(buffer, slotOffset, 16));
         this.slotHeadersFloat64.push(new Float64Array(buffer, slotOffset, 8));
-
         let colOffset = slotOffset + L2_HEADER_BYTES;
         this.slotsBidPrices.push(new Float64Array(buffer, colOffset, maxLevels));
         colOffset += bytesPerColumn;
-
         this.slotsBidVolumes.push(new Float64Array(buffer, colOffset, maxLevels));
         colOffset += bytesPerColumn;
-
         this.slotsAskPrices.push(new Float64Array(buffer, colOffset, maxLevels));
         colOffset += bytesPerColumn;
 
