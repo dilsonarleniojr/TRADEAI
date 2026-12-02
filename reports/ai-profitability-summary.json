@@ -1,0 +1,17 @@
+{
+  "trades": 10,
+  "wins": 0,
+  "losses": 10,
+  "totalProfit": -0.5,
+  "profitPct": -0.005,
+  "profitFactor": 0,
+  "winRate": 0,
+  "averageWin": 0,
+  "averageLoss": 0.05,
+  "expectancy": -0.05,
+  "sharpe": -10497.3762,
+  "sortino": -3.1623,
+  "maxDrawdownPct": 0.005,
+  "noRealOrders": true,
+  "approved": false
+}

@@ -1,0 +1,29 @@
+{
+  "user": "paper-certification-user",
+  "startedAt": "2026-12-02T07:47:13.835Z",
+  "scenario1_tradeHub": {
+    "binance": true,
+    "okx": true
+  },
+  "scenario2_signalAgent": true,
+  "scenario3_scanner360": true,
+  "scenario4_botEngine": {
+    "RSI": true,
+    "MACD": true,
+    "BREAKOUT": true,
+    "AI": true
+  },
+  "scenario5_persistence": {
+    "f5": true,
+    "logoutLogin": true
+  },
+  "scenario6_screenshots": [
+    "portfolio-after-trade.png",
+    "orders-after-trade.png",
+    "journal-after-trade.png",
+    "dashboard-after-trade.png",
+    "cockpit-after-trade.png"
+  ],
+  "result": "VISIBLE_TRADING_CONFIRMED",
+  "finishedAt": "2026-12-02T07:47:36.560Z"
+}
