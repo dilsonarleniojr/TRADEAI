@@ -1,0 +1,7 @@
+[Unit]
+Description=Generate TradeAI Daily Soak Report
+
+[Service]
+Type=oneshot
+WorkingDirectory=/media/DCORREA/TradeAi/TRADEAI.worktrees/dilsonarleniojr-patch-1
+ExecStart=/usr/bin/python3 scripts/long_term_soak_runner.py --report-once

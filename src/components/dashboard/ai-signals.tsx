@@ -1,5 +1,10 @@
 "use client";
 import { useState } from "react";
+import dynamic from "next/dynamic";
+const AiProfitabilityDashboard = dynamic(
+  () => import("@/components/ai-profitability-dashboard").then((m) => m.AiProfitabilityDashboard),
+  { ssr: false }
+);
 import { useCryptoStore, AISignalData, BotStrategy } from "@/lib/store";
 import { formatPrice } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -353,6 +358,8 @@ export function AISignals() {
   const riskRewardRatio =
     currentSlPct > 0 ? (currentTpPct / currentSlPct).toFixed(1) : "2.0";
 
+  const [showProfitability, setShowProfitability] = useState(false);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -366,10 +373,20 @@ export function AISignals() {
               <Brain className="w-4 h-4 text-crypto-cyan" />
               Sinais Rápidos da IA
             </span>
-            <span className="text-[10px] text-muted-foreground font-normal">
-              Clique no sinal para preencher e executar
-            </span>
+            <Button
+              size="sm"
+              variant={showProfitability ? "default" : "outline"}
+              className="h-7 text-[11px]"
+              onClick={() => setShowProfitability((v) => !v)}
+            >
+              {showProfitability ? "Ver Sinais" : "Lucratividade Real"}
+            </Button>
           </CardTitle>
+          {showProfitability && (
+            <div className="pt-3">
+              <AiProfitabilityDashboard />
+            </div>
+          )}
         </CardHeader>
         <CardContent className="space-y-3">
           {aiSignals.length === 0 ? (

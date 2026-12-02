@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily Soak Test Report Generator (00:05 BRT)
+
+[Timer]
+OnCalendar=*-*-* 00:05:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

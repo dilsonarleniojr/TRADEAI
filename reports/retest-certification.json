@@ -1,0 +1,17 @@
+{
+  "startedAt": "2026-12-02T04:01:16.150Z",
+  "phases": [],
+  "failures": [
+    {
+      "timestamp": "2026-12-02T04:01:16.154Z",
+      "reason": "health-center-non-200",
+      "details": {
+        "ok": false,
+        "status": 400,
+        "latencyMs": 3,
+        "json": null
+      }
+    }
+  ],
+  "finishedAt": "2026-12-02T04:01:16.154Z"
+}

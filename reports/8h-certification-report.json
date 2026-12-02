@@ -1,0 +1,15 @@
+{
+  "startedAt": "2026-12-02T03:42:25.407Z",
+  "cycles": 1,
+  "trades": [],
+  "signals": [],
+  "health": [],
+  "failures": [
+    {
+      "timestamp": "2026-12-02T03:42:25.410Z",
+      "error": "Error: http://127.0.0.1:3000/api/health/center => 400"
+    }
+  ],
+  "finishedAt": "2026-12-02T03:47:25.443Z",
+  "status": "BLOCK_CLIENT_DELIVERY"
+}
