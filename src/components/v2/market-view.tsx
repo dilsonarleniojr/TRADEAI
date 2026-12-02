@@ -766,7 +766,7 @@ export function MarketView() {
       )}
 
       {/* 3. ABA: LIVRO DE OFERTAS */}
-      <MarketViewSecondaryTabs {...{ activeTab, setActiveTab, selectedSymbol, selectedExchange, tradingMode, bots, toast, setActiveSection, setSelectedSymbol, pendingLiveConfirm, setPendingLiveConfirm, executeTradeRequest, fetchQuickSignal, ticker, signalLoading, targetSymbol, aiSignal, signalError, chatHistory, chatLoading, chatError, setOpenAiSettingsModal, sendAssistantMessage, chatMessage, setChatMessage, runMarketAnalysis, temaFilter, hideActivePairs, setHideActivePairs, avoidCorrelated, setAvoidCorrelated, setTradePrefill, addBot, ideasError, monitoredCoinsCount, setPrazoFilter, prazoFilter, setTemaFilter }} />
+      <MarketViewSecondaryTabs {...{ activeTab, setActiveTab, selectedSymbol, selectedExchange, tradingMode, bots, toast, setActiveSection, setSelectedSymbol, pendingLiveConfirm, setPendingLiveConfirm, executeTradeRequest, fetchQuickSignal, ticker, signalLoading, targetSymbol, aiSignal, signalError, chatHistory, chatLoading, chatError, setOpenAiSettingsModal, sendAssistantMessage, chatMessage, setChatMessage, runMarketAnalysis, temaFilter, hideActivePairs, setHideActivePairs, avoidCorrelated, setAvoidCorrelated, setTradePrefill, addBot, ideas, ideasLoading, ideasError, monitoredCoinsCount, setPrazoFilter, prazoFilter, setTemaFilter }} />
     </div>
   );
 }
