@@ -1,0 +1,21 @@
+{
+  "user": "paper-certification-user",
+  "startedAt": "2026-12-02T07:39:13.247Z",
+  "binanceOps": 20,
+  "okxOps": 20,
+  "botOps": {
+    "RSI": 5,
+    "MACD": 5,
+    "AI": 5
+  },
+  "shadowModeVerified": true,
+  "persistedAfterRefresh": true,
+  "screensVerified": {
+    "orders": true,
+    "portfolio": true,
+    "journal": true,
+    "dashboard": true
+  },
+  "result": "VISIBLE_TRADING_CONFIRMED",
+  "finishedAt": "2026-12-02T07:39:56.696Z"
+}
