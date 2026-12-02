@@ -32,6 +32,8 @@ import {
 import { fetchBinanceTickers, fetchBinanceKlines, fetchLiveNews } from "./trade-hub-market";
 
 export async function handleTradeIdeas(params: any): Promise<NextResponse | undefined> {
+        let rawAI = '';
+        let parsed: any[] = [];
         const targetExchange = String(params.exchange || 'binance').toLowerCase() === 'okx' ? 'okx' : 'binance';
         const spotRegistry = targetExchange === 'binance'
           ? await getVerifiedBinanceSpotRegistry().catch(() => null)
@@ -342,7 +344,7 @@ REGRAS ESTRITAS:
 
         const userPrompt = `DADOS DE MERCADO AO VIVO:\n${marketContext || 'Utilize dados médios da corretora para os pares fornecidos'}\n\nFiltro/Categoria: ${category}\nHorizonte Solicitado: ${horizon}${excludeSymbols.length > 0 ? `\nPARES EXCLUÍDOS (JÁ OPERANDO): ${excludeSymbols.join(', ')}` : ''}${decorrelateRisk ? '\nTRAVA CROSS-ASSET ATIVA: Excluir r > 0.85, priorizar DePIN/RWA e desacoplados' : ''}\nIdentifique as 5 melhores oportunidades agora com alta diversificação (100% oportunidades inexploradas):`;
 
-        let rawAI = '';
+        rawAI = '';
         try {
           rawAI = await askAIOnce(systemPrompt, userPrompt, { maxTokens: 4000 });
         } catch (e: any) {
@@ -445,7 +447,7 @@ REGRAS ESTRITAS:
           };
         };
 
-        let parsed = parseJsonLoose<any[]>(rawAI);
+        parsed = parseJsonLoose<any[]>(rawAI) || [];
         if (!Array.isArray(parsed) || parsed.length === 0) {
           parsed = candidateSymbols.slice(0, 5).map((sym, idx) => buildQuantIdeaForSymbol(sym, idx));
         } else {
@@ -585,6 +587,12 @@ REGRAS ESTRITAS:
               return !isExcluded(item.symbol) && (vol24h === 0 || vol24h >= minVol);
             });
         }
+      }
+    }
+  }
+}
+}
+}
 
         return NextResponse.json({
           success: true,
@@ -600,18 +608,4 @@ REGRAS ESTRITAS:
             updatedAt: new Date().toISOString(),
           },
         });
-      }
-
-}
-}
-}
-}
-}
-  return NextResponse.json({
-    success: true,
-    tool: 'trade_ideas',
-    data: [],
-    noTradeMessage: MANDATORY_NO_TRADE_MESSAGE,
-    disclaimer: NO_GUARANTEED_PROFIT_DISCLAIMER,
-  });
 }
