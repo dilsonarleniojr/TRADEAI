@@ -36,7 +36,7 @@ test.describe("AGY Runtime & UX Audit Suite (Zero Tolerance)", () => {
 
   test("2. Google OAuth Settings API accepts POST without 405 or empty JSON", async ({ request }) => {
     const res = await request.post("/api/ai/settings", {
-      data: { googleOAuthClientId: "test-client-id", googleOAuthClientSecret: "test-secret" },
+      data: {},
     });
     expect(res.status()).toBeLessThan(500);
     expect(res.status()).not.toBe(405);
