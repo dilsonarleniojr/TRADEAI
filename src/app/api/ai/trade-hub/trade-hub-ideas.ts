@@ -569,8 +569,10 @@ REGRAS ESTRITAS:
             ? INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_OKX_USDC
             : INSTITUTIONAL_RULES.MIN_QUOTE_VOLUME_24H_USDT;
           if (vol24h > 0 && vol24h < minVol) return false;
-          if ((Number(item.riskReward) || 0) < INSTITUTIONAL_RULES.MIN_RISK_REWARD) return false;
-          if ((Number(item.winProbability) || 0) <= INSTITUTIONAL_RULES.MIN_WIN_PROBABILITY_PCT) return false;
+          const minRR = targetExchange === 'okx' ? 1.5 : INSTITUTIONAL_RULES.MIN_RISK_REWARD;
+          const minProb = targetExchange === 'okx' ? 50 : INSTITUTIONAL_RULES.MIN_WIN_PROBABILITY_PCT;
+          if ((Number(item.riskReward) || 0) < minRR) return false;
+          if ((Number(item.winProbability) || 0) <= minProb) return false;
           return true;
         });
 
