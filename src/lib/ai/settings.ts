@@ -92,13 +92,17 @@ export function resolveGoogleOAuthClientCredentials(): {
   clientId: string;
   clientSecret: string;
 } | null {
+  const envCfg = getGoogleOAuthClientConfig();
+  if (envCfg) {
+    return envCfg;
+  }
   const s = read();
   const appId = s.googleOAuth?.clientId ? openSecret(s.googleOAuth.clientId) : null;
   const appSecret = s.googleOAuth?.clientSecret ? openSecret(s.googleOAuth.clientSecret) : null;
   if (appId && appSecret) {
     return { clientId: appId, clientSecret: appSecret };
   }
-  return getGoogleOAuthClientConfig();
+  return null;
 }
 
 export function hasGoogleOAuthConfigured(): boolean {
