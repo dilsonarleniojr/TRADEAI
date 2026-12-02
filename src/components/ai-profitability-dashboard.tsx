@@ -5,6 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { RefreshCw, TrendingUp, TrendingDown, ShieldAlert, BarChart3, Play, Square } from "lucide-react";
+import dynamic from "next/dynamic";
+const SoakAndTestResults = dynamic(
+  () => import("@/components/soak-and-test-results").then((m) => m.SoakAndTestResults),
+  { ssr: false }
+);
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 
 interface TradeItem {
@@ -61,6 +66,7 @@ export function AiProfitabilityDashboard() {
   const [runTimeframe, setRunTimeframe] = useState<"15m" | "1h" | "4h">("15m");
   const [runMaxCalls, setRunMaxCalls] = useState(30);
   const [jobState, setJobState] = useState<{ jobId?: string; status: string; elapsedMs?: number; error?: string; lastLog?: string }>({ status: "idle" });
+  const [activeSubTab, setActiveSubTab] = useState<"profitability" | "soak">("profitability");
   const [soakStatus, setSoakStatus] = useState<{ daysRunning: number; uptimePct: number; rssMb: number; forwardTrades: number; verdict: string } | null>(null);
 
   const loadReport = useCallback(async (file?: string) => {
@@ -216,9 +222,30 @@ export function AiProfitabilityDashboard() {
     </Card>
   );
 
+  const subTabBar = (
+    <div className="flex gap-2 border-b pb-2">
+      <Button size="sm" variant={activeSubTab === "profitability" ? "default" : "outline"} onClick={() => setActiveSubTab("profitability")} className="h-8 text-xs">
+        Lucratividade Real (Replay/Audit)
+      </Button>
+      <Button size="sm" variant={activeSubTab === "soak" ? "default" : "outline"} onClick={() => setActiveSubTab("soak")} className="h-8 text-xs">
+        Validação & Longo Prazo
+      </Button>
+    </div>
+  );
+
+  if (activeSubTab === "soak") {
+    return (
+      <div className="space-y-4">
+        {subTabBar}
+        <SoakAndTestResults />
+      </div>
+    );
+  }
+
   if (!data || data.empty || !data.metrics) {
     return (
       <div className="space-y-4">
+        {subTabBar}
         {runControlBar}
         <Card>
           <CardContent className="p-8 text-center space-y-2">
@@ -239,6 +266,7 @@ export function AiProfitabilityDashboard() {
 
   return (
     <div className="space-y-4">
+      {subTabBar}
       {soakStatus && (
         <Card>
           <CardContent className="p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
