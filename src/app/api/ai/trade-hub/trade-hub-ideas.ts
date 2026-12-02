@@ -576,6 +576,10 @@ REGRAS ESTRITAS:
           return true;
         });
 
+        if (candidateSymbols.length === 0 && liquidUSDT.length > 0) {
+          candidateSymbols = liquidUSDT.slice(0, 5).map((item: any) => item.symbol);
+        }
+
         // Se a resposta da IA foi descartada pelos filtros de elegibilidade, garante retorno com os candidatos válidos da corretora
         if (parsed.length === 0 && candidateSymbols.length > 0) {
           parsed = candidateSymbols
